@@ -12,7 +12,7 @@
   "@type": "SoftwareApplication",
   "name": "MISSY",
   "url": "https://mihaiionitabio-alt.github.io/RDMLT/console.html",
-  "description": "Review real-time PCR runs, Cq values and control charts, check IXO equipment qualification, or simulate qPCR with MISSY R2 F90 and CATRINA in your browser.",
+  "description": "Review real-time PCR runs, Cq values and control charts, check IXO equipment qualification, or simulate qPCR with MISSY R2 F90 and CATRINA in your browser. Update 162 combines Fortran simulation engines compiled to WebAssembly with an HTML, CSS and JavaScript interface.",
   "applicationCategory": "ScienceApplication",
   "operatingSystem": "Web browser with WebAssembly",
   "softwareVersion": "Update 162 (OI15.07)",
@@ -24,7 +24,16 @@
     "MISSY R2 F90 — Virtual real-time PCR instrument",
     "MISSY CATRINA — RT-qPCR training and gene expression"
   ],
-  "keywords": "qPCR, real-time PCR, RT-qPCR, amplification curves, Cq, SOP, control charts, equipment qualification, IXO, RDML, RDMLt, PCR simulation, Fortran, WebAssembly"
+  "keywords": "qPCR, real-time PCR, RT-qPCR, amplification curves, Cq, SOP, control charts, equipment qualification, IXO, RDML, RDMLt, PCR simulation, Fortran, WebAssembly, HTML, CSS, JavaScript",
+  "softwareRequirements": "Web browser with JavaScript and WebAssembly support",
+  "isBasedOn": {
+    "@type": "SoftwareApplication",
+    "name": "MISSY R2 F90",
+    "softwareVersion": "2026.11.25",
+    "url": "https://missy-r2-f90.sourceforge.io/",
+    "identifier": "https://doi.org/10.5281/zenodo.24516953",
+    "applicationCategory": "EducationalApplication"
+  }
 }</script>
 <style>
 #tools a{color:#a1e5e3;padding:.45rem .7rem;text-underline-offset:.2em}#tools a:focus-visible{outline:2px solid #ffc399}
