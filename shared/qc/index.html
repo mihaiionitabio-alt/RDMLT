@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; connect-src 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MISSY control panel</title><link rel="stylesheet" href="panel.css"></head>
+<body><main><header><h1>Control panel</h1><label class="file-button">Load RDMLt files<input id="qc-files" type="file" accept=".rdmlt,.zip" multiple></label></header>
+<section class="toolbar" role="group" data-group-by="function" aria-label="Chart selection"><label>Instrument<select id="cc-inst"></select></label><label>Protocol<select id="cc-proto"></select></label><label>Show<select id="cc-filter"><option value="all">All charts</option><option value="attention">Needs attention</option><option value="baseline">Collecting a baseline</option></select></label>
+<div class="tools" role="group" data-group-by="purpose" aria-label="Instrument history files"><label class="file-button">Import history (JSON)<input id="cc-history" type="file" accept=".json"></label><button id="cc-export">Export history (JSON)</button><button id="cc-export-csv">Export history (CSV)</button></div></section>
+<div class="bar" role="group" data-group-by="purpose" aria-label="Export and storage"><button id="cc-zip">All control charts, all instruments (ZIP)</button><label><input id="cc-zip-png" type="checkbox"> with PNG</label><label><input id="cc-remember" type="checkbox"> Remember history in this browser</label></div>
+<p id="qc-status" role="status" hidden></p><section id="qc-counters" aria-label="Instrument history"></section><div id="qc-notes"></div><div id="qc-groups"></div><section id="cc-detail" hidden></section>
+</main><script src="archive.js"></script><script src="charts.js"></script><script src="history-catalog.js"></script><script src="study.js"></script><script src="panel.js"></script></body></html>
+
+<script src="../document-back.js"></script>

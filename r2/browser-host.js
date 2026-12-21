@@ -1,0 +1,312 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Platform transport only. No JSON parsing, scientific calculations, menus,
+ * layout rules, SOP evaluation, chart specifications or command interpretation.
+ */
+(async function () {
+  "use strict";
+  const canvas=document.getElementById('display'),status=document.getElementById('platform-status');
+  let engine,last=performance.now(),examine=()=>{};
+  window.missyExportRows = function (element) {
+    if (element !== canvas || !engine || typeof engine._native_chart_rows !== 'function') return null;
+    const capacity = engine._native_chart_rows(0, 0);
+    if (!Number.isInteger(capacity) || capacity < 1 || capacity > 30000) return null;
+    const stride = 6;
+    const ptr = engine._malloc(capacity * stride * 8);
+    if (!ptr) throw new Error('Insufficient memory for the plotted observations.');
+    try {
+      const count = engine._native_chart_rows(ptr, capacity);
+      if (!count) return null;
+      if (count < 0 || count > capacity) throw new Error('Unexpected chart observation count.');
+      const rows = [['Run serial', 'Filed run slot (0 = current)', 'Series', 'Well / series index', 'X', 'X unit', 'Y', 'Y unit']];
+      const buffer = engine.HEAPF64;
+      const thermal = ['Primary block', 'Secondary block', 'Setpoint'];
+      for (let i = 0; i < count; i++) {
+        const offset = ptr / 8 + i * stride;
+        const mode = buffer[offset + 2], series = buffer[offset + 3];
+        rows.push([buffer[offset], buffer[offset + 1], mode === 1 ? thermal[series - 1] : mode === 2 ? 'YY' : 'FAM',
+          series, buffer[offset + 4], mode === 1 ? 'min' : 'cycle', buffer[offset + 5], mode === 1 ? '°C' : 'raw counts']);
+      }
+      return rows;
+    } finally { engine._free(ptr); }
+  };
+  const decoder=new TextDecoder();
+  function refusal(){
+    return ['Run was not filed.','History full (32 runs). Save your runs before starting a new session.',
+      'Instrument busy. Wait until it is idle.','Expected 2 bytes to 64 MiB.',
+      'Requires a compatible R2 native run record.'][engine._native_import_status?.()] || 'R2 could not file this run.';
+  }
+  function input(bytes, entry) {
+    return MissyBrowser.input(engine, bytes, entry);
+  }
+  // The shell cannot distinguish native subpages sharing one menu destination.
+  // Keep the visited navigation records per shell visit, never copies of experiment data.
+  const histories=new Map();
+  let routePtr=0, visit=null, pending=null, trail=[], notified=null;
+  function restoreRoute(state){
+    engine.HEAP32.set(state,routePtr/4);engine._native_route(1,routePtr);
+  }
+  function recordRoute(){
+    if(!routePtr || visit===null || pending!==null)return;
+    engine._native_route(0,routePtr);
+    const a=engine.HEAP32.slice(routePtr/4,routePtr/4+16);
+    if(a[0]<0)return;
+    const top=trail.at(-1);
+    // On Results the second field retains the selected run within a visit.
+    // Paging between runs must not create additional Back destinations.
+    if(top && a.subarray(0,a[0]===2?1:4).every((v,i)=>v===top[i]))trail.pop();
+    trail.push(a);
+    if(trail.length>128)trail.shift();
+    const open=trail.length>1;
+    if(open!==notified){notified=open;parent.postMessage({type:'r2-local-back',open},'*');}
+  }
+  // The R2 exporter stores each RDMLt verbatim in a ZIP. Inner XML/JSON may be compressed.
+  // Read only self-generated archives. Never inspect a user's imported history slot.
+  function* storedMembers(bytes,nested=false){
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+    for(let i=0;i+30<=bytes.length && view.getUint32(i,true)===0x04034b50;){
+      const size=view.getUint32(i+18,true),len=view.getUint16(i+26,true);
+      const start=i+30+len+view.getUint16(i+28,true);
+      if((!nested && view.getUint16(i+8,true)!==0)||start+size>bytes.length)throw Error('Unexpected R2 archive layout.');
+      yield [decoder.decode(bytes.subarray(i+30,i+30+len)),bytes.subarray(start,start+size)];
+      i=start+size;
+    }
+  }
+  let capturePtr=0,seenHistory=0,sensorBias=0;
+  const generated=new Set(),generatedSlots=new Map();
+  let transferPending=false,transferError='';
+  function reportTransfer(){
+    MissyAlerts.set('R2-215',!!transferError,{pending:generated.size},null,reportTransfer,transferError,[
+      {label:'Local export',detail:transferError},
+      {label:'History slots awaiting transfer',detail:[...generated].sort((a,b)=>a-b).join(', ')}
+    ]);
+  }
+  function reportBias(){
+    if(!capturePtr)return;
+    engine._native_status(capturePtr);
+    sensorBias=engine.HEAP32[(capturePtr>>>2)+10];
+    MissyAlerts.set('R2-302',sensorBias===1,{bias:sensorBias},null,reportBias,0,[
+      {label:'Protocol and profile',detail:'Sensor fault is 1 (simulated sensor bias). Select 0 for normal operation.'}
+    ]);
+  }
+  function reportImport(snapshot,count){
+    const refused=snapshot.filter(x=>!['Run filed','Profile applied'].includes(x.status)).length;
+    const revision=Symbol('R2 import');
+    const check=()=>MissyAlerts.set('R2-110',refused>0,
+      {submitted:snapshot.length,accepted:snapshot.length-refused,refused},
+      ()=>MissyBrowser.importReceipt(snapshot,count),check,revision,[
+        {label:'Latest receipt',detail:refused+' of '+snapshot.length+' selected items refused. Show evidence to inspect this receipt.'}
+      ]);
+    check();
+  }
+  function observeHistory(importing=false){
+    if(!capturePtr)return;
+    engine._native_status(capturePtr);
+    const a=engine.HEAP32,p=capturePtr>>>2,count=a[p+1];
+    if(sensorBias!==a[p+10]){
+      reportBias();
+    }
+    if(!inConsole)return;
+    if(!importing&&count>seenHistory){
+      for(let slot=seenHistory+1;slot<=count;slot++)generated.add(slot);
+      transferPending=true;
+    }
+    seenHistory=count;
+    // Package a batch once it finishes, leaving user-requested output untouched.
+    if(!transferPending||a[p+5]||a[p+6]||importing)return;
+    transferPending=false;
+    try{
+      if(!engine._native_history_export())throw Error('Could not snapshot the R2 run history.');
+      const bytes=engine.HEAPU8.subarray(engine._native_output(),engine._native_output()+engine._native_output_size());
+      const unseen=new Set(generated),problems=[];
+      for(const [name,archive] of storedMembers(bytes)){
+        const id=Number(/^MISSY_native_run_(\d+)\.rdmlt$/i.exec(name)?.[1]);
+        if(!unseen.delete(id))continue;
+        try{
+          const parts=new Map(storedMembers(archive,true));
+          // Native status 1 marks a completed run eligible for QC.
+          const record=parts.get('native-run.txt');
+          const header=record&&decoder.decode(record.subarray(0,128));
+          const runStatus=header&&/^MISSY-NATIVE-3\r?\n\d+ \d+ (\d+) /.exec(header);
+          if(!runStatus)throw Error('Missing native run status.');
+          if(runStatus[1]==='1'){
+            if(!parts.has('analysis/missy.sop.json')||!parts.has('rdml_data.xml'))throw Error('Missing QC profile or data.');
+            const payload=archive.slice();
+            parent.postMessage({type:'generated-qc',name,bytes:payload},'*',[payload.buffer]);
+            generatedSlots.set(id,archive.slice());
+          }
+          generated.delete(id);
+        }catch(error){problems.push('Slot '+id+': '+String(error.message||error));}
+      }
+      if(unseen.size)problems.push('Missing from snapshot: '+[...unseen].join(', ')+'.');
+      transferError=problems.join(' ');
+    }catch(error){
+      transferError=String(error.message||error);
+      console.warn('R2 automatic QC transfer failed. Manual export is available.',error);
+    }
+    reportTransfer();
+  }
+  let lastDetail=0;
+  function requests(){
+    recordRoute();
+    examine();
+    const detail=engine._native_visual_detail()||examine.scene?.()||0;
+    if(inConsole && detail!==lastDetail){
+      lastDetail=detail;
+      parent.postMessage({type:'shell-r2-part-state',part:detail},'*');
+    }
+    for(let i=0;i<8;i++){
+      const request=engine._native_request();if(!request)break;
+      if(request===1)document.getElementById('platform-file').click();
+      if(request===4)window.open('wiki/index.html','_blank','noopener,noreferrer');
+      if(request===2){
+        if(capturePtr)engine._native_status(capturePtr);
+        const slot=capturePtr?engine.HEAP32[(capturePtr>>>2)+2]:0;
+        MissyBrowser.download(engine,decoder,generatedSlots.get(slot));
+      }
+    }
+  }
+  const settingsKey='MISSY_R2_F90_settings_v3';
+  let settingsRestored=false,settingsBlocked=false,lastSettings='',settingsTime=0;
+  function reportSettings(){
+    MissyAlerts.set('R2-212',settingsBlocked,{blocked:Number(settingsBlocked)},null,reportSettings,0,[
+      {label:'Settings persistence',detail:'This session stopped writing settings after a read, validation or write failure. Save your profile before reloading.'}
+    ]);
+  }
+  function syncSettings(t){
+    if(!engine._native_settings_ready())return;
+    if(!settingsRestored){
+      settingsRestored=true;
+      try{
+        const saved=localStorage.getItem(settingsKey);
+        if(saved){
+          if(input(new TextEncoder().encode(saved),'_native_restore_settings')!==1){settingsBlocked=true;reportSettings();engine._native_storage_state(3);return;}
+          lastSettings=saved;engine._native_storage_state(2);
+        }
+      }catch(e){settingsBlocked=true;reportSettings();engine._native_storage_state(3);}
+    }
+    if(settingsBlocked||t-settingsTime<1000)return;
+    settingsTime=t;
+    const p=engine._native_settings_data(),n=engine._native_settings_size();
+    const text=decoder.decode(engine.HEAPU8.subarray(p,p+n));
+    if(text===lastSettings)return;
+    try{localStorage.setItem(settingsKey,text);lastSettings=text;engine._native_storage_state(1);}
+    catch(e){settingsBlocked=true;reportSettings();engine._native_storage_state(3);}
+  }
+  addEventListener('beforeunload',()=>syncSettings(Number.MAX_SAFE_INTEGER));
+  const inConsole=new URLSearchParams(location.search).has('console-host') && parent!==self;
+  if(inConsole){
+    const qc=document.getElementById('qc-dialog');
+    new MutationObserver(()=>parent.postMessage({type:'workbench-modal',open:qc.open},'*'))
+      .observe(qc,{attributes:true,attributeFilter:['open']});
+  }
+  let shellRun=!inConsole, shellPainted=false;
+  addEventListener('message',e=>{
+    if(!inConsole || e.source!==parent)return;
+    if(e.data?.type==='shell-destination')pending=e.data.visit??0;
+    if(e.data?.type==='shell-save-view' && e.data.discard)histories.delete(e.data.visit);
+    if(e.data?.type==='r2-go-back' && pending===null && trail.length>1){
+      trail.pop();restoreRoute(trail.at(-1));MissyBrowser.blit(engine,canvas);requests();return;
+    }
+    if(e.data?.type==='shell-r2-part-back' && (engine?._native_visual_detail()||examine.scene?.())){
+      engine._native_event(4,0,0,27); MissyBrowser.blit(engine,canvas); requests(); return;
+    }
+    if(e.data?.type==='shell-import-runs' && e.data.bytes){
+      let ok=0,err='';
+      try{ok=MissyBrowser.input(engine,new Uint8Array(e.data.bytes),'_native_import_run');}catch(ex){err=String(ex.message||ex);}
+      observeHistory(true);requests();MissyBrowser.blit(engine,canvas);
+      const retained=capturePtr?engine.HEAP32[(capturePtr>>>2)+1]:0;
+      reportImport([{name:e.data.name||'Run archive',status:ok===1?'Run filed':err||refusal()}],retained);
+      parent.postMessage({type:'shell-runs-imported',request:e.data.request,count:ok===1?1:0,
+        rejected:ok===1?[]:[{name:e.data.name,reason:err||refusal()}]},'*');
+      return;
+    }
+    if(e.data?.type!=='shell-run')return;
+    shellRun=e.data.run===true;
+    
+  });
+  const directEntry=inConsole && new URLSearchParams(location.search).has('direct');
+  let pollDestination;
+  function frame(t){
+    const navigating=pollDestination && pollDestination();
+    if(inConsole)examine();
+    if(inConsole && !shellPainted && !directEntry){
+      MissyBrowser.blit(engine,canvas);shellPainted=true;
+      parent.postMessage({type:'shell-painted'},'*');
+    }
+    if(inConsole && (!shellRun || navigating)){last=t;requestAnimationFrame(frame);return;}
+
+    const changed=engine._native_tick(t-last);last=t;
+    if(changed)MissyBrowser.blit(engine,canvas);
+    requests();observeHistory();syncSettings(t);requestAnimationFrame(frame);
+  }
+  try{
+    engine=await MissyBrowser.load();
+    // Exposed for diagnostics only; all UI decisions are made by exported Fortran procedures.
+    window.NativeTransport={engine};
+    window.MissyVoice?.bind({
+      listen:()=>engine._native_event(10,0,0,16),
+      command(text){
+        const line=/^(computer|missy)\b/i.test(text)?text:'computer '+text;
+        for(const letter of line.slice(0,190))engine._native_event(8,0,0,letter.charCodeAt(0));
+        engine._native_event(9,0,0,0);
+      }
+    });
+    if(parent!==self)examine=bindR2Examination(engine,canvas,()=>MissyBrowser.blit(engine,canvas));
+    capturePtr=engine._malloc(48);if(inConsole){routePtr=engine._malloc(64);engine._native_route(2,routePtr);}
+    if(inConsole)pollDestination=MissyConsoleNative('r2',engine,()=>{
+      
+      visit=pending;pending=null;notified=null;
+      trail=histories.get(visit)||[];
+      histories.set(visit,trail);
+      if(trail.length)restoreRoute(trail.at(-1));
+      requests();MissyBrowser.blit(engine,canvas);
+    });
+    MissyBrowser.bindCycleInspector(engine, canvas, status, 'thermalSamples');
+    MissyBrowser.bindCanvas(engine,canvas,requests);
+    canvas.addEventListener('pointermove',e=>{
+      const r=canvas.getBoundingClientRect(), scale=Math.min(r.width/canvas.width,r.height/canvas.height);
+      if(!scale)return;
+      const x=Math.floor((e.clientX-r.left-(r.width-canvas.width*scale)/2)/scale);
+      const y=Math.floor((e.clientY-r.top-(r.height-canvas.height*scale)/2)/scale);
+      canvas.style.cursor=engine._native_visual_part_at(x,y)>0?'pointer':'';
+    });
+    canvas.addEventListener('keydown',e=>{e.preventDefault();engine._native_event(4,e.key.length===1?e.key.codePointAt(0):0,0,e.keyCode);requests();});
+    if(inConsole)engine._native_event(5,1920,1080,0);else MissyBrowser.bindResize(engine);
+    const faults = new Map(Object.entries({cooling:11, led:6, noise:9}));
+    const faultId = faults.get(new URLSearchParams(location.search).get('fault-game'));
+    if (faultId) engine._native_event(11,0,0,faultId);
+
+    document.getElementById('platform-file').addEventListener('change',async e=>{
+      const files=Array.from(e.target.files),items=[];
+      e.target.value='';
+      for(const file of files){
+        let status;
+        try{
+          if(file.size>67108864)throw Error('Exceeds the 64 MiB input limit.');
+          const bytes=new Uint8Array(await file.arrayBuffer());
+          const lead=bytes.find(x=>x!==9&&x!==10&&x!==13&&x!==32);
+          if(/[.]json$/i.test(file.name)&&lead!==123)status='Refused. Expected a JSON profile object.';
+          else if(lead===123&&!/[.]json$/i.test(file.name))status='Refused. JSON configuration requires an explicit .json profile.';
+          else if(lead===123){
+            input(bytes,'_native_file');status=engine._native_import_status()===0?'Profile applied':'Refused. Profile was not applied.';
+          }else status=input(bytes,'_native_import_run')===1?'Run filed':refusal();
+        }catch(e){status=String(e.message||e)}
+        items.push({name:file.name,status});
+      }
+      observeHistory(true);requests();MissyBrowser.blit(engine,canvas);
+      const refused=items.filter(x=>!['Run filed','Profile applied'].includes(x.status)).length;
+
+      if(items.length===1&&!refused)MissyAlerts.set('R2-110',false);
+      if(items.length>1||items.some(x=>x.status!=='Run filed')){
+        const ptr=engine._malloc(48);engine._native_status(ptr);
+        const count=engine.HEAP32[(ptr>>>2)+1];engine._free(ptr);
+        const snapshot=items.map(({name,status})=>({name,status}));
+        reportImport(snapshot,count);
+        MissyBrowser.importReceipt(snapshot,count);
+      }
+    });
+    MissyAlerts.ready();
+    if(inConsole)parent.postMessage({type:'shell-prepared'},'*');
+    requestAnimationFrame(frame);
+  }catch(e){if(inConsole)parent.postMessage({type:'shell-failed',message:String(e.message||e)},'*');MissyAlerts.fail();if(!status.isConnected)document.body.append(status);status.textContent='The native module could not start: '+e.message;console.error(e);}
+})();

@@ -1,0 +1,21 @@
+{
+  "schema": "qpcr-sop-profile/1",
+  "name": "Simulated fault investigation",
+  "version": "1.0",
+  "assay": "PRAME synthetic instrument exercise",
+  "notes": "Teaching rule chosen for the matched example. Review a signal later than cycle 28. No clinical or hardware acceptance limit is inferred.",
+  "targets": [
+    {
+      "match": "*",
+      "kind": "target",
+      "cqMax": 40,
+      "cqLate": 28,
+      "lateOutcome": "Repeat"
+    }
+  ],
+  "controls": [],
+  "replicates": {
+    "min": 1,
+    "positiveMin": 1
+  }
+}

@@ -1,0 +1,221 @@
+{
+  "application": "MISSY CATRINA PRAME TCR-T",
+  "base": "c952dcd, reduced to PRAME",
+  "sourceSha256": "e3eb9194fa2d35f64c5aa293535cd54ddff4b8a4f2932c4bf982c02eea776e42",
+  "generatedSha256": "ed3a8afc6b68f7286a265d9252a2998451de7315ed0138e331867a1520bda4ea",
+  "compiler": "LFortran version: 0.69.0\nStatus: alpha (expected to fail on third-party codes)\nPlatform: Linux\nLLVM: 21.1.7\nDefault target: x86_64-conda-linux-gnu\nLSP Version: 3.17.0\nJSON_RPC Version: 2.0",
+  "exports": [
+    "native_animation_state",
+    "native_audio_chapter",
+    "native_chart_hover",
+    "native_chart_hover_cq",
+    "native_command",
+    "native_console_camera",
+    "native_console_location",
+    "native_console_view",
+    "native_editing",
+    "native_entry_feedback",
+    "native_event",
+    "native_exam_parts",
+    "native_examine",
+    "native_file",
+    "native_filename",
+    "native_filename_size",
+    "native_frame_height",
+    "native_frame_width",
+    "native_generate_notice",
+    "native_graph_limits",
+    "native_graph_state",
+    "native_history_archive",
+    "native_inspect_cycle",
+    "native_molecule_pickpoint",
+    "native_optical_file",
+    "native_output",
+    "native_output_size",
+    "native_platform_state",
+    "native_plot_count",
+    "native_plot_labels",
+    "native_plot_row",
+    "native_probe",
+    "native_reference_url",
+    "native_reference_url_size",
+    "native_render",
+    "native_request",
+    "native_role_sop",
+    "native_run_source",
+    "native_run_telemetry",
+    "native_set_audio",
+    "native_sound",
+    "native_startup_state",
+    "native_therapy_file",
+    "native_therapy_status",
+    "native_tick",
+    "native_visibility"
+  ],
+  "flags": [
+    "--fast",
+    "--no-fast-math",
+    "--skip-pass=inline_function_calls,promote_allocatable_to_nonallocatable"
+  ],
+  "emscriptenOptimization": "-O0",
+  "codegenRoute": "cached separate Fortran modules; LLVM21 direct with bounded LLVM19 MIR fallback; prame_scene uses LLVM19 O2",
+  "presentationCodegen": {
+    "module": "prame_scene",
+    "pipeline": "default<O2>",
+    "floatingPointFlag": "--no-fast-math",
+    "optVersion": "Ubuntu LLVM version 19.1.7",
+    "llcVersion": "Ubuntu LLVM version 19.1.7"
+  },
+  "moduleTimings": [
+    {
+      "module": "r2_browser",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "r2_font",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "r2_framebuffer",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_model",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "profile_codec",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_io",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "package_digest",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "therapy_model",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "run_sidecars",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "sensor_tables",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "optical_qc",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "literature_demos",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "therapy_io",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "research_qc",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "anatomy_mesh",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "anatomy_systems",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "cell_mesh",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "pmhc_9pkv",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "prame_scene",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_structure",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_molecule_view",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "pcr_md",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "catrina_references",
+      "seconds": 0.02,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_ui",
+      "seconds": 206.5,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
+    },
+    {
+      "module": "history_archive",
+      "seconds": 0.04,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    }
+  ]
+}

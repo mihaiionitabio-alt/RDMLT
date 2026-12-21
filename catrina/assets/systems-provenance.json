@@ -1,0 +1,103 @@
+{
+  "systems": {
+    "source": "Z-Anatomy Startup.blend in supplied Models-of-human-anatomy-master.zip (Z-Anatomy.zip)",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Z-Anatomy - The libre 3D atlas of anatomy - CC BY-SA 4.0; BodyParts3D - The Database Center for Life Science - CC BY-SA 2.1 Japan",
+    "excluded": "Z-Anatomy parts under non-commercial licences (inner ear, kidney) are not used.",
+    "registration": {
+      "method": "uniform scale + offset fitted to bounding box of embedded BodyParts3D lung lobes",
+      "scale": 1.1692688368529576,
+      "offset": [
+        -0.0009299547468297771,
+        -0.00847673238471773,
+        -0.9983994101088592
+      ],
+      "axisRatios": [
+        1.1733467054819355,
+        1.1642424676773069,
+        1.17021733739963
+      ]
+    },
+    "triangleObjects": [
+      {
+        "object": "Left atrium",
+        "kind": 4,
+        "triangles": 738,
+        "clusteringUnits": 0.01
+      },
+      {
+        "object": "Left ventricle",
+        "kind": 4,
+        "triangles": 933,
+        "clusteringUnits": 0.01
+      },
+      {
+        "object": "Right atrium",
+        "kind": 4,
+        "triangles": 773,
+        "clusteringUnits": 0.01
+      },
+      {
+        "object": "Right ventricle",
+        "kind": 4,
+        "triangles": 853,
+        "clusteringUnits": 0.01
+      },
+      {
+        "object": "Pulmonary trunk",
+        "kind": 6,
+        "triangles": 95,
+        "clusteringUnits": 0.008
+      },
+      {
+        "object": "Spleen",
+        "kind": 7,
+        "triangles": 410,
+        "clusteringUnits": 0.01
+      },
+      {
+        "object": "Left lobe of thymus",
+        "kind": 8,
+        "triangles": 119,
+        "clusteringUnits": 0.01
+      },
+      {
+        "object": "Right lobe of thymus",
+        "kind": 8,
+        "triangles": 96,
+        "clusteringUnits": 0.01
+      }
+    ],
+    "vesselSegments": 1276,
+    "lymphNodeGroups": 153,
+    "schematic": [
+      "cisterna chyli and thoracic duct course (no atlas mesh in source)",
+      "tumour site position (illustrative soft-tissue site in the left thigh)",
+      "route waypoints through heart chambers and lungs (chamber/lung centroids)"
+    ]
+  },
+  "cells": {
+    "source": "simucell3d-main.zip data/input_meshes/embryo_5.vtk",
+    "sha256": "90062cf8494eac0d71229e42f184f1b2bfeab13d968c2bbbfcdadafeb803a9a1",
+    "license": "BSD-3-Clause",
+    "cells": 16,
+    "triangles": 4628,
+    "note": "generic packed-cell geometry; no SimuCell3D simulation run; not tumour histology"
+  },
+  "inputs": {
+    "Models-of-human-anatomy-master.zip": "9b92d32a5e1f31df8184afb8c2b42df787d91723f9bd9c412b3a5557947d3be9",
+    "Z-Anatomy/Startup.blend": "9f08a17ea0115fed80b2a73ecdf0a1bc2ab2f6956f37c593ce23d513ea35afcd",
+    "simucell3d-main.zip": "e031e8259d061b7ae57786fa57695b39b7c68deb7d9069ca25b886e23efa42de"
+  },
+  "tools": [
+    "tools/blender_export_systems.py (Blender bpy 5.0.1, Python 3.11)",
+    "tools/prepare_systems.py"
+  ],
+  "molecularView": {
+    "module": "fortran/pcr_md.f90",
+    "polymerase": "PDB 8UCU: Xenopus laevis DNA polymerase alpha; cryo-EM C-alpha shape proxy, not Taq/RT. wwPDB CC0.",
+    "thermodynamics": "Toy nearest-neighbour-inspired pairing; separate non-self-complementary DNA Tm diagnostic with explicit 0.15 M monovalent salt and 0.2 uM concentration.",
+    "sequence": "illustrative 60-nt amplicon designed in silico; not a PRAME assay",
+    "dyes": "Both released reporter and quencher tracked; ideal FRET R0=60 A assumed; no RFU calibration."
+  }
+}

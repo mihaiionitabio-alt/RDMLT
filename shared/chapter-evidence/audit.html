@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspect the review history</title><link rel="stylesheet" href="audit.css">
+<script defer src="../../curve-review/study.js"></script><script defer src="audit-fixture.js"></script><script defer src="audit.js"></script></head>
+<body><main><header><p>CATRINA · Chapter 8 · Synthetic study</p><h1>Inspect the review history</h1>
+<p>Change one recorded rating and check which later links still agree with the signed submission.</p></header>
+<div class="columns"><section aria-labelledby="history"><h2 id="history">Reviewer events</h2><ol id="chain"></ol></section>
+<section class="inspect" aria-labelledby="check"><h2 id="check">Verify a historical edit</h2>
+<label for="entry">Recorded event</label><select id="entry" disabled></select><div class="buttons"><button id="edit" disabled>Change artifact label</button><button id="reset" disabled>Restore signed history</button></div>
+<p id="status" role="status">Verifying the teaching fixture…</p>
+<dl><dt>Reviewer signature</dt><dd id="signature">Checking…</dd><dt>Coordinator receipt</dt><dd id="receipt">Checking…</dd><dt>Pack digest</dt><dd id="pack"></dd></dl>
+<p>The reviewer signs the chain head and ratings. The first link depends on the review pack and reviewer key. The coordinator records import order before revealing the panel. A signer can revise and sign a different history before the coordinator receives it. An offline clock cannot establish when someone saw results elsewhere.</p></section></div>
+</main></body></html>
+
+<script src="../document-back.js"></script>

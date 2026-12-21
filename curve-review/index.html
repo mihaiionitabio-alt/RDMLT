@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curve review · MISSY</title><link rel="stylesheet" href="style.css">
+<script defer src="pilot-data.js"></script><script defer src="study.js"></script><script defer src="app.js"></script></head>
+<body><p style="margin:.5rem 1rem">Private IXO pilot · modified training curves · local use only</p><header><a href="../index.html">MISSY</a><nav aria-label="Study"><a href="protocol.html">Protocol</a></nav></header>
+<main><h1>Blinded curve review</h1><p class="subtitle">Pilot training · Offline</p>
+<p id="notice" role="status"></p>
+<section id="review"><div class="progress-row"><h2 id="curve-id">Opening pilot pack…</h2><span id="progress"></span></div>
+<div class="workspace"><section class="figure" aria-label="Fluorescence chart"><div class="figure-heading"><strong>Amplification trace</strong><span>Fluorescence units</span></div>
+<svg id="plot" viewBox="0 0 760 365" role="slider" aria-label="Select fractional crossing cycle" aria-describedby="plot-help" tabindex="0"></svg>
+<p id="legend"><i></i> Fluorescence <i class="limit"></i> Threshold <i class="window"></i> Baseline window</p>
+<p id="threshold"></p><p id="plot-help">Click the chart or enter a cycle. On the chart, use ← or → for 0.1 cycle and Shift for 1 cycle.</p></section>
+<form id="rating" autocomplete="off"><fieldset id="rating-fields" data-group-by="purpose"><legend>Your rating</legend><p role="status" id="rating-progress"></p>
+<fieldset data-group-by="function"><legend>Is the trace valid for Cq estimation?</legend><label><input type="radio" name="valid" value="true"> Valid</label><label><input type="radio" name="valid" value="false"> Invalid</label></fieldset>
+<label class="stack" for="artifact">Trace appearance</label><select id="artifact"><option value="">Choose an appearance</option><option value="clean">Clean</option><option value="drift">Drift</option><option value="hook">Hook</option><option value="dropout">Dropout</option><option value="atypical">Atypical</option></select>
+<label class="stack" for="cq">Fractional crossing cycle</label><input id="cq" type="number" step="any" min="6" inputmode="decimal" aria-describedby="rule">
+<label class="block"><input id="no-crossing" type="checkbox"> No sustained crossing</label>
+<p id="rule">Record a crossing independently of validity. Mark the first upward crossing after the baseline. The upper reading and the next two must stay at or above the threshold. Interpolate between the bracketing readings.</p>
+</fieldset></form></div>
+<div class="actions"><button id="prev">Previous</button><button id="next">Next curve</button><button id="sign" class="primary" aria-describedby="sign-ready" disabled>Review and sign ratings</button></div>
+</section>
+<p id="sign-ready" role="status"></p>
+<button type="button" id="unfinished" hidden>Go to first unfinished curve</button>
+<dialog id="sign-review" aria-labelledby="sign-title" aria-describedby="sign-effect">
+<h2 id="sign-title">Review signed export</h2><p id="sign-summary"></p><p id="sign-reviewer"></p><p id="sign-pack"></p>
+<p id="sign-effect">Confirming signs these ratings with this browser’s reviewer key, locks this reviewer’s answers and downloads a JSON file. You choose when to send it to the coordinator. You can download the same signed file again.</p>
+<div class="actions"><button type="button" id="sign-cancel" autofocus>Cancel and continue rating</button><button type="button" id="sign-confirm" class="primary">Sign and download JSON</button></div>
+</dialog><details id="session"><summary>Pack and reviewer session</summary>
+<p id="pack-info"></p><p id="key-info"></p><div class="actions"><button id="download-pack">Download blinded pack</button><label class="file-button">Open matching pack<input id="import-pack" type="file" accept=".json,application/json"></label></div>
+<details><summary>Start a different reviewer on this device</summary><p>This creates a new signing key, clears the current draft and shuffles the curves. Export the current ratings first if you need to keep them.</p><button id="new-rater">Start separate reviewer session</button></details>
+</details></main></body></html>
+
+<script src="../shared/document-back.js"></script>

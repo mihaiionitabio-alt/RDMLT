@@ -1,0 +1,22 @@
+Z-Anatomy derived data in fortran/anatomy_systems.f90
+
+Source: Z-Anatomy "Startup.blend" inside Z-Anatomy.zip, in the supplied
+Models-of-human-anatomy-master.zip (Z-Anatomy, the libre 3D atlas of anatomy).
+Licence: Creative Commons Attribution-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Attribution (as requested by Z-Anatomy):
+  "Z-Anatomy - The libre 3D atlas of anatomy - CC-BY-SA 4.0"
+  "BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan"
+  Z-Anatomy authors: Gauthier Kervyn (design, 3D, anatomy), Marcin Zielinski (Blender add-on),
+  Lluis Vinent (Unity); original model BodyParts3D by Kousaku Okubo / DBCLS.
+
+Used objects: heart chambers, pulmonary trunk, spleen, thymus lobes (triangles, simplified by
+vertex clustering); systemic artery and vein centrelines (curve control points and bevel radius);
+lymph-node group positions. Parts that Z-Anatomy lists under non-commercial licences (inner ear,
+kidney) are NOT used.
+
+Changes: coordinates registered to the embedded BodyParts3D lungs (uniform scale + offset),
+meshes simplified, curves resampled to capsule segments. Derived arrays are distributed under
+CC BY-SA 4.0. The thoracic-duct course, cisterna chyli, tumour site and route waypoints through
+heart chambers and lungs are schematic additions, not Z-Anatomy data.

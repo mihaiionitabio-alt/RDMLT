@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fault investigation · MISSY</title>
+<style>
+:root{color-scheme:dark;font:clamp(16px,1vw,36px)/1.5 system-ui,sans-serif;background:#0a1921;color:#e4f2f2}*{box-sizing:border-box}body{max-width:70rem;margin:auto;padding:2rem}a{color:#92e7d2}h1{font-size:clamp(2rem,4vw,5rem);line-height:1.04;margin-bottom:.3em}h2{font-size:1.35rem;margin-top:0}fieldset,article{margin:1rem 0;border:1px solid #41616c;border-radius:.5rem;padding:1.2rem;background:#112630}fieldset label{display:inline-block;margin:.35rem 1rem .35rem 0;cursor:pointer}legend{padding:0 .4rem}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1rem}article{margin:0}summary{cursor:pointer;color:#a6e5d7}details{margin-top:1rem}a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ffc789;outline-offset:3px}.model{color:#a7c8ce}article a{display:inline-block;padding:.5rem 0}
+</style></head><body>
+<a href="../index.html">← Workbenches</a><main><h1>Fault investigation</h1>
+<p class="model">Simulated instrument and assay data · 45 cycles</p><p>Change one part of the instrument. Predict which trace will diverge first, then compare the healthy and faulted runs.</p>
+<p><a href="blind.html">Diagnose a hidden fault</a></p><fieldset data-group-by="purpose"><legend>Introduce a fault</legend><label><input type="radio" name="fault" value="cooling" checked> Cooling lag</label><label><input type="radio" name="fault" value="led"> Dim LED</label><label><input type="radio" name="fault" value="noise"> Detector noise</label></fieldset>
+<section aria-live="polite"><article><h2>R2 · instrument</h2><p id="instrument"></p><a id="r2" href="../r2/index.html?fault-game=cooling" target="_blank" rel="noopener">Open R2 fault card ↗</a></article>
+<article><h2>CATRINA · fluorescence and Cq</h2><p>Step through paired reads, then reveal the full series. Inspect the fluorescence near the threshold and compare the interpolated crossing cycles.</p><a id="catrina" href="../catrina/index.html?fault-game=cooling" target="_blank" rel="noopener">Open paired curves ↗</a></article></section>
+<p class="model">Each workbench opens in its own tab and simulates the selected fault independently.</p>
+<p><a id="analysis" href="analysis.html?fault=cooling">Play the MISSY analysis chapter</a></p><details id="answer"><summary>Check your prediction</summary><p id="explanation"></p></details>
+<p><a href="../catrina/wiki/3D-scientific-story.html#fault-investigation">Read the offline model guide</a></p></main>
+<script>
+const cases = {
+ cooling: ['Inspect the poor thermal contact card. During cooling, would the sample or the block reach the target first?', 'The block cools first. The simulated sample lags behind. CATRINA holds the optical signal fixed because this model has no calibrated relationship between sample temperature and amplification efficiency. Both Cq values therefore agree.'],
+ led: ['Inspect the light source degradation card. Would weaker excitation change the fluorescence background, signal amplitude or both?', 'CATRINA halves the fluorescence above the fixed background. With the same threshold above baseline, the dimmer trace crosses later. The simulated starting material is identical.'],
+ noise: ['Inspect the detector noise card. Would a noisy detector shift every reading in the same direction?', 'The detector adds repeatable positive and negative offsets. Inspect the baseline as well as the reads around the crossing. Their combined changes determine the direction and size of the Cq shift in this example.']
+};
+function selectFault(){
+ const key=document.querySelector('input:checked').value;
+ const [instrument,explanation]=cases[key];
+ document.getElementById('instrument').textContent=instrument;
+ document.getElementById('explanation').textContent=explanation;
+ document.getElementById('answer').open=false;
+ document.getElementById('analysis').href='analysis.html?fault='+key;
+ for(const station of ['r2','catrina'])document.getElementById(station).href='../'+station+'/index.html?fault-game='+key;
+}
+document.querySelector('fieldset').addEventListener('change',selectFault);
+selectFault();
+</script><script>
+if (window !== parent && window.name === 'missy-workspaces') {
+  for (const a of document.querySelectorAll('a[href="../index.html"]')) {
+    a.target = '_self';
+    a.href = '../index.html?library';
+  }
+}
+</script></body></html>
+<script src="../shared/document-back.js"></script>

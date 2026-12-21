@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>MISSY CATRINA wiki</title><style>body{background:#10090d;color:#f3e0ea;font:17px/1.6 system-ui,sans-serif;max-width:1250px;margin:2em auto;padding:1em 2em}a{color:#60dcdc}h1,h2,h3{color:#ff9b64}table{border-collapse:collapse;width:100%;margin:1em 0}td,th{border:1px solid #8b698f;padding:.5em;text-align:left}img{max-width:100%;height:auto}pre,code{background:#281723;border-radius:4px;padding:.2em}pre{padding:1em;overflow:auto}</style><script defer src="../../shared/workspace-transfer.js"></script><nav><a href="Home.html">Wiki home</a> · <a href="../index.html">Application</a></nav><h1>Fault scenarios</h1>
+<p>MISSY R2 F90 teaches with a catalogue of fault cases: pick one, run it, and see what the instrument does. CATRINA carries the same idea onto the assay. Seventeen scenarios, each one a real way an RT-qPCR run goes wrong, each with the curve signature it produces and the control that catches it.</p>
+<p><strong>Configuration → Fault scenarios</strong>, or say &quot;fault scenarios&quot;. The scenario applies when the next run starts, so you can set it, look at the plate map, and then run.</p>
+<table><thead><tr><th>#</th><th>Scenario</th><th>What the curves show</th><th>What catches it</th></tr></thead><tbody>
+<tr><td>0</td><td>No fault — nominal run</td><td>curves where the design puts them, clean controls</td><td>—</td></tr>
+<tr><td>1</td><td>Template loss in the samples</td><td>every sample about three cycles late</td><td>reference genes move with the target</td></tr>
+<tr><td>2</td><td>Inhibition in the samples</td><td>about two cycles late, with extra scatter</td><td>references and replicate spread</td></tr>
+<tr><td>3</td><td>Reference drifting with sample index</td><td>reference Cq climbs across the series</td><td>reference stability</td></tr>
+<tr><td>4</td><td>NTC amplification</td><td>NTC crosses near cycle 30</td><td>NTC</td></tr>
+<tr><td>5</td><td>No-RT control amplification</td><td>no-RT crosses near cycle 27</td><td>no-RT control</td></tr>
+<tr><td>6</td><td>Probe degraded on the target channel</td><td>target plateau falls to ~40 %, small Cq shift</td><td>plateau against the positive control</td></tr>
+<tr><td>7</td><td>Low amplification efficiency</td><td>every curve shallower and later</td><td>efficiency in the research QC pass</td></tr>
+<tr><td>8</td><td>Inhibition in one extraction</td><td>half the extractions late, half normal</td><td>extraction-to-extraction agreement</td></tr>
+<tr><td>9</td><td>Pipetting error in one replicate</td><td>one replicate of each sample sits apart</td><td>replicate SD against the design maximum</td></tr>
+<tr><td>10</td><td>Optical channel loss</td><td>target channel almost flat, references normal</td><td>positive control on the same channel</td></tr>
+<tr><td>11</td><td>Baseline drift</td><td>every trace rises from cycle one</td><td>baseline window in the research QC pass</td></tr>
+<tr><td>12</td><td>Reference gene instability</td><td>reference replicates scatter widely</td><td>reference SD</td></tr>
+<tr><td>13</td><td>Late NTC contamination</td><td>NTC crosses near cycle 34</td><td>NTC</td></tr>
+<tr><td>14</td><td>Extraction blank contamination</td><td>blank crosses near 31, NTC clean</td><td>extraction blank</td></tr>
+<tr><td>15</td><td>Evaporation or a poor seal</td><td>plateaus fall, whole plate a cycle late</td><td>positive control plateau and replicate SD</td></tr>
+<tr><td>16</td><td>Crosstalk between tube-mates</td><td>tube-mates slightly late and high</td><td>the same assay run singleplex</td></tr>
+</tbody></table>
+<h2>How to use them</h2>
+<p>The teaching point is not the scenario number, it is the *shape*. Run 0 first and keep it in mind. Then run a scenario and ask, before reading the table:</p>
+<p>1. Did the controls move, or only the samples? 2. Did the whole plate move, or one assay, one extraction, one replicate? 3. Did the Cq move, the plateau, the slope, or the baseline?</p>
+<p>Those three questions separate most of the catalogue. A fault that moves the target *and* the references together is upstream of the assay — template, extraction, inhibition. One that moves the target alone is in that assay&#x27;s chemistry or its optical channel. One that moves the controls tells you the result cannot be interpreted at all, whatever the samples look like.</p>
+<h2>Where the effects are applied</h2>
+<p>In <code>therapy_model</code>, inside the loop that builds each reading. Scenarios change four things per reading: the crossing point, the plateau amplitude, the slope, and the baseline. They are applied to the whole run when it is generated, so the live curves show the fault as it builds up, not only once the run is filed.</p>
+<h2>Limits</h2>
+<p>The effect sizes are teaching choices. They were picked so the signature is recognisable and the matching control catches it, not measured against a real instrument or a real failure. A scenario reproduces the *pattern* of a failure, not its magnitude, and recognising a pattern here is not evidence that the same pattern has one cause on a real run. Nothing in this catalogue is an instrument diagnostic.</p>
+<h2>Updated optical fault models</h2>
+<p>Channel loss now removes amplification signal from every reading on the selected channel, including references in other tubes. Crosstalk mixes background-centred source readings within each physical well using an explicit 10% donor coefficient. These are versioned teaching models. Generic QC does not always detect spillover.</p></html>
+<script src="../../shared/document-back.js"></script>

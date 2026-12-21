@@ -1,0 +1,120 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>MISSY control source</title><style>body{background:#100b15;color:#eadfee;font:18px/1.6 system-ui;max-width:1280px;margin:35px auto;padding:24px}h1,h2{color:#ffa365}a{color:#64dddd}nav{border-bottom:5px solid #c99ac9;padding-bottom:20px}img{max-width:100%}code,pre{color:#ffd39d}pre{white-space:pre-wrap;background:#211627;padding:20px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #745578;padding:9px;text-align:left}</style><script defer src="../../shared/workspace-transfer.js"></script><nav><a href="../index.html">Open MISSY</a> · <a href="index.html">Guide</a> · <a href="matrix.html">Crosstalk</a> · <a href="curves.html">PCR curves</a> · <a href="control-source.html">Control source</a> · <a href="../bibliography/index.html">References</a></nav><h1>Running MISSY control source</h1><p>These statements are from the Fortran source compiled into this application. The animated highlight is slowed for explanation; it is not a real-time instruction trace. Passive parts respond to the solved circuit network.</p><p>Block control calls the controller helper at line 552. Its reference and tuned branches are shown together below. The active branch depends on the selected profile.</p><h2>Control group 1</h2><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 550</p><pre> 549    ! Block control uses the filtered ADC reading of the simulated thermistor.
+ 550    call schedule(tm,tset,phase);tmeas=t_of_adc(4095*nv(xt_prev,11)/3.3d0)
+ 551    if(tm&lt;.01d0)tmeas=tb
+ 552    call block_command(1,phase,tset,tmeas,interlock,u)
+ 553    ph=mod(tm*25,1d0)</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 422</p><pre> 415   subroutine block_command(zone,phase,target,measured,off,u)
+ 416    integer,intent(in)::zone,phase
+ 417    real(dp),intent(in)::target,measured
+ 418    logical,intent(in)::off
+ 419    real(dp),intent(out)::u
+ 420    real(dp)::err
+ 421    if(reference_profile)then
+ 422     err=target-measured
+ 423     zone_pid(zone)%integral=max(-.6_dp,min(.6_dp,zone_pid(zone)%integral+err*dt*1.2_dp))
+ 424     u=max(-1._dp,min(1._dp,.22_dp*err+zone_pid(zone)%integral))
+ 425     if(off)u=0
+ 426    else
+ 427     call pid_step(zone_pid(zone),phase,tuning(:,phase),target,measured,dt,off,u)
+ 428    end if
+ 429   end subroutine</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 424</p><pre> 415   subroutine block_command(zone,phase,target,measured,off,u)
+ 416    integer,intent(in)::zone,phase
+ 417    real(dp),intent(in)::target,measured
+ 418    logical,intent(in)::off
+ 419    real(dp),intent(out)::u
+ 420    real(dp)::err
+ 421    if(reference_profile)then
+ 422     err=target-measured
+ 423     zone_pid(zone)%integral=max(-.6_dp,min(.6_dp,zone_pid(zone)%integral+err*dt*1.2_dp))
+ 424     u=max(-1._dp,min(1._dp,.22_dp*err+zone_pid(zone)%integral))
+ 425     if(off)u=0
+ 426    else
+ 427     call pid_step(zone_pid(zone),phase,tuning(:,phase),target,measured,dt,off,u)
+ 428    end if
+ 429   end subroutine</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 555</p><pre> 554    q=.false.
+ 555    if(u&gt;0.and.ph&lt;u)then
+ 556     q(1)=.true.;q(4)=.true.
+ 557    else if(u&lt;0.and.ph&lt;-u)then</pre><h2>Control group 2</h2><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 561</p><pre> 560    ! lid heater: PI on the lid temperature, slow PWM
+ 561    dl=lidset-tl;lidint=max(0d0,min(1d0,lidint+dl*dt*.02d0))
+ 562    q(5)=.not.lidopen.and.mod(tm*5,1d0)&lt;max(0d0,min(1d0,.08d0*dl+lidint))
+ 563    q(6)=.not.(lock.and.tm&gt;onset+3)          ! driver turns the fan off 3 s after the stall</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 561</p><pre> 560    ! lid heater: PI on the lid temperature, slow PWM
+ 561    dl=lidset-tl;lidint=max(0d0,min(1d0,lidint+dl*dt*.02d0))
+ 562    q(5)=.not.lidopen.and.mod(tm*5,1d0)&lt;max(0d0,min(1d0,.08d0*dl+lidint))
+ 563    q(6)=.not.(lock.and.tm&gt;onset+3)          ! driver turns the fan off 3 s after the stall</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 562</p><pre> 561    dl=lidset-tl;lidint=max(0d0,min(1d0,lidint+dl*dt*.02d0))
+ 562    q(5)=.not.lidopen.and.mod(tm*5,1d0)&lt;max(0d0,min(1d0,.08d0*dl+lidint))
+ 563    q(6)=.not.(lock.and.tm&gt;onset+3)          ! driver turns the fan off 3 s after the stall
+ 564    ke=.01d0;if(ckt_short==3)ke=.002d0     ! shorted turns: less back-EMF and torque</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 584</p><pre> 583     call st_r(9,12,1d4);call st_r(12,0,rl)
+ 584     call st_r(2,13,merge(ron,roff,q(5)));call st_r(13,0,8d0)
+ 585     call st_ind(5,2,14,1d-3,ilm);call st_r(14,15,merge(.5d0,24d0,ckt_short==3));call st_v(6,15,16,ke*om)
+ 586     call st_r(16,0,merge(ron,roff,q(6)));call st_diode(16,2,1d-9,1.5d0,x)</pre><h2>Control group 3</h2><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 563</p><pre> 562    q(5)=.not.lidopen.and.mod(tm*5,1d0)&lt;max(0d0,min(1d0,.08d0*dl+lidint))
+ 563    q(6)=.not.(lock.and.tm&gt;onset+3)          ! driver turns the fan off 3 s after the stall
+ 564    ke=.01d0;if(ckt_short==3)ke=.002d0     ! shorted turns: less back-EMF and torque
+ 565    rn=rntc(tb+bias);rl=rntc(tl)</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 586</p><pre> 585     call st_ind(5,2,14,1d-3,ilm);call st_r(14,15,merge(.5d0,24d0,ckt_short==3));call st_v(6,15,16,ke*om)
+ 586     call st_r(16,0,merge(ron,roff,q(6)));call st_diode(16,2,1d-9,1.5d0,x)
+ 587     call solve(ok);if(.not.ok)exit
+ 588     x=xa(1:22)</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 585</p><pre> 584     call st_r(2,13,merge(ron,roff,q(5)));call st_r(13,0,8d0)
+ 585     call st_ind(5,2,14,1d-3,ilm);call st_r(14,15,merge(.5d0,24d0,ckt_short==3));call st_v(6,15,16,ke*om)
+ 586     call st_r(16,0,merge(ron,roff,q(6)));call st_diode(16,2,1d-9,1.5d0,x)
+ 587     call solve(ok);if(.not.ok)exit</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 618</p><pre> 617    tq(11)=pavg;tq(12)=nint(4095*x(11)/3.3d0);tq(13)=nint(min(4095d0,4095*x(8)/3.3d0));tq(14)=om*60/(2*3.141592653589793d0)
+ 618    tq(15)=im;tq(16)=merge(1d0,0d0,q(5));tq(17)=x(13)**2/8;tq(18)=merge(1d0,0d0,interlock);tq(19)=bias
+ 619    tq(20)=itec;tq(21)=x(5)/.01d0;tq(22)=x(2);tq(23)=alpha*(tb-ts);tq(24)=nint(4095*x(12)/3.3d0)
+ 620    tr=0</pre><h2>Control group 4</h2><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 742</p><pre> 741     call st_v(1,1,0,5d0)                          ! +5 V
+ 742     call st_v(2,2,0,vset)                         ! DAC setpoint
+ 743     call st_opamp(3,3,2,5,2d3,4.8d0,x)            ! U1 drives the transistor base
+ 744     call st_r(3,4,1d3)                            ! base resistor</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 743</p><pre> 742     call st_v(2,2,0,vset)                         ! DAC setpoint
+ 743     call st_opamp(3,3,2,5,2d3,4.8d0,x)            ! U1 drives the transistor base
+ 744     call st_r(3,4,1d3)                            ! base resistor
+ 745     call st_npn(6,4,5,1d-14,150d0,1d0,x)          ! Q1</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 746</p><pre> 745     call st_npn(6,4,5,1d-14,150d0,1d0,x)          ! Q1
+ 746     call st_r(5,0,10d0)                           ! emitter sense resistor: I_led = Vset/10 ohm
+ 747     call st_r(1,7,47d0)                           ! LED series resistor
+ 748     call st_diode(7,6,1d-20,1.9d0,x)              ! LED (anode 7, cathode 6)</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 777</p><pre> 776    end if
+ 777    oq(1)=x(5)/10;oq(2)=vset;oq(3)=iph*1d9;oq(4)=x(9);oq(5)=x(10);oq(6)=x(13);oq(7)=nint(codev);oq(8)=sig
+ 778    oq(9)=gain*3;oq(10)=nint(min(4095d0,leak*codev+60));oq(11)=(x(5)/10)*300;oq(12)=x(6)-x(5);oq(13)=x(4)-x(5)
+ 779    oq(14)=noise;oq(15)=cyc</pre><h2>Control group 5</h2><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 751</p><pre> 750     call st_r(6,5,1d7)
+ 751     call st_i(8,0,iph)                            ! photodiode current out of the TIA input
+ 752     call st_cap(8,0,20d-12,xo_prev(8));call st_r(8,0,1d9)
+ 753     call st_opamp(4,9,0,8,1d5,4.8d0,x)            ! U2 transimpedance amplifier</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 754</p><pre> 753     call st_opamp(4,9,0,8,1d5,4.8d0,x)            ! U2 transimpedance amplifier
+ 754     call st_r(9,8,1d7);call st_cap(9,8,10d-12,xo_prev(9)-xo_prev(8))
+ 755     call st_opamp(5,10,9,11,1d5,4.8d0,x)          ! U3 non-inverting gain stage
+ 756     call st_r(11,0,1d4);call st_r(10,11,r2)</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 772</p><pre> 771    xo_prev=x;vo=x
+ 772    codev=max(0d0,x(13))/3.3d0*4095+auto
+ 773    oq(16)=0
+ 774    if(codev&gt;=ceil)then</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 777</p><pre> 776    end if
+ 777    oq(1)=x(5)/10;oq(2)=vset;oq(3)=iph*1d9;oq(4)=x(9);oq(5)=x(10);oq(6)=x(13);oq(7)=nint(codev);oq(8)=sig
+ 778    oq(9)=gain*3;oq(10)=nint(min(4095d0,leak*codev+60));oq(11)=(x(5)/10)*300;oq(12)=x(6)-x(5);oq(13)=x(4)-x(5)
+ 779    oq(14)=noise;oq(15)=cyc</pre><h2>Control group 6</h2><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 548</p><pre> 547    end if
+ 548    interlock=ts&gt;60.or.lidopen.or.tq(18)&gt;.5d0.and.ts&gt;45.or.fuse_blown
+ 549    ! Block control uses the filtered ADC reading of the simulated thermistor.
+ 550    call schedule(tm,tset,phase);tmeas=t_of_adc(4095*nv(xt_prev,11)/3.3d0)</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 424</p><pre> 415   subroutine block_command(zone,phase,target,measured,off,u)
+ 416    integer,intent(in)::zone,phase
+ 417    real(dp),intent(in)::target,measured
+ 418    logical,intent(in)::off
+ 419    real(dp),intent(out)::u
+ 420    real(dp)::err
+ 421    if(reference_profile)then
+ 422     err=target-measured
+ 423     zone_pid(zone)%integral=max(-.6_dp,min(.6_dp,zone_pid(zone)%integral+err*dt*1.2_dp))
+ 424     u=max(-1._dp,min(1._dp,.22_dp*err+zone_pid(zone)%integral))
+ 425     if(off)u=0
+ 426    else
+ 427     call pid_step(zone_pid(zone),phase,tuning(:,phase),target,measured,dt,off,u)
+ 428    end if
+ 429   end subroutine</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 554</p><pre> 553    ph=mod(tm*25,1d0)
+ 554    q=.false.
+ 555    if(u&gt;0.and.ph&lt;u)then
+ 556     q(1)=.true.;q(4)=.true.</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 618</p><pre> 617    tq(11)=pavg;tq(12)=nint(4095*x(11)/3.3d0);tq(13)=nint(min(4095d0,4095*x(8)/3.3d0));tq(14)=om*60/(2*3.141592653589793d0)
+ 618    tq(15)=im;tq(16)=merge(1d0,0d0,q(5));tq(17)=x(13)**2/8;tq(18)=merge(1d0,0d0,interlock);tq(19)=bias
+ 619    tq(20)=itec;tq(21)=x(5)/.01d0;tq(22)=x(2);tq(23)=alpha*(tb-ts);tq(24)=nint(4095*x(12)/3.3d0)
+ 620    tr=0</pre><h2>Control group 0</h2><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 570</p><pre> 569     call clear(16,6)
+ 570     call st_v(1,1,0,12d0)
+ 571     call st_r(1,2,merge(1d6,.05d0,fuse_blown));call st_cap(2,0,470d-6,xt_prev(2))
+ 572     call st_r(2,3,merge(ron,roff,q(1)));call st_r(2,4,merge(ron,roff,q(2)))</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 571</p><pre> 570     call st_v(1,1,0,12d0)
+ 571     call st_r(1,2,merge(1d6,.05d0,fuse_blown));call st_cap(2,0,470d-6,xt_prev(2))
+ 572     call st_r(2,3,merge(ron,roff,q(1)));call st_r(2,4,merge(ron,roff,q(2)))
+ 573     call st_r(3,5,merge(ron,roff,q(3).or.ckt_short==1));call st_r(4,5,merge(ron,roff,q(4)))</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 587</p><pre> 586     call st_r(16,0,merge(ron,roff,q(6)));call st_diode(16,2,1d-9,1.5d0,x)
+ 587     call solve(ok);if(.not.ok)exit
+ 588     x=xa(1:22)
+ 589     if(maxval(abs(x-xold))&lt;1d-6)exit</pre><p><a href="../../shared/tools/R2/native_circuit.f90" download>native_circuit.f90</a>, line 588</p><pre> 587     call solve(ok);if(.not.ok)exit
+ 588     x=xa(1:22)
+ 589     if(maxval(abs(x-xold))&lt;1d-6)exit
+ 590    end do</pre></html>
+<script src="../../shared/document-back.js"></script>

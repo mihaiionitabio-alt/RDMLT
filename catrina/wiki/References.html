@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>MISSY CATRINA wiki</title><style>body{background:#10090d;color:#f3e0ea;font:17px/1.6 system-ui,sans-serif;max-width:1250px;margin:2em auto;padding:1em 2em}a{color:#60dcdc}h1,h2,h3{color:#ff9b64}table{border-collapse:collapse;width:100%;margin:1em 0}td,th{border:1px solid #8b698f;padding:.5em;text-align:left}img{max-width:100%;height:auto}pre,code{background:#281723;border-radius:4px;padding:.2em}pre{padding:1em;overflow:auto}</style><script defer src="../../shared/workspace-transfer.js"></script><nav><a href="Home.html">Wiki home</a> · <a href="../index.html">Application</a></nav><h1>References</h1>
+<p>Every source behind the methods, data formats, structures, meshes, fonts and software in this edition is cited in the application itself, the way MISSY R2 F90 does it: Harvard style, numbered, paginated, with the access date retained, and clickable — a click opens the source.</p>
+<p><strong>Home → References</strong>, or say &quot;references&quot;.</p>
+<p><a href="../bibliography/index.html">All 200 references</a> appear in one numbered list. Scroll to read each entry. Use Download list to save the complete Harvard bibliography. Historical references retain their original access dates.</p>
+<h2>What r16 added</h2>
+<p><strong>Method and literature</strong></p>
+<ul>
+<li>Wittwer *et al.* (2001), real-time multiplex PCR assays — the basis for modelling</li>
+</ul>
+<p>  several primer/probe sets in one tube.</p>
+<ul>
+<li>Elnifro *et al.* (2000), multiplex PCR optimization.</li>
+<li>Sint, Raso and Traugott (2012), balancing primer efficiencies in multiplex.</li>
+<li>Livak and Schmittgen (2001), the 2^-ΔΔCt method.</li>
+<li>Nolan, Hands and Bustin (2006), quantification of mRNA by real-time RT-PCR.</li>
+<li>Ruijter *et al.* (2013), evaluation of qPCR curve analysis methods.</li>
+<li>Lefever *et al.* (2009), RDML — the format the export is modelled on.</li>
+<li>Taylor *et al.* (2019), the ultimate qPCR experiment.</li>
+<li>Ikeda *et al.* (1997), the original characterisation of the PRAME antigen.</li>
+<li>EMA Clinical Trials Information System, trial 2024-515114-41-00.</li>
+</ul>
+<p><strong>Code and specifications</strong></p>
+<ul>
+<li>NASA <code>fprime</code> and <code>fpp</code>, and the F Prime user guide — see F Prime model.</li>
+<li>The MISSY R2 F90 wiki.</li>
+<li><code>llvm/llvm-project</code>, <code>WebAssembly/binaryen</code>, GCC/gfortran — the toolchain.</li>
+<li>The Web Speech API specification and the WebAssembly Core Specification.</li>
+<li><code>rhasspy/piper</code> — the open voice used for the narration. No real person&#x27;s voice is</li>
+</ul>
+<p>  imitated or cloned.</p>
+<ul>
+<li><code>FFmpeg/FFmpeg</code> — media preparation.</li>
+<li><code>notofonts/noto-cjk</code> — the glyph source for the embedded font table.</li>
+<li><code>rdml.org</code> — the RDML format.</li>
+</ul>
+<p>Already in the CATRINA list from earlier revisions: <code>lfortran/lfortran</code>, <code>emscripten-core/emscripten</code>, <code>fortran-lang/stdlib</code>, <code>jacobwilliams/json-fortran</code>, <code>RByers/zpcrweb</code>, <code>microsoft/playwright</code>, <code>mihaiionitabio-alt/RDMLT</code>, <code>Kevin-Mattheus-Moerman/BodyParts3D</code>, <code>Z-Anatomy/Models-of-human-anatomy</code> and the SimuCell3D repository.</p>
+<h2>Exports</h2>
+<p>*Download Harvard list* writes the whole list as text, generated from the same table the page displays, so the two cannot drift. The <code>bibliography/</code> folder in the package carries the same material three ways:</p>
+<ul>
+<li><code>harvard-bibliography.txt</code> — the three lists, grouped and in order;</li>
+<li><code>catrina-additions.bib</code> — BibTeX for the CATRINA and r16 entries;</li>
+<li><code>inherited-f90.bib</code> — BibTeX for the inherited list;</li>
+<li><code>bibliography.json</code> — every entry with its URL, author, year, title, group, origin and</li>
+</ul>
+<p>  a note on what it is used for.</p>
+<h2>A note on what citation means here</h2>
+<p>A citation records where a method, a format, a structure or a piece of code came from. It is not a claim that this simulator reproduces that source&#x27;s results, and agreement between CATRINA and a cited paper is a property of how CATRINA was written.</p>
+<p>The correction adds Promega AN305 and Thermo Fisher multiplex guidance for planning and validation context. It restores the full Ruijter 2013 title and fixes the RDML entry formatting. Crossref checks and rate-limited lookups are recorded in test-output/r16-reference-metadata-review.json; this is not a new verification of all 146 inherited records.</p><h2>Update 162 · Engineering and testing references</h2>
+<p>These sources informed the repair review and test design. They do not validate assay performance. The shipped code uses the existing MISSY engines, with GNU Fortran and CTest for native checks and Playwright for browser checks. The review archives below are reference material only. No new third-party runtime or scientific dataset was imported from them.</p>
+<p><a href="https://www.nasa.gov/reference/appendix-f-vol-2/" target="_blank" rel="noopener noreferrer">NASA Appendix F, Display Standard</a> informed the review of visual state, labels and alert visibility.</p>
+<p><a href="https://nasa.github.io/fpp/fpp-spec.html" target="_blank" rel="noopener noreferrer">FPP language specification</a>, sections 5.4 and 7.1, and <a href="https://github.com/nasa/fprime" target="_blank" rel="noopener noreferrer">NASA F Prime</a> informed the separation of commands, events and recorded values. Reviewed archives include fprime-devel.zip, fprime-amsat-reference-main.zip and fprime-amsat-main-board-reference-master.zip.</p>
+<p><a href="https://j3-fortran.org/doc/year/18/18-007r1.pdf" target="_blank" rel="noopener noreferrer">J3 Fortran 2018 working draft 18-007r1</a>, section 16.9.94, and NPARC programming standards (pgmstds.pdf, pages 2–3 and 5–7) informed the review of bit masks, interfaces and bounds.</p>
+<p><a href="https://cdf.gsfc.nasa.gov/manual/node1.html" target="_blank" rel="noopener noreferrer">NASA CDF manual and examples</a> and CDF Fortran Reference Manual v3.9.1 (cdf391frm.pdf, sections 4.1–4.3) provided examples for record indexing, storage limits and error status. MISSY does not require CDF.</p>
+<p><a href="https://github.com/fortran-lang/test-drive" target="_blank" rel="noopener noreferrer">test-drive</a>, <a href="https://github.com/Goddard-Fortran-Ecosystem/pFUnit" target="_blank" rel="noopener noreferrer">pFUnit</a>, pFUnit_demos-main.zip, funit-master.zip and fruit_3.4.3.zip informed numerical boundary cases and isolated fixture testing. The review also consulted astro-fortran-master.zip and <a href="https://github.com/jacobwilliams/Fortran-Astrodynamics-Toolkit" target="_blank" rel="noopener noreferrer">Fortran Astrodynamics Toolkit</a> for numerical test examples.</p>
+<p><a href="https://github.com/chrislgarry/Apollo-11" target="_blank" rel="noopener noreferrer">Apollo 11 guidance code</a>, <a href="https://github.com/virtualagc/virtualagc" target="_blank" rel="noopener noreferrer">Virtual AGC</a> and <a href="https://github.com/juliensimon/apollo11-ai-walkthrough" target="_blank" rel="noopener noreferrer">Apollo 11 walkthrough</a> were historical design references for the retired instrument prototype. This release uses the standard Alerts screen. Its audio clips belong to the MISSY interface.</p>
+<p>All links are optional reading. The references and source names remain available offline.</p>
+</html>
+<script src="../../shared/document-back.js"></script>

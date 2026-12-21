@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>MISSY CATRINA wiki</title><style>body{background:#10090d;color:#f3e0ea;font:17px/1.6 system-ui,sans-serif;max-width:1250px;margin:2em auto;padding:1em 2em}a{color:#60dcdc}h1,h2,h3{color:#ff9b64}table{border-collapse:collapse;width:100%;margin:1em 0}td,th{border:1px solid #8b698f;padding:.5em;text-align:left}img{max-width:100%;height:auto}pre,code{background:#281723;border-radius:4px;padding:.2em}pre{padding:1em;overflow:auto}</style><script defer src="../../shared/workspace-transfer.js"></script><nav><a href="Home.html">Wiki home</a> · <a href="../index.html">Application</a></nav><h1>Mixed singleplex, duplex and triplex — verified example</h1>
+<p>Load <a href="../examples/r17-mixed-panel.json">the supplied JSON profile</a> using <strong>Load experiment / JSON profile</strong>. This is a synthetic teaching design, not a validated PRAME assay or a recommended reference-gene panel. New presets still default to singleplex. Loading this example explicitly selects a custom combination.</p>
+<h2>Assays and physical grouping</h2>
+<table><thead><tr><th>Tube identifier</th><th>Layout</th><th>Assays / channels</th></tr></thead><tbody>
+<tr><td>W2</td><td>Duplex</td><td>RPLP0 / HEX; RPL37A / Cy5</td></tr>
+<tr><td>W5</td><td>Singleplex</td><td>PRAME / FAM</td></tr>
+<tr><td>W7</td><td>Triplex</td><td>OAZ1 / ROX; GUSB / FAM; TBP / Cy5</td></tr>
+</tbody></table>
+<p>Tube IDs have intentional gaps and the gene rows are intentionally non-adjacent. Each sample/replicate unit occupies physical wells in W2, W5, W7 order. Reusing FAM and Cy5 in different tubes is permitted; channels within each tube are distinct. These are editable channel labels, not evidence that a specific instrument can resolve the selected dyes. Colour compensation and actual chemistry compatibility remain outside this model.</p>
+<p>Three samples x two extractions x two technical replicates = 12 sample units. Add two NTC, one extraction blank, two positive and one no-RT control = 18 units per run. Each unit uses three physical wells and six optical traces:</p>
+<ul>
+<li><strong>54 physical wells and 108 individual curves per run.</strong></li>
+<li><strong>Two runs, 45 integer-cycle points per trace.</strong></li>
+<li>18 wells carry one assay, 18 carry two, and 18 carry three.</li>
+<li>84 traces detect amplification (samples and positives); the 24 NTC/blank/no-RT traces remain undetected in this fault-free fixture.</li>
+</ul>
+<p>The 96- and 384-well map views use the same normalized well order. In the 96-well view a crowded triplex cell may show one assay and <code>+2 more</code>; the full tube contents are shown in the map header and retained in the data. A tube identifier is not a physical well number.</p>
+<p><img alt="96-well mixed layout" src="images/r17-mixed-final-plate-96.png"></p>
+<h2>Curves and Cq</h2>
+<p>The Windows Chrome test follows both complete runs. All 108 traces are visible by default. Hiding sample 1 leaves 84; hiding NTC leaves 96; hiding one gene leaves 90. Show all restores the full set. Zoom, pan and Fit were checked. Actual mouse hover reports a sample/replicate Cq that agrees with the exported reaction value. The renderer is not playing a video.</p>
+<p><img alt="All curves and legend" src="images/r17-mixed-final-all-curves-and-legend.png"></p>
+<p><img alt="Mouse hover and measured synthetic Cq" src="images/r17-mixed-final-hover-sample-and-Cq.png"></p>
+<p>Every Cq was independently recomputed from exported fluorescence using mean cycles 2–6 plus the configured net threshold, with linear interpolation across the first crossing. The maximum difference from the six-decimal exported value was below <strong>0.000001 cycles</strong>. Native GNU Fortran and Chrome/WebAssembly results agree. Controls are checked individually; no Cq is invented for an undetected trace.</p>
+<p>Mean sample Cq across the 12 sample reactions per assay (not the positive controls):</p>
+<table><thead><tr><th>Assay</th><th>Run 1</th><th>Run 2</th></tr></thead><tbody>
+<tr><td>PRAME</td><td>27.2639</td><td>27.2682</td></tr>
+<tr><td>RPLP0</td><td>23.3641</td><td>23.3716</td></tr>
+<tr><td>OAZ1</td><td>23.9077</td><td>23.8469</td></tr>
+<tr><td>RPL37A</td><td>24.2485</td><td>24.2906</td></tr>
+<tr><td>GUSB</td><td>24.7743</td><td>24.7913</td></tr>
+<tr><td>TBP</td><td>25.2236</td><td>25.2452</td></tr>
+</tbody></table>
+<p>These are seeded synthetic outputs. They are not patient measurements, clinical thresholds or primer/probe validation data.</p>
+<h2>Calculator — independent totals</h2>
+<p>25 uL total reaction; 2 uL separately added template/control; 2X master mix to 1X; each assay uses 10 uM stocks at final 0.4/0.4/0.2 uM forward/reverse/probe concentrations. Each assay therefore contributes 1 + 1 + 0.5 = 2.5 uL oligos.</p>
+<p>Across both runs, each tube recipe has 36 reactions. With 10% excess and 23 uL fixed common-mix dead volume:</p>
+<p><code>36 * 1.10 + 23 / (25 - 2) = 40.6 common-mix equivalents</code></p>
+<table><thead><tr><th>Tube</th><th>Water / reaction uL</th><th>Master mix / reaction uL</th><th>Oligos / reaction uL</th><th>Template/control uL</th><th>Prepared common mix uL</th></tr></thead><tbody>
+<tr><td>W2 duplex</td><td>5.5</td><td>12.5</td><td>5.0</td><td>2</td><td>933.8</td></tr>
+<tr><td>W5 singleplex</td><td>8.0</td><td>12.5</td><td>2.5</td><td>2</td><td>933.8</td></tr>
+<tr><td>W7 triplex</td><td>3.0</td><td>12.5</td><td>7.5</td><td>2</td><td>933.8</td></tr>
+</tbody></table>
+<p>Common-mix totals: <strong>2801.4 uL</strong> across the three recipes. This contains 1522.5 uL premixed master mix, 609.0 uL oligos and 669.9 uL common water. Sample/control material is not pooled. Add 2 uL per well separately; NTC replacement water is 8 uL per tube across the two runs and is separate from those common-water totals. The CSV and on-screen calculator agree with these independently calculated amounts. Volume settings do not drive the synthetic kinetics.</p>
+<p><img alt="Triplex calculator" src="images/r17-mixed-final-calculator-W7.png"></p>
+<h2>Export and corrections found</h2>
+<p>Both browser-filed RDMLt runs pass the official bundled RDML 1.3 XSD. QC CSV agrees with each reading&#x27;s well, tube, channel, replicate and Cq. Export/reimport preserves the complete profile and physical mappings. RDML react IDs remain normalized measurement-list IDs; actual physical coordinates are retained in the native v2 record and provenance.</p>
+<p>The original r17 failed the schema because the temperature-step measurement marker followed the ramp. The correction restores schema order, exports 45 total loop passes, omits disabled zero-second RT/activation stages, and records the configured ramp for every retained temperature step. Programmed-time arithmetic now counts the first transition and only 44 between-cycle return ramps for 45 cycles. Default RNA programmed time is <strong>5928.333 s (98 min 48.3 s)</strong>; initial ambient heating and lid warm-up are excluded. Protocol settings remain independent of the synthetic sigmoid model.</p>
+<p>Pretty-printed JSON numeric arrays also failed import in the original code. Whitespace is now skipped correctly, so the supplied readable JSON and its compact equivalent load identically.</p>
+<h2>Load the example</h2>
+<p>Load <a href="../examples/r17-mixed-panel.json">the mixed profile</a>, or the <a href="../examples/mixed_single_duplex_triplex_run_1.rdmlt">clean run 1</a> and <a href="../examples/mixed_single_duplex_triplex_run_2.rdmlt">clean run 2</a>. These clean files carry the current versioned provenance.</p></html>
+<script src="../../shared/document-back.js"></script>

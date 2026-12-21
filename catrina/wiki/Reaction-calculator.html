@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>MISSY CATRINA wiki</title><style>body{background:#10090d;color:#f3e0ea;font:17px/1.6 system-ui,sans-serif;max-width:1250px;margin:2em auto;padding:1em 2em}a{color:#60dcdc}h1,h2,h3{color:#ff9b64}table{border-collapse:collapse;width:100%;margin:1em 0}td,th{border:1px solid #8b698f;padding:.5em;text-align:left}img{max-width:100%;height:auto}pre,code{background:#281723;border-radius:4px;padding:.2em}pre{padding:1em;overflow:auto}</style><script defer src="../../shared/workspace-transfer.js"></script><nav><a href="Home.html">Wiki home</a> · <a href="../index.html">Application</a></nav><h1>Reaction calculator</h1>
+<p>Open <strong>Configure profile &gt; Reaction calculator</strong>. Choose Singleplex, Multiplex pairs or Multiplex: all in one. Custom assignments remain editable in the configuration table. Previous/Next tube selects an occupied tube recipe. W numbers are tube identifiers, not physical plate coordinates. Tube identifiers may have gaps; physical wells are assigned in ascending occupied-ID order.</p>
+<h2>Editable inputs</h2>
+<ul>
+<li>Total reaction volume and separately added template/control volume, in microlitres (uL).</li>
+<li>Master-mix stock strength, in X; its intended final strength is 1X.</li>
+<li>Extra common mix, as a percentage, and fixed extra common-mix dead volume in uL, per tube recipe.</li>
+<li>Forward-primer, reverse-primer and probe stock and final concentrations for every assay, in micromolar (uM). 1 uM = 1000 nM.</li>
+</ul>
+<p>Defaults (20 uL, 2X master mix, 10 uM oligo stocks, 0.4/0.4/0.2 uM finals and 10% excess) are editable teaching assumptions. They are not a validated PRAME assay or a recommendation for any kit. The calculator assumes a premixed master mix; it does not itemize its enzyme, Mg, dNTP or buffer ingredients. One-step RT reagents or other additives require an appropriate premix; additional separate components are not modelled. Volume settings do not alter the synthetic amplification kinetics.</p>
+<h2>Formulas</h2>
+<p>For each oligo in the selected tube:</p>
+<p><code>Vstock = Vreaction * Cfinal / Cstock</code></p>
+<p><code>VmasterMix = Vreaction / stockX</code></p>
+<p><code>Vwater = Vreaction - Vtemplate - VmasterMix - sum(Voligos)</code></p>
+<p><code>N = (samples * extractions * PCR replicates + NTC + blank + positive + noRT) * virtual runs</code></p>
+<p>Every occupied tube has N wells across the requested runs. Oligos are counted once per assay in that tube, not once per optical reading. The common mix excludes template/control material:</p>
+<p><code>common volume per well = Vreaction - Vtemplate</code></p>
+<p><code>common-mix equivalents = N * (1 + excessPercent/100) + deadVolume / commonVolumePerWell</code></p>
+<p>Multiply each common component by these equivalents. Dead volume is extra common mix per tube recipe across the selected batch. No sample or control is pooled into this mix. Add template or the appropriate control material separately. For NTC wells replace the template aliquot with water; this replacement is separate from the common water calculation. The calculator does not prescribe the composition of extraction blanks, positives or no-RT controls.</p>
+<h2>Worked example</h2>
+<p>Select <strong>Multiplex pairs</strong> for this example. The application opens new assays in singleplex by default.</p>
+<p>Two duplex tubes, 2 samples, 1 extraction, 2 PCR replicates, one of each of the four controls and 2 virtual runs require 16 wells per tube. With the default concentrations, each oligo set occupies 2 uL per well. One duplex therefore uses 10 uL master mix + 4 uL oligos + 4 uL water + 2 uL separately added template/control = 20 uL.</p>
+<p>With 10% excess and 18 uL dead common mix: <code>16*1.1 + 18/18 = 18.6</code> equivalents. Prepare 334.8 uL common mix per tube: 186 uL master mix, 74.4 uL oligos and 74.4 uL common water. Dispense 18 uL per well; add 2 uL specimen/control separately. NTC replacement water is 4 uL per tube across the two runs.</p>
+<p>The same assay run as singleplex uses 6 uL common water per reaction. All seven default assays in one tube have a 6 uL water deficit: the calculator displays the deficit and refuses recipe export. It does not silently clip water to zero.</p>
+<h2>Saving and export</h2>
+<p>Save JSON profile preserves channels, tube assignments, competition shift, all volume settings, all 21 stock concentrations and all 21 final concentrations. Concentration array order is forward/reverse/probe for gene 1, then gene 2, through gene 7. Recipe CSV lists all occupied tubes, individual oligos, per-well volumes and pooled common-mix totals. Rows marked ADD_SEPARATELY must not be added to the pooled common mix.</p>
+<h2>Sources and interpretation</h2>
+<p><a href="https://www.promega.com/-/media/files/resources/application-notes/pcr/an305-qpcr-guidelines-for-validating-a-multiplex-assay.pdf?la=en">Promega, AN305: Guidelines for Validating a Multiplex Assay</a> discusses excess mix and validation. <a href="https://www.thermofisher.com/de/en/home/life-science/pcr/real-time-pcr/real-time-pcr-learning-center/real-time-pcr-basics/what-is-multiplex-qpcr.html">Thermo Fisher: What is multiplexing?</a> explains comparison against singleplex. Accessed 1 December 2026. A valid volume balance does not demonstrate primer compatibility, spectral separation, efficiency, specificity or sensitivity.</p>
+<h2>Application view</h2>
+<p><img alt="Editable Fortran calculator" src="images/r16-corrected-calculator-full-multiplex.png"></p></html>
+<script src="../../shared/document-back.js"></script>

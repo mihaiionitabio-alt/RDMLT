@@ -1,0 +1,244 @@
+{
+  "application": "MISSY R2 F90",
+  "base": "RDMLT 7b99707ac9480f8dd895a890528485c3d971fc2e",
+  "sourceSha256": "794d835c716d9dd2fde7dc44b55f4a276591949754987a104d6966f5dfbb4528",
+  "generatedSha256": "a2f58a279995aae70535863d13202ffb6a236a975865d3d5ef1a4ad445bfdb18",
+  "compiler": "LFortran version: 0.69.0\nStatus: alpha (expected to fail on third-party codes)\nPlatform: Linux\nLLVM: 21.1.7\nDefault target: x86_64-conda-linux-gnu\nLSP Version: 3.17.0\nJSON_RPC Version: 2.0",
+  "exports": [
+    "native_blind_thermal",
+    "native_board_examine",
+    "native_board_marks",
+    "native_chapter_thermal",
+    "native_chart_probe",
+    "native_chart_rows",
+    "native_console_camera",
+    "native_console_location",
+    "native_console_view",
+    "native_detail_layout",
+    "native_detail_probe",
+    "native_editing",
+    "native_event",
+    "native_file",
+    "native_filename",
+    "native_filename_size",
+    "native_frame_height",
+    "native_frame_width",
+    "native_height",
+    "native_history_export",
+    "native_import_run",
+    "native_import_status",
+    "native_inspect_cycle",
+    "native_output",
+    "native_output_size",
+    "native_part_bounds",
+    "native_pid_state",
+    "native_probe",
+    "native_render",
+    "native_request",
+    "native_restore_settings",
+    "native_review",
+    "native_route",
+    "native_scenario_review",
+    "native_settings_data",
+    "native_settings_ready",
+    "native_settings_size",
+    "native_status",
+    "native_storage_state",
+    "native_tick",
+    "native_visibility",
+    "native_visual_detail",
+    "native_visual_part_at",
+    "native_visual_part_map",
+    "native_well_visible",
+    "native_width"
+  ],
+  "flags": [
+    "--fast",
+    "--no-fast-math",
+    "--skip-pass=inline_function_calls,promote_allocatable_to_nonallocatable"
+  ],
+  "emscriptenOptimization": "-O0",
+  "codegenRoute": "cached separate Fortran modules; LLVM21 direct with bounded LLVM19 MIR fallback",
+  "moduleTimings": [
+    {
+      "module": "r2_math",
+      "seconds": 0.33,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "r2_chemistry",
+      "seconds": 0.53,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "r2_thermal",
+      "seconds": 0.3,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "r2_monitor",
+      "seconds": 0.13,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "r2_statistics",
+      "seconds": 0.43,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "r2_analysis",
+      "seconds": 0.84,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "r2_optics",
+      "seconds": 0.6,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "r2_oligo",
+      "seconds": 0.78,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "r2_browser",
+      "seconds": 0.22,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "r2_font",
+      "seconds": 0.47,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "r2_framebuffer",
+      "seconds": 0.2,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "json_fortran_browser_strings",
+      "seconds": 0.16,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "stdlib_browser_stats",
+      "seconds": 0.16,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_scenarios",
+      "seconds": 0.18,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_model",
+      "seconds": 0.12,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_codec",
+      "seconds": 0.07,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "profile_codec",
+      "seconds": 0.13,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_io",
+      "seconds": 0.15,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_rdmlt",
+      "seconds": 0.11,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_references",
+      "seconds": 0.07,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_structure",
+      "seconds": 0.07,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_anim",
+      "seconds": 0.13,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_circuit",
+      "seconds": 0.07,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_schematic",
+      "seconds": 0.13,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_theatre",
+      "seconds": 0.11,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_parts",
+      "seconds": 0.16,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_sys_wasm",
+      "seconds": 1.23,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
+    },
+    {
+      "module": "native_audio_data",
+      "seconds": 0.08,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_audio",
+      "seconds": 0.18,
+      "cacheHit": true,
+      "meaning": "cache validation"
+    },
+    {
+      "module": "native_ui",
+      "seconds": 320.78,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
+    }
+  ]
+}

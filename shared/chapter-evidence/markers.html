@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CATRINA · Five markers on one curve</title>
+<style>
+:root{color-scheme:dark;font:clamp(16px,1.08vw,32px)/1.45 system-ui,sans-serif;background:#10121b;color:#eff1f7}
+*{box-sizing:border-box}body{max-width:92rem;margin:auto;padding:2vw 3vw}h1{font-size:2rem;margin:.1em 0}h2{font-size:1.13rem}p{margin:.5em 0}label{display:block;color:#ced5eb;margin-bottom:.3rem}select{font:inherit;padding:.45rem;background:#202637;color:white;border:1px solid #71809f;border-radius:.35rem}header,main{display:grid;grid-template-columns:1.2fr 1fr;gap:2rem;align-items:start}header{align-items:center;margin-bottom:1.5rem}section{border-top:1px solid #505a72;padding-top:.45rem}svg{width:100%;height:auto;display:block}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #434c61;padding:.55rem .25rem}th:first-child,td:first-child{text-align:left}th{color:#bac6e0}.minor{color:#bac6e0}.metrics{margin-top:1rem}#status{color:#ffce93}small{font-size:.84em}@media(max-width:850px){header,main{grid-template-columns:1fr;gap:.8rem}body{padding:1rem}}
+</style>
+<h1>Five markers on one curve</h1>
+<header><p>Each marker answers a different question about the same fluorescence rise. Compare the Fortran fit with the exact cycle for each definition.</p>
+<div><label for="fixture">Synthetic Richards curve</label><select id="fixture"><option value="1">Symmetric · d = 1.0</option><option value="2" selected>Asymmetric · d = 0.4</option><option value="3">Late, steep · d = 1.6</option></select></div></header>
+<p id="status" role="status">Loading the offline Fortran engine…</p>
+<main><section><h2>Fluorescence near the rise</h2><svg id="chart" viewBox="0 0 720 410" role="img" aria-label="Synthetic fluorescence observations with five numbered vertical marker lines"></svg>
+<p class="minor">Dots show synthetic observations, sampled every half cycle from 1 to 50. The chart enlarges the region containing the markers.</p></section>
+<section><h2>Marker positions <small class="minor">· cycles</small></h2>
+<table><thead><tr><th>Definition</th><th>Fitted</th><th>Exact</th></tr></thead><tbody id="results"></tbody></table>
+<div id="metrics" class="metrics" aria-live="polite"></div><p class="minor">Thresholds are evaluated on the fitted curve. The relative threshold is 60% of the rise above baseline. Cy0 is where the tangent at peak slope meets the fitted baseline.</p>
+</section></main>
+<script src="../lab-comparison/lab-engine.js"></script><script src="markers.js"></script></html>
+
+<script src="../document-back.js"></script>

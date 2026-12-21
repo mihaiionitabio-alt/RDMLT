@@ -1,16 +1,103 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MISSY R2 F90 — Fortran virtual real-time PCR (qPCR) workbench, compiled to WebAssembly</title>
-<meta name="description" content="MISSY R2 F90 is a virtual real-time PCR (qPCR) workbench written entirely in modern Fortran and compiled to WebAssembly with LFortran: Fortran draws every chart, animation and schematic, simulates runs and 50 fault scenarios, and exports RDMLt files. Simulated data.">
-<meta name="keywords" content="Fortran, modern Fortran, Fortran 90, Fortran 2008, LFortran, Fortran WebAssembly, Fortran in the browser, real-time PCR, qPCR, PCR simulation, thermal cycler simulator, RDML, F Prime">
-<link rel="canonical" href="https://mihaiionitabio-alt.github.io/RDMLT/">
-<meta property="og:type" content="website"><meta property="og:title" content="MISSY R2 F90 — Fortran virtual real-time PCR workbench (WebAssembly)"><meta property="og:description" content="A virtual qPCR workbench written entirely in modern Fortran and compiled to WebAssembly."><meta property="og:url" content="https://mihaiionitabio-alt.github.io/RDMLT/"><meta property="og:image" content="https://sourceforge.net/p/missy-r2-f90/screenshot/live_run-ff4663b0.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MISSY R2 F90", "alternateName": ["RDMLT", "MISSY R2 Fortran edition", "Fortran qPCR workbench"], "description": "Virtual real-time PCR (qPCR) workbench written entirely in modern Fortran and compiled to WebAssembly with LFortran. All menus, charts, animations and simulations are Fortran code drawing into a pixel framebuffer; the browser only passes input, files, sound and speech. 384-well virtual runs with target and endogenous gene channels, controls, 50 editable fault scenarios, .rdmlt exports and voice commands. For research, teaching and exploration; not validated for laboratory use; all data are simulated.", "url": "https://mihaiionitabio-alt.github.io/RDMLT/", "applicationCategory": "EducationalApplication", "applicationSubCategory": "Real-time PCR simulation", "operatingSystem": "Windows, macOS, Linux (desktop web browser)", "softwareVersion": "2026.11.25", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Fortran", "url": "https://fortran-lang.org/"}, "license": "https://spdx.org/licenses/GPL-3.0-only.html", "isAccessibleForFree": true, "identifier": "https://doi.org/10.5281/zenodo.24516953", "codeRepository": "https://github.com/mihaiionitabio-alt/RDMLT", "downloadUrl": "https://zenodo.org/records/24516953", "screenshot": "https://sourceforge.net/p/missy-r2-f90/screenshot/live_run-ff4663b0.png", "sameAs": ["https://doi.org/10.5281/zenodo.24516953", "https://zenodo.org/records/24516953", "https://bio.tools/missy_r2_f90", "https://sourceforge.net/projects/missy-r2-f90/", "https://github.com/mihaiionitabio-alt/RDMLT"], "isBasedOn": "https://doi.org/10.5281/zenodo.24392219", "author": {"@type": "Person", "name": "Mihai Ionita", "identifier": "https://orcid.org/0000-0002-5434-797X", "affiliation": {"@type": "Organization", "name": "Central Laboratory for Quality of Seeds and Planting Material"}}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "softwareRequirements": "Desktop web browser with WebAssembly; built with LFortran and Emscripten", "keywords": "Fortran, modern Fortran, LFortran, WebAssembly, real-time PCR, qPCR, PCR simulation, thermal cycler, RDML, F Prime"}</script>
+<html lang="en">
+<head>
+<script>if(self===parent && !location.search && !location.hash)location.replace("console.html");</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MISSY scientific workspaces</title>
+<style>
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0b111c; color: #eef4fa; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.4rem; padding: .8rem clamp(.8rem, 3vw, 2rem); background: #111c2c; border-bottom: 1px solid #2a4056; }
+.brand { color: #eef4fa; font-weight: 750; text-decoration: none; white-space: nowrap; }
+nav { display: flex; flex-wrap: wrap; gap: .3rem; }
+nav a, .direct { color: #aec4d9; padding: .5rem .7rem; border-radius: .45rem; text-decoration: none; }
+nav a:hover, .direct:hover, nav a[aria-current] { color: #effbff; background: #233d56; }
+.direct { margin-inline-start: auto; font-size: 1rem; }
+.clinical { display:none; color:#99d9e8; font-size:.88rem; }
+body:has(#catrina:not([hidden])) .clinical { display:inline; }
+:focus-visible { outline: 2px solid #92def3; outline-offset: 3px; }
+main { min-height: 0; display: grid; }
+[hidden] { display: none !important; }
+section { grid-area: 1 / 1; min-height: 0; }
+iframe { display: block; width: 100%; height: 100%; min-height: 25rem; border: 0; background: #0b111c; }
+.home { width: min(100% - 2rem, 56rem); margin: clamp(2.5rem, 12vh, 8rem) auto; }
+h1 { margin: 0 0 .4rem; font-size: clamp(2.3rem, 8vw, 4.7rem); letter-spacing: -.055em; line-height: 1; }
+.home > p { color: #adc1d4; font-size: 1.12rem; margin-bottom: 2rem; }
+.home p a,.home details a { color: #99d9e8; }
+.apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 1rem; }
+.app { display: grid; align-content: start; gap: .7rem; padding: 1.45rem; background: #132337; border: 1px solid #324a62; border-radius: .7rem; color: inherit; text-decoration: none; }
+.app:hover { border-color: #83d8ed; background: #182d44; }
+.mission { margin-bottom:1rem; border-left:5px solid #70dbc9; background:#12313a; } .mission b {color:#8ce4d9;}
+.app strong { font-size: 1.35rem; }
+.app span { color: #b7cadd; line-height: 1.5; }
+body.embedded .clinical,body.embedded .direct,body.embedded .brand,body.embedded [data-app=story]{display:none}body:has(main>section:not(.home):not([hidden])){height:100dvh}main>section:not(.home)>iframe{min-height:0}#reading-inspector{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.reading-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem 1.4rem;padding:.65rem 2rem;background:#142b36}
+.reading-bar a{color:#a2e8de}.reading-bar strong{margin-right:auto}
+#reading-frames{min-height:0}#reading-frames iframe{min-height:0}
+.linked-layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(16rem,1fr);min-height:0}
+#linked-curve{align-self:center;min-width:0;padding:clamp(.65rem,1.4vw,2rem)}
+@media(max-width:850px){.linked-layout{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}#linked-curve{padding:.35rem .7rem}#linked-curve svg{max-height:14vh}}
+.pair-inspector{align-self:center;min-width:0;padding:1rem}.pair-inspector #linked-curve{padding:0;margin-bottom:.75rem}.linked-layout{grid-template-columns:minmax(0,2fr) minmax(20rem,1fr)}@media(max-width:850px){.linked-layout{grid-template-columns:1fr}.pair-inspector{padding:.35rem .7rem}}
+.threshold-control{display:flex;align-items:center;gap:.35rem .6rem;flex-wrap:wrap;margin:.5rem 0}.threshold-control input[type=range]{width:clamp(8rem,16vw,20rem);accent-color:#77ddcf}.threshold-control output{font-variant-numeric:tabular-nums}
+</style>
+<script defer src="investigations/fault-readings.js"></script>
+<script defer src="shared/workspace-transfer.js"></script>
+<script defer src="launcher.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="#home">MISSY scientific workspaces</a>
+  <nav aria-label="Applications">
+    <a href="#story" data-app="story">Scientific animation</a>
+    <a href="#r2" data-app="r2">R2 Fortran</a>
+    <a href="#catrina" data-app="catrina">CATRINA</a>
+    <a href="#analysis" data-app="analysis">MISSY analysis</a>
+  </nav>
+  <details id="session-guide" hidden><summary>Exploration sessions</summary><p data-guide="story" hidden>Select a chapter and use Take control to inspect its data. Full workspaces opens the complete application for that chapter.</p><p data-guide="r2" hidden>Choose a virtual instrument scenario, inspect the thermal and optical traces, then compare the detector response across conditions.</p><p data-guide="catrina" hidden>Explore the plate layout, thermal protocol, reaction calculator and optical controls.</p><p data-guide="analysis" hidden>Load your experiment, define the SOP, then inspect results, control charts and exports.</p></details>
+  <a class="clinical" href="THIRD-PARTY.md" target="_blank" rel="noopener">Sources and provenance</a>
+  <a class="clinical" href="research/prame.html" target="_blank" rel="noopener">PRAME clinical figures ↗</a>
+  
+  <a class="direct" id="direct" target="_blank" rel="noopener" hidden>Open in new tab ↗</a>
+</header>
+<main>
+  <section class="home" id="home">
+    <h1>MISSY scientific workspaces</h1>
+    <p>Follow the scientific animation from the R2 instrument bench to CATRINA’s biopsy lab. Pause a scene to explore its data in the instrument module.</p>
+    <p>In the participant console, choose CATRINA, R2 or MISSY analysis here to enter that workspace. Menu also lets you jump directly to a chapter or instrument view. While a destination loads, the progress bar lists the work underway. Back returns to your previous view. Open Settings in Menu for the startup log.</p>
+    <a class="app mission" href="#story"><strong>Trace the exported run</strong><span>Follow the animation or pause in R2, CATRINA and MISSY to explore each instrument.</span><b>Take control of an instrument module →</b></a>
+    <a class="app" href="curve-review/index.html"><strong>Curve review pilot</strong><span>Rate amplification curves and compare independent judgements offline.</span></a>
+    <a class="app mission" href="investigations/blind.html"><strong>Hidden instrument fault</strong><span>Inspect a blinded RDML and an R2 temperature trace, then diagnose the fault.</span><b>Start a blind case →</b></a>
+    <a class="app mission" href="investigations/fault.html"><strong>Fault investigation</strong><span>Introduce one instrument fault and trace its effect from the R2 hardware to a paired CATRINA fluorescence curve.</span><b>Open the fault bench →</b></a>
+    <a class="app mission" href="investigations/index.html"><strong>The disputed run</strong><span>Investigate a thermal trace, test an optical explanation and decide what two simulated biopsy cores can tell you.</span><b>Play the investigation →</b></a>
+    <div class="apps">
+      <a class="app" href="#r2">
+        <strong>MISSY R2 Fortran</strong>
+        <span>Configure virtual PCR runs, vary instrument and sample conditions, and inspect thermal, optical and electrical behavior in the component observatory.</span>
+      </a>
+      <a class="app" href="#catrina">
+        <strong>MISSY CATRINA</strong>
+        <span>Explore PRAME expression and T-cell tracking, configure the plate and cycling protocol, try multiplex and optical controls, and review or export a simulated run.</span>
+      </a>
+      <a class="app" href="#analysis"><strong>MISSY analysis</strong><span>Load experiment files, define an SOP, explore results and control charts, review file integrity, and export reports.</span></a>
+      <a class="app" href="lightcycler/LightCycler480_Instrument_QC_Verification_Improved.html"><strong>MISSY IXO IQ</strong><span>Equipment qualification only. Open IXO files or explore four dedicated training runs. Use MISSY for experiment analysis.</span></a>
+    </div>
+    <p><a href="research/prame.html">PRAME TCR-T · Guided clinical figures</a></p>
+    <details><summary>Research behind the instrument animations</summary>
+      <p>In CATRINA, use Story to choose a chapter. Open Menu and select Scene controls to rotate, zoom or pan. <a href="catrina/wiki/3D-scientific-story.html">Offline story guide</a> · <a href="r2/wiki/index.html">R2 component guide</a></p>
+      <p><strong>Peltier heat transfer.</strong> Watch the fan and heat-sink fins in the R2 component observatory. A thermoelectric block exchanges heat through both faces. Its geometry influences well-to-well temperature differences. A four-well prototype illustrates how researchers compared a simulated temperature field with measurements. <a href="https://doi.org/10.3390/s25227046">Thermal model and measurements, Fig. 5</a></p>
+      <p><strong>Block and sample temperature.</strong> CATRINA animates the programmed cycle. Liquid inside a tube can lag the programmed ramp. Measurements across six thermocyclers show why an in-tube measurement and the block reading answer different questions. <a href="https://doi.org/10.1128/JCM.43.6.2724-2728.2005">Schoder et al.</a></p>
+      <p><strong>Fluorescence optics.</strong> Follow the excitation beam to the sample, then the collected emission to the R2 detector and digitizer. Optical ray tracing lets designers compare how much excitation reaches different positions. R2 displays its own model outputs. <a href="https://doi.org/10.1038/s41378-025-00972-w">Shrestha et al., Fig. 2</a></p>
+    </details>
+    <noscript><p>Open <a href="r2/index.html">R2 Fortran</a> or <a href="catrina/index.html">CATRINA</a> directly.</p></noscript>
+  </section>
+  <section id="story" hidden aria-label="Interactive scientific animation"></section>
+  <section id="analysis" hidden aria-label="Full MISSY analysis"></section>
+  <section id="r2" hidden aria-label="MISSY R2 Fortran"></section>
+  <section id="catrina" hidden aria-label="MISSY CATRINA"></section>
+</main>
+</body>
+</html>
 
-<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d0910}canvas{display:block;width:100vw;height:100vh;object-fit:contain;outline:none}#platform-status{position:absolute;top:12px;left:24px;color:#ff9b64;font:18px monospace}</style>
-</head><body><p id="platform-status"></p>
-<noscript><div style="color:#eee;font:16px sans-serif;padding:24px"><h1>MISSY R2 F90: a virtual real-time PCR workbench written in Fortran</h1><p>MISSY R2 F90 is written entirely in modern Fortran (28 modules, 581 routines) and compiled to WebAssembly with LFortran. Fortran draws every chart, animation and schematic into a pixel framebuffer, simulates qPCR runs and 50 fault scenarios, and exports RDMLt files. JavaScript and WebAssembly are needed to run it.</p><p><a href="https://sourceforge.net/p/missy-r2-f90/wiki/Architecture/">Fortran architecture</a> · <a href="https://sourceforge.net/p/missy-r2-f90/wiki/Routine%20catalogue/">Fortran routine catalogue</a> · <a href="https://sourceforge.net/p/missy-r2-f90/wiki/Developer%20build/">Build with LFortran</a></p><p><a href="https://doi.org/10.5281/zenodo.24516953">Zenodo (DOI 10.5281/zenodo.24516953)</a> · <a href="https://bio.tools/missy_r2_f90">bio.tools</a> · <a href="https://sourceforge.net/projects/missy-r2-f90/">SourceForge</a> · <a href="https://github.com/mihaiionitabio-alt/RDMLT">GitHub</a></p></div></noscript>
-
-<canvas id="display" tabindex="0" aria-label="Native MISSY R2 application. Use pointer, Escape for Home, Space to stop a run."></canvas>
-<input id="platform-file" type="file" multiple hidden>
-<script src="native-engine.js"></script><script src="browser-host.js"></script></body></html>
+<script src="shared/document-back.js"></script>

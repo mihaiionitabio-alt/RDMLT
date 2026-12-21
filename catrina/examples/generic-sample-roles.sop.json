@@ -1,0 +1,38 @@
+{
+  "schema": "missy.sample-roles.v1",
+  "name": "Generic qPCR",
+  "rules": [
+    {
+      "prefix": "NTC",
+      "role": "ntc"
+    },
+    {
+      "prefix": "BLANK",
+      "role": "blank"
+    },
+    {
+      "prefix": "EXTRACTION_BLANK",
+      "role": "blank"
+    },
+    {
+      "prefix": "POSITIVE_CONTROL",
+      "role": "positive"
+    },
+    {
+      "prefix": "POS_",
+      "role": "positive"
+    },
+    {
+      "prefix": "NO_RT",
+      "role": "no_rt"
+    },
+    {
+      "prefix": "NO-RT",
+      "role": "no_rt"
+    },
+    {
+      "prefix": "NRT",
+      "role": "no_rt"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "application": "MISSY CATRINA PRAME TCR-T",
+  "base": "c952dcd, reduced to PRAME",
+  "modules": [
+    "r2_browser",
+    "r2_font",
+    "r2_framebuffer",
+    "native_model",
+    "profile_codec",
+    "native_io",
+    "package_digest",
+    "therapy_model",
+    "run_sidecars",
+    "sensor_tables",
+    "optical_qc",
+    "literature_demos",
+    "therapy_io",
+    "research_qc",
+    "anatomy_mesh",
+    "anatomy_systems",
+    "cell_mesh",
+    "pmhc_9pkv",
+    "prame_scene",
+    "native_structure",
+    "native_molecule_view",
+    "pcr_md",
+    "catrina_references",
+    "native_ui",
+    "history_archive"
+  ],
+  "r2BuildInfoJs": false
+}

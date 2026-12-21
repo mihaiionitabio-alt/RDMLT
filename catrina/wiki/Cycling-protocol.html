@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>MISSY CATRINA wiki</title><style>body{background:#10090d;color:#f3e0ea;font:17px/1.6 system-ui,sans-serif;max-width:1250px;margin:2em auto;padding:1em 2em}a{color:#60dcdc}h1,h2,h3{color:#ff9b64}table{border-collapse:collapse;width:100%;margin:1em 0}td,th{border:1px solid #8b698f;padding:.5em;text-align:left}img{max-width:100%;height:auto}pre,code{background:#281723;border-radius:4px;padding:.2em}pre{padding:1em;overflow:auto}</style><script defer src="../../shared/workspace-transfer.js"></script><nav><a href="Home.html">Wiki home</a> · <a href="../index.html">Application</a></nav><h1>Thermal cycling protocol</h1>
+<p>MISSY R2 F90 models the instrument: block, lid, ramps, thermal control. CATRINA models the assay, so it does not simulate a block — but a run still represents a protocol, and until r17 that protocol existed nowhere. It does now.</p>
+<p><strong>Configuration → Thermal cycling protocol</strong>, or say &quot;cycling protocol&quot;.</p>
+<h2>What it holds</h2>
+<table><thead><tr><th>Step</th><th>Fields</th><th>Default</th></tr></thead><tbody>
+<tr><td>Reverse transcription (RNA mode only)</td><td>temperature, hold</td><td>50 °C, 900 s</td></tr>
+<tr><td>Polymerase activation</td><td>temperature, hold</td><td>95 °C, 600 s</td></tr>
+<tr><td>Denaturation, every cycle</td><td>temperature, hold</td><td>95 °C, 15 s</td></tr>
+<tr><td>Annealing and extension, data collected</td><td>temperature, hold</td><td>60 °C, 60 s</td></tr>
+<tr><td>Instrument</td><td>ramp rate, heated lid</td><td>3 °C/s, 105 °C</td></tr>
+</tbody></table>
+<p>One optical reading is taken per cycle, at the end of the annealing and extension step. The page shows a <strong>programmed-time estimate</strong> based on holds and transitions at the configured ramp rate. Initial ambient heating and lid warm-up are excluded. This does not predict actual instrument execution time.</p>
+<h2>What it does not do</h2>
+<p><strong>It does not touch the kinetics.</strong> Changing the annealing temperature does not move a Cq, because the synthetic amplification model does not read the protocol fields. The protocol is documentation of what the run represents, plus the run-time arithmetic. <code>tests/cycling_protocol_check.f90</code> asserts this directly: it runs a plate, changes every temperature and hold in the protocol, runs again, and fails if any Cq or any reading count moved.</p>
+<p>The simulation pace — *Milliseconds / cycle* on the configuration page — is a separate thing: how fast the curves are drawn on screen. The page says so, because the two are easy to confuse.</p>
+<h2>Validation</h2>
+<p>A protocol is refused rather than silently corrected when annealing is above denaturation, when the lid is outside 80–120 °C, the ramp is outside 0.01–20 °C/s, a hold has a fractional number of seconds, or values exceed this simulator&#x27;s documented bounds. These bounds are not hardware specifications or assay validation criteria. The check runs with the rest of the profile validation, so an invalid protocol cannot be saved, loaded or exported.</p>
+<h2>Export</h2>
+<p>The protocol is written into the RDML as a <code>thermalCyclingConditions</code> block, placed where RDML 1.3 puts it — after <code>target</code>, before <code>experiment</code> — with the lid temperature, one <code>step</code> per enabled stage, <code>ramp</code> on retained temperature steps, <code>measure</code> on the data-collection step, and a <code>loop</code> with <code>goto</code> and <code>repeat</code> for the cycle count. The <code>run</code> element references it by id. It also round-trips through the JSON profile, so a saved design keeps its protocol.</p>
+<p>See <a href="RDMLt-export.html">RDMLt export</a> for the rest of the archive.</p>
+<h2>Why it is here at all</h2>
+<p>The MIQE guidelines ask for the cycling conditions to be reported with any qPCR result, and RDML has a place to put them. A run record that carries every reading but not the protocol it came from is incomplete by both standards, however synthetic the readings are. See <a href="References.html">References</a> for Bustin *et al.* on MIQE and Lefever *et al.* on RDML.</p>
+<h2>Limits</h2>
+<p>The defaults are teaching values for a hydrolysis-probe assay. No kit, enzyme, additive or PRAME-specific condition is specified, nothing here was optimised, and a protocol that looks reasonable on this page is not a protocol that has been shown to work.</p>
+<h2>Corrected r17 export and time estimate</h2>
+<p>Hold durations use whole seconds, as required by RDML 1.3; fractional holds are refused. Zero RT or activation hold disables that stage, which is omitted from the export. Denaturation and acquisition holds remain positive. Ramp range is 0.01–20 C/s. The lower bound also prevents unbounded time arithmetic from an arbitrarily tiny rate.</p>
+<p>The estimate walks enabled initial stages, then the repeated denaturation/acquisition pair: it includes any enabled RT-to-activation and activation-to-first-denaturation transitions, 45 denaturation-to-acquisition ramps and 44 return ramps for a 45-cycle protocol. It excludes unknown ambient-to-first-stage and lid warming. The default RNA estimate is 5928.333 seconds, not the original 5940 seconds. DNA mode omits RT. This is programmed time, not measured instrument execution time.</p>
+<p>RDML <code>repeat</code> is the total pass count (45 here); the acquisition marker precedes ramp in the schema sequence. Both regular and disabled-stage exports were validated against the bundled official RDML 1.3 schema. See <a href="Mixed-panel-validation.html">Mixed-panel validation</a>.</p>
+<p>Schema reference: <a download href="../tests/schema/RDML_v1_3_REC.xsd">RDML 1.3 schema</a>, <a href="https://github.com/RDML-consortium/rdml-schema/blob/main/RDML_v1_3_REC.xsd">RDML consortium source</a>, accessed 1 December 2026.</p></html>
+<script src="../../shared/document-back.js"></script>

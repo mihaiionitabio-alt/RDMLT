@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thermal demand and optical transmission</title>
+<link rel="stylesheet" href="audit.css"><style>
+main{max-width:90rem;padding-block:1rem}header{margin-bottom:1rem} .controls{display:flex;align-items:center;gap:1em;flex-wrap:wrap}.controls input{width:min(27em,64vw)}output{font-variant-numeric:tabular-nums}figure{margin:.65em 0}canvas{width:100%;height:8.5em;background:#141824;display:block}figure figcaption{font-size:.92em;color:#e0e0e8} .readout{border-left:.25em solid #b177cb;padding:.4em .8em;margin:.6em 0}.cols{display:grid;grid-template-columns:1.2fr 1fr;gap:1.75em}@media(max-width:780px){.cols{grid-template-columns:1fr}}
+.paired{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.paired caption{text-align:left;font-weight:bold}.paired th,.paired td{text-align:right;border-bottom:1px solid #495060;padding:.1em .2em}.paired th:first-child{text-align:left}
+</style>
+<main><header><p>CATRINA · Chapter 7 · R2 circuit simulation</p><h1>Thermal demand and optical transmission</h1><p>Follow zone 1 through five controller phases. Switch on a bubble to see how optical transmission and detector output change at the same simulated instant.</p></header>
+<div class="controls"><label>Optical condition <select id="arm" disabled><option value="0">Clear window</option><option value="1">Retained bubble · fault 41</option></select></label><label for="time">Model time</label><input id="time" type="range" min="0" max="99" step="1" value="0" disabled><output id="clock" for="time"></output></div><p id="status" role="status">Computing the circuit trace…</p>
+<div class="cols"><section><h2>Thermal trace</h2><figure><canvas id="thermal" aria-label="Model temperatures for the first ten simulated seconds"></canvas><figcaption>Block (solid lilac) · tube (dashed green) · setpoint (dotted white). The vertical line marks the selected time.</figcaption></figure><p id="thermalout" class="readout"></p>
+<h2>Controller output</h2><figure><canvas id="power" aria-label="Requested and limited PWM duty over ten simulated seconds"></canvas><figcaption>Requested duty (solid lilac) · limited command (dashed green). Open circles mark clipped commands. Negative duty requests cooling.</figcaption></figure><p id="powerout" class="readout"></p></section>
+<section><h2>Optical path</h2><figure><canvas id="optical" aria-label="Simulated transmission fraction over ten simulated seconds"></canvas><figcaption>Window transmission (solid lilac), expressed as a percentage of the clear optical path.</figcaption></figure><table class="paired"><caption>Matched readings at <span id="pairtime"></span></caption><thead><tr><th scope="col">Window</th><th scope="col">Transmission</th><th scope="col">Detector (ADC counts)</th></tr></thead><tbody>
+<tr><th scope="row">Clear</th><td id="cleartrans"></td><td id="clearadc"></td></tr>
+<tr><th scope="row">Retained bubble</th><td id="bubbletrans"></td><td id="bubbleadc"></td></tr></tbody></table>
+<p id="lightout" class="readout"><span id="delta"></span> <span id="tempcompare"></span></p>
+<h2>Ramp-rate check</h2><p id="rate"></p><p>The qTOWER 2.0/2.2 specifies maximum heating of 5.5 °C/s and cooling of 4.0 °C/s. The datasheet omits the sampling window and thermal load. R2 uses simulated time and starts the block at 60 °C.</p><p id="interpret"></p>
+</section></div></main><script src="../../r2/native-engine.js"></script><script src="thermal.js"></script></html>
+
+<script src="../document-back.js"></script>

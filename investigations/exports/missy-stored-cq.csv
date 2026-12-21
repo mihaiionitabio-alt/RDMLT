@@ -1,0 +1,9 @@
+run,filename,well,sample,role,Cq,basis
+R1,catrina-healthy.rdml,A01,R0_SIM-healthy-comparator,Unknown,27.194044820377993,Stored vendor Cq
+R1,catrina-healthy.rdml,A02,R0_SIM-test-healthy,Unknown,27.194044820377993,Stored vendor Cq
+R2,catrina-slow-cooling.rdml,A01,R0_SIM-healthy-comparator,Unknown,27.194044820377993,Stored vendor Cq
+R2,catrina-slow-cooling.rdml,A02,R0_SIM-test-slow-cooling,Unknown,27.194044820377993,Stored vendor Cq
+R3,catrina-dim-led.rdml,A01,R0_SIM-healthy-comparator,Unknown,27.194044820377993,Stored vendor Cq
+R3,catrina-dim-led.rdml,A02,R0_SIM-test-dim-led,Unknown,28.24839182694296,Stored vendor Cq
+R4,catrina-detector-noise.rdml,A01,R0_SIM-healthy-comparator,Unknown,27.194044820377993,Stored vendor Cq
+R4,catrina-detector-noise.rdml,A02,R0_SIM-test-detector-noise,Unknown,27.04226433372229,Stored vendor Cq

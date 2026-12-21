@@ -1,0 +1,18 @@
+BodyParts3D mesh attribution and derived-data notice
+
+BodyParts3D, (c) The Database Center for Life Science licensed under CC Attribution-Share Alike 2.1 Japan.
+License: https://creativecommons.org/licenses/by-sa/2.1/jp/
+Source license information: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+Source dataset: BodyParts3D 3.0 / 20110915; supplied BodyParts3D-main.zip.
+
+The derived meshes in fortran/anatomy_mesh.f90 retain CC BY-SA 2.1 Japan.
+Changes: deterministic grid vertex clustering using cluster centroids, duplicate/collapsed triangle removal,
+coordinate normalization preserving registration. IDs and source hashes are in
+assets/anatomy-provenance.json. Rendering, colors and circulation symbols are educational.
+The dataset license is separate from the GPL application code and the MIT atlas wrapper.
+No full source atlas or third-party article figures are redistributed in this package.
+
+PDB 8UCU atomic coordinates (fortran/native_structure.f90, copied unchanged from MISSY R2 F90):
+wwPDB data, CC0 1.0. Mullins EA et al. Nat Struct Mol Biol 31:777 (2024), doi:10.1038/s41594-024-01227-4.
+Used in the coarse-grained PCR view (fortran/pcr_md.f90) as a real-atom polymerase envelope
+(Xenopus laevis DNA polymerase alpha). It stands in for Taq polymerase and reverse transcriptase, which differ.

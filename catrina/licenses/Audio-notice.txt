@@ -1,0 +1,18 @@
+MISSY CATRINA - chapter narration
+=================================
+
+media/audio/ch01.mp3 ... ch09.mp3 are the narration of the nine chapters of the 3D scientific
+story. Chapters 3, 6 and 8 include revised spoken explanations. The application loads the chapter you open, shows how long
+it is while it loads, and plays it. Opening another chapter stops and releases the previous clip
+first, so two narrations can never play at once. Play / pause is on the chapter page, and "Back to
+chapters" stops the narration.
+
+Chapter lengths: 1 - 0:21, 2 - 1:29, 3 - 1:34, 4 - 2:30, 5 - 2:27, 6 - 2:25, 7 - 2:24,
+8 - 1:34, 9 - 3:15.
+
+The narration is AI-generated with a synthetic voice (Piper, open en-US voice) and is disclosed as
+such under Article 50 of the EU AI Act. The animated well readings are simulated. The guide identifies the sources of the measured comparisons. Audio plays locally
+from this folder; nothing is uploaded.
+
+Revised inserts use the original English recordings at their native pace.
+Pauses between sentences preserve the chapter and caption timings.

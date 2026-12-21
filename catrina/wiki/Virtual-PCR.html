@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>MISSY CATRINA wiki</title><style>body{background:#10090d;color:#f3e0ea;font:17px/1.6 system-ui,sans-serif;max-width:1250px;margin:2em auto;padding:1em 2em}a{color:#60dcdc}h1,h2,h3{color:#ff9b64}table{border-collapse:collapse;width:100%;margin:1em 0}td,th{border:1px solid #8b698f;padding:.5em;text-align:left}img{max-width:100%;height:auto}pre,code{background:#281723;border-radius:4px;padding:.2em}pre{padding:1em;overflow:auto}</style><script defer src="../../shared/workspace-transfer.js"></script><nav><a href="Home.html">Wiki home</a> · <a href="../index.html">Application</a></nav><h1>Virtual PCR</h1>
+<h2>The two assays</h2>
+<table><thead><tr><th>Assay</th><th>Target</th><th>Measures</th><th>Normalised against</th></tr></thead><tbody>
+<tr><td>PRAME RNA (RT-qPCR)</td><td>PRAME transcript</td><td>relative expression</td><td>RPLP0, OAZ1, RPL37A</td></tr>
+<tr><td>Construct DNA (qPCR)</td><td>lentiviral Psi region</td><td>copies per µg genomic DNA</td><td>standard curve, not reference genes</td></tr>
+</tbody></table>
+<p>The RNA assay reports ΔCq against the reference genes; the configuration carries the PRAME-positive threshold used in the trial setting it is modelled on (ΔCt below 4.75). The DNA assay reports copies per µg gDNA with a stated limit of detection of 40 copies/µg. Both numbers are part of the *model*, not a measurement.</p>
+<h2>The design</h2>
+<p>Every field is edited in place, in its own box. Counts are integers and are shown as integers; a rate or a threshold keeps its decimals. A leading minus is accepted where a negative value is meaningful.</p>
+<ul>
+<li><strong>Samples</strong> — how many patient or sample codes are on the plate.</li>
+<li><strong>Extractions per sample</strong> — independent extractions, which carry their own variation.</li>
+<li><strong>Technical replicates</strong> — repeats of the same extraction in the same run.</li>
+<li><strong>Controls</strong> — NTC, extraction blank, positive control, no-RT control, each with its own count.</li>
+<li><strong>Cycles</strong> — the run length, 45 by default.</li>
+<li><strong>Assay panel</strong> — one row per assay, with its optical filter and its tube. See</li>
+</ul>
+<p>  <a href="Multiplex-panel.html">Multiplex panel</a>.</p>
+<p>The well count follows from the design:</p>
+<pre>wells = (samples × extractions × replicates + controls) × tubes per replicate</pre>
+<p>The configuration page shows the planned well count against the plate format and warns, in a standing amber line, as soon as the design crosses what the plate holds. There is no modal warning and nothing interrupts editing.</p>
+<h2>Sample codes</h2>
+<p>Codes are pseudonymous and are the only identity a sample has. An empty code falls back to <code>S1</code>, <code>S2</code>, …. Codes are applied when the next run starts, so you can prepare them while a run is still going.</p>
+<h2>Controls</h2>
+<ul>
+<li><strong>NTC</strong> — no template. Amplification here triggers review or failure.</li>
+<li><strong>Extraction blank</strong> — carries the extraction through without sample.</li>
+<li><strong>Positive control</strong> — a known template, expected to amplify.</li>
+<li><strong>No-RT control</strong> — no reverse transcription; signal here points at DNA, carry-over or</li>
+</ul>
+<p>  nonspecific amplification.</p>
+<p>The quality review reads the controls before it reads the samples, and says so.</p>
+<h2>Cycling</h2>
+<p>The acquisition runs cycle by cycle so the curves build up the way they do on an instrument. *Pause/resume* holds it; *Compute to 45* jumps to the end. A filed run keeps every individual reaction, not just the per-sample mean.</p>
+<p>New RNA/DNA assay presets and synthetic demos default to <strong>singleplex</strong> (one assay per well). Multiplex is opt-in. Opening a new preset resets tube assignments to singleplex; loading a saved custom JSON panel preserves its explicit assignments.</p></html>
+<script src="../../shared/document-back.js"></script>

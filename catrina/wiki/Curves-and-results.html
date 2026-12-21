@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>MISSY CATRINA wiki</title><style>body{background:#10090d;color:#f3e0ea;font:17px/1.6 system-ui,sans-serif;max-width:1250px;margin:2em auto;padding:1em 2em}a{color:#60dcdc}h1,h2,h3{color:#ff9b64}table{border-collapse:collapse;width:100%;margin:1em 0}td,th{border:1px solid #8b698f;padding:.5em;text-align:left}img{max-width:100%;height:auto}pre,code{background:#281723;border-radius:4px;padding:.2em}pre{padding:1em;overflow:auto}</style><script defer src="../../shared/workspace-transfer.js"></script><nav><a href="Home.html">Wiki home</a> · <a href="../index.html">Application</a></nav><h1>Curves and results</h1>
+<h2>The graph</h2>
+<p>Every individual reaction is drawn, not a per-sample average. Controls are drawn with the samples.</p>
+<ul>
+<li><strong>Legend</strong> — one chip per assay, naming the gene, its optical filter and its tube.</li>
+</ul>
+<p>  Clicking a chip hides or shows that assay.</p>
+<ul>
+<li><strong>Zoom and pan</strong> — the wheel zooms about the pointer; dragging pans; *Fit* returns to</li>
+</ul>
+<p>  the full view; the <code>&lt; &gt; Up Dn</code> buttons step.</p>
+<ul>
+<li><strong>Hover</strong> — the reaction under the pointer reports its sample code, its assay and its Cq.</li>
+<li><strong>Cq marks</strong> — ticks where each series crosses the threshold, with a compact Cq list</li>
+</ul>
+<p>  inside the plot. *Cq marks on/off* toggles them.</p>
+<ul>
+<li><strong>All samples / one sample</strong> — every sample on one set of axes, or one at a time with</li>
+</ul>
+<p>  *Previous sample* and *Next sample*.</p>
+<ul>
+<li><strong>All genes / target only / references only</strong> — the gene filter.</li>
+</ul>
+<p>The right-hand column lists each sample and control with its curve count and its target Cq, or <code>not detected</code>.</p>
+<h2>Results and quality review</h2>
+<p>Per sample: the target Cq, the reference Cq, ΔCq, and the call against the configured threshold. Per run: the control verdicts, in the order they are read. Controls are read first; a failing control is reported before any sample result is interpreted.</p>
+<h2>Research QC</h2>
+<p>The stricter pass, on its own page:</p>
+<ul>
+<li>amplification efficiency per assay, and whether the ΔΔCq assumption holds at that</li>
+</ul>
+<p>  efficiency,</p>
+<ul>
+<li>outlier candidates among replicates,</li>
+<li>efficiency-aware confidence intervals,</li>
+<li>agreement between Cq methods,</li>
+<li>control policy — counts, order, and what each failure means,</li>
+<li>pooled extractions and offset invariance.</li>
+</ul>
+<p>The QC report exports as a ZIP of text and CSV.</p></html>
+<script src="../../shared/document-back.js"></script>

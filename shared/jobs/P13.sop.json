@@ -1,0 +1,190 @@
+{
+  "assay": "DNA-target (generic hydrolysis probe) / YY-target (second channel)",
+  "author": "",
+  "controls": [
+    {
+      "cqHi": "",
+      "cqLo": "",
+      "expect": "negative",
+      "id": "DNA-target:NTC",
+      "match": "/^NTC_RUN/i",
+      "matchBy": "name",
+      "minPerRun": 1,
+      "minReplicates": 1,
+      "name": "NTC",
+      "onFail": "reject",
+      "targets": "/^(?:DNA-target)$/i"
+    },
+    {
+      "cqHi": "",
+      "cqLo": "",
+      "expect": "negative",
+      "id": "DNA-target:EB",
+      "match": "/^EB_RUN/i",
+      "matchBy": "name",
+      "minPerRun": 1,
+      "minReplicates": 1,
+      "name": "EB",
+      "onFail": "reject",
+      "targets": "/^(?:DNA-target)$/i"
+    },
+    {
+      "cqHi": "",
+      "cqLo": "",
+      "expect": "positive",
+      "id": "DNA-target:PC",
+      "match": "/^PC_RUN/i",
+      "matchBy": "name",
+      "minPerRun": 1,
+      "minReplicates": 1,
+      "name": "PC",
+      "onFail": "reject",
+      "targets": "/^(?:DNA-target)$/i"
+    },
+    {
+      "cqHi": "",
+      "cqLo": "",
+      "expect": "positive",
+      "id": "DNA-target:LOD",
+      "match": "/^LOD[0-9]+_RUN/i",
+      "matchBy": "name",
+      "minPerRun": 1,
+      "minReplicates": 1,
+      "name": "PC at LOD",
+      "onFail": "review",
+      "targets": "/^(?:DNA-target)$/i"
+    }
+  ],
+  "effective": "",
+  "evaluationMode": "automatic-with-evidence",
+  "fileStem": "P13",
+  "graphs": {
+    "showCutoffs": true,
+    "showLate": true,
+    "showSdLimit": true
+  },
+  "ic": {
+    "maxShift": "",
+    "missingOutcome": "Not interpreted",
+    "referenceCq": "",
+    "shiftOutcome": "Inconclusive"
+  },
+  "lab": {
+    "analyst": "",
+    "name": ""
+  },
+  "name": "P13 - Detector noise | Simulated QC",
+  "notes": "Teaching simulation only. Control names follow exported run IDs. Review LOD controls individually. Compare only like targets and sample groups.",
+  "outcomes": {
+    "Control fail": {
+      "colour": "#e11d48",
+      "label": "Control failed",
+      "text": "{sample} / {target}: control FAILED — {reason}"
+    },
+    "Control pass": {
+      "colour": "#16a34a",
+      "label": "Control accepted",
+      "text": "{sample} / {target}: control accepted"
+    },
+    "Inconclusive": {
+      "colour": "#d97706",
+      "label": "Inconclusive",
+      "text": "{target} inconclusive: {reason}"
+    },
+    "Invalid": {
+      "colour": "#111827",
+      "label": "Invalid result",
+      "text": "{target}: invalid — {reason}"
+    },
+    "Invalid run": {
+      "colour": "#9f1239",
+      "label": "Invalid run",
+      "text": "Run not accepted — {reason}"
+    },
+    "Negative": {
+      "colour": "#64748b",
+      "label": "Not detected",
+      "text": "{target} not detected ({n} replicates; Cq cut-off {cutoff})"
+    },
+    "Not interpreted": {
+      "colour": "#cbd5e1",
+      "label": "Not interpreted",
+      "text": "{target}: not interpreted"
+    },
+    "Positive": {
+      "colour": "#dc2626",
+      "label": "Detected",
+      "text": "{target} detected (mean Cq {cq}; {det}/{n} replicates)"
+    },
+    "Repeat": {
+      "colour": "#7c3aed",
+      "label": "Repeat analysis",
+      "text": "{target}: repeat — {reason}"
+    },
+    "Standard": {
+      "colour": "#0891b2",
+      "label": "Standard",
+      "text": "{sample} / {target}: standard"
+    }
+  },
+  "profileFamily": "native-fortran",
+  "replicates": {
+    "maxSd": "",
+    "min": 1,
+    "partialOutcome": "Repeat",
+    "positiveMin": 1,
+    "sdOutcome": "Repeat"
+  },
+  "reviewOnly": true,
+  "run": {
+    "calibration": "off",
+    "colourCompensation": "off",
+    "controlsFail": "reject",
+    "controlsMissing": "reject",
+    "editAction": "review",
+    "editDelayHours": 72,
+    "effMax": "",
+    "effMin": "",
+    "integrity": "reject",
+    "invalidRunOverrides": true,
+    "maxZoneSpread": "",
+    "minLogs": "",
+    "minR2": "",
+    "ntcGap": "",
+    "ntcGapAction": "review",
+    "referencePolicy": "none",
+    "runState": "reject",
+    "stdCurve": "off",
+    "zoneAction": "review"
+  },
+  "sample_id": {
+    "flags": "i",
+    "pattern": ""
+  },
+  "schema": "qpcr-sop-profile/1",
+  "sourceWorkbenchSop": {
+    "format": "missy-native-sop/1",
+    "id": "SOP-1F015A1CC3C3"
+  },
+  "targets": [
+    {
+      "cqLate": "",
+      "cqMax": 40,
+      "kind": "target",
+      "lateOutcome": "Inconclusive",
+      "match": "/^DNA-target$/i",
+      "quantMin": ""
+    },
+    {
+      "cqLate": "",
+      "cqMax": 40,
+      "kind": "target",
+      "lateOutcome": "Inconclusive",
+      "match": "/^YY-target$/i",
+      "quantMin": ""
+    }
+  ],
+  "version": "1.2",
+  "locked": false,
+  "sha256": "775aa01da30ffec9333c621954b47b8285ef99471d09afbab5a0b5abb2158666"
+}

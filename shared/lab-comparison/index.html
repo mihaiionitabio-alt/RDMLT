@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab A vs Lab B · MISSY</title>
+<link rel="stylesheet" href="comparison.css">
+<script defer src="../qc/archive.js"></script>
+<script defer src="lab-engine.js"></script>
+<script defer src="lab-rdml.js"></script>
+<script defer src="comparison.js"></script>
+</head>
+<body><main>
+<header><h1>Lab A vs Lab B</h1>
+<p>Compare matched materials for the same target. A positive difference means Lab B called later.</p></header>
+<section aria-label="Local comparison inputs">
+<div class="file-grid">
+<label>Lab A file <input id="lab-a-file" type="file" accept=".csv,.tsv,.rdml,.xml,.rdmlt"><span id="lab-a-status">No file selected</span></label>
+<label>Lab B file <input id="lab-b-file" type="file" accept=".csv,.tsv,.rdml,.xml,.rdmlt"><span id="lab-b-status">No file selected</span></label>
+</div>
+<details><summary>File formats and sample mapping</summary>
+<p>Import RDML or a CSV/TSV table of reaction calls. For CSV, supply the six columns below and one row per reaction and target. Valid statuses are detected, undetected, unavailable and invalid. Supply a numeric Cq only for a detected call. Optional columns include reason, instrument, method and channel.</p>
+<pre>material,target,run,reaction,status,cq
+M01,T1,run1,A01,detected,21.5</pre>
+<p>When local identifiers differ, load a version 1 JSON manifest with one mapping for each lab, run, local material and target. One mapping covers its replicates. The inspection table shows the original identifiers.</p>
+<pre>{"version":1,"mappings":[{"lab":"A","run":"Run 1","material":"tube-7","target":"local-assay","commonMaterial":"M01","commonTarget":"T1"}]}</pre>
+<label>Study manifest (optional JSON) <input id="manifest-file" type="file" accept=".json"></label>
+<button id="clear-manifest" type="button" hidden>Remove manifest</button><span id="manifest-status"></span>
+</details>
+<label class="check"><input id="shared-ids" type="checkbox"> Both files use the same material and target identifiers for the same specimens and assays.</label>
+</section>
+<p id="status" role="status" aria-live="polite">Choose a file for each laboratory.</p>
+<section id="report" hidden>
+<fieldset><legend>Cq calling method</legend>
+<label><input id="reported-method" type="radio" name="method" checked> Site-reported Cq</label>
+<label><input id="common-method" type="radio" name="method"> Common raw-trace method</label>
+<label><input id="richards-method" type="radio" name="method"> Richards fitted-background Cy0</label>
+</fieldset>
+<p id="method-note"></p>
+<h2>Agreement by target</h2>
+<p>Only paired estimates contribute to the mean difference. Runs receive equal weight within a material, and materials receive equal weight within a target.</p>
+<div class="scroll"><table><caption class="sr">Agreement summary for the selected method</caption><thead><tr><th>Target</th><th>Paired</th><th data-cycle-label="Mean ΔCq (B − A)">Mean ΔCq (B − A)</th><th>A only</th><th>B only</th><th>Neither</th><th>Incomplete</th></tr></thead><tbody id="summary-body"></tbody></table></div>
+<h2>Material results</h2>
+<label>Target <select id="target"></select></label>
+<div class="scroll"><table><caption class="sr">Call state and Cq statistics for each material and target</caption><thead><tr><th>Material</th><th>Target</th><th>Detection</th><th data-cycle-label="A mean Cq">A mean Cq</th><th data-cycle-label="B mean Cq">B mean Cq</th><th data-cycle-label="ΔCq (B − A)">ΔCq (B − A)</th><th>A within-run SD</th><th>B within-run SD</th><th>A calls / attempted</th><th>B calls / attempted</th></tr></thead><tbody id="results-body"></tbody></table></div>
+<p>A-only or B-only requires an explicit no-call in the other lab. Incomplete means the available records cannot establish a paired detection outcome.</p>
+<figure id="plot-wrap" hidden><figcaption id="plot-caption"></figcaption><svg id="plot" role="img" aria-labelledby="plot-caption" viewBox="0 0 760 260"></svg></figure>
+<details id="records-detail"><summary>Inspect original reaction records and provenance</summary>
+<p id="hashes"></p><div class="scroll"><table><thead><tr><th>Lab</th><th>Run</th><th>Reaction</th><th>Original material</th><th>Original target</th><th>Mapped material</th><th>Mapped target</th><th>Reported state / Cq</th><th>Common state / Cq</th><th>Common crossing evidence (native fluorescence units)</th><th>Instrument</th><th>Site method</th><th>Reason</th><th>Richards fit / Cy0 (cycles)</th></tr></thead><tbody id="record-body"></tbody></table></div></details>
+</section></main>
+</body></html>
+
+<script src="../document-back.js"></script>

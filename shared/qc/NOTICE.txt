@@ -1,0 +1,7 @@
+MISSY control panel · GPL-3.0-only
+
+Chart functions ccPeakRates, ccI and ccSpark and the stored ZIP writer were checked against the public MISSY viewer at commit 239208e096a651f732f95ce24816edc784b41ec1. Their calculations match the bundled CATRINA reader after removal of build-time function identifiers.
+
+https://github.com/mihaiionitabio-alt/zpcrweb/blob/239208e096a651f732f95ce24816edc784b41ec1/index.html
+
+The standalone panel reads summary values from RDML core and RDMLt declarations. The included chart catalog lists the measurements supported by that import path. The original viewer supplies the individuals-chart and temperature-rate calculations. For license terms see COPYING.

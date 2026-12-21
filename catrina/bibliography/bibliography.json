@@ -1,0 +1,1593 @@
+[
+  {
+    "text": "Wermke, M. et al. (2025) Autologous T cell therapy for PRAME+ advanced solid tumors in HLA-A*02+ patients: a phase 1 trial. Nature Medicine, 31, pp. 2365-2374. Available at: https://doi.org/10.1038/s41591-025-03650-6 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.1038/s41591-025-03650-6",
+    "author": "Wermke, M. et al.",
+    "year": "2025",
+    "title": "Autologous T cell therapy for PRAME+ advanced solid tumors in HLA-A*02+ patients: a phase 1 trial. Nature Medicine, 31, pp. 2365-2374",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "PRAME reference panel; contextual trial criterion and Psi tracking method; synthetic demo shape, not patient data",
+    "id": "CATRINA-001"
+  },
+  {
+    "text": "van Amerongen, R.A. et al. (2023) PRAME and CTCFL-reactive TCRs for the treatment of ovarian cancer. Frontiers in Immunology, 14, 1121973. Available at: https://doi.org/10.3389/fimmu.2023.1121973 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.3389/fimmu.2023.1121973",
+    "author": "van Amerongen, R.A. et al.",
+    "year": "2023",
+    "title": "PRAME and CTCFL-reactive TCRs for the treatment of ovarian cancer. Frontiers in Immunology, 14, 1121973",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Indirect PRAME research-method and reference-panel context",
+    "id": "CATRINA-002"
+  },
+  {
+    "text": "SantaLucia, J., Jr (1998) A unified view of polymer, dumbbell, and oligonucleotide DNA nearest-neighbor thermodynamics. PNAS, 95(4), pp. 1460-1465. Available at: https://doi.org/10.1073/pnas.95.4.1460 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.1073/pnas.95.4.1460",
+    "author": "SantaLucia, J., Jr",
+    "year": "1998",
+    "title": "A unified view of polymer, dumbbell, and oligonucleotide DNA nearest-neighbor thermodynamics. PNAS, 95(4), pp. 1460-1465",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Nearest-neighbour terms in the illustrative PCR molecular model",
+    "id": "CATRINA-003"
+  },
+  {
+    "text": "Vandesompele, J. et al. (2002) Accurate normalization of real-time quantitative RT-PCR data by geometric averaging of multiple internal control genes. Genome Biology, 3(7), research0034. Available at: https://doi.org/10.1186/gb-2002-3-7-research0034 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.1186/gb-2002-3-7-research0034",
+    "author": "Vandesompele, J. et al.",
+    "year": "2002",
+    "title": "Accurate normalization of real-time quantitative RT-PCR data by geometric averaging of multiple internal control genes. Genome Biology, 3(7), research0034",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Exploratory reference stability and multiple-reference normalization",
+    "id": "CATRINA-004"
+  },
+  {
+    "text": "Hellemans, J., Mortier, G., De Paepe, A., Speleman, F. and Vandesompele, J. (2007) qBase relative quantification framework and software for management and automated analysis of real-time quantitative PCR data. Genome Biology, 8, R19. Available at: https://doi.org/10.1186/gb-2007-8-2-r19 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.1186/gb-2007-8-2-r19",
+    "author": "Hellemans, J., Mortier, G., De Paepe, A., Speleman, F. and Vandesompele, J.",
+    "year": "2007",
+    "title": "qBase relative quantification framework and software for management and automated analysis of real-time quantitative PCR data. Genome Biology, 8, R19",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Multiple-reference normalized relative quantities and error-propagation context; not full qBase software equivalence",
+    "id": "CATRINA-005"
+  },
+  {
+    "text": "Ruijter, J.M. et al. (2009) Amplification efficiency: linking baseline and bias in the analysis of quantitative PCR data. Nucleic Acids Research, 37(6), e45. Available at: https://doi.org/10.1093/nar/gkp045 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.1093/nar/gkp045",
+    "author": "Ruijter, J.M. et al.",
+    "year": "2009",
+    "title": "Amplification efficiency: linking baseline and bias in the analysis of quantitative PCR data. Nucleic Acids Research, 37(6), e45",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Conceptual basis for exploratory log-linear fitting; not a claim of full LinRegPCR equivalence",
+    "id": "CATRINA-006"
+  },
+  {
+    "text": "Pfaffl, M.W. (2001) A new mathematical model for relative quantification in real-time RT-PCR. Nucleic Acids Research, 29(9), e45. Available at: https://doi.org/10.1093/nar/29.9.e45 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.1093/nar/29.9.e45",
+    "author": "Pfaffl, M.W.",
+    "year": "2001",
+    "title": "A new mathematical model for relative quantification in real-time RT-PCR. Nucleic Acids Research, 29(9), e45",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Efficiency-corrected relative quantities",
+    "id": "CATRINA-007"
+  },
+  {
+    "text": "Mullins, E.A. et al. (2024) A mechanistic model of primer synthesis from catalytic structures of DNA polymerase alpha-primase. Nature Structural and Molecular Biology, 31. Available at: https://doi.org/10.1038/s41594-024-01227-4 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.1038/s41594-024-01227-4",
+    "author": "Mullins, E.A. et al.",
+    "year": "2024",
+    "title": "A mechanistic model of primer synthesis from catalytic structures of DNA polymerase alpha-primase. Nature Structural and Molecular Biology, 31",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Structural context for 8UCU; frog polymerase alpha proxy, not Taq/RT",
+    "id": "CATRINA-008"
+  },
+  {
+    "text": "RCSB Protein Data Bank (n.d.) 8UCU: Partial DNA termination subcomplex of Xenopus laevis DNA polymerase alpha-primase [structural dataset]. Available at: https://www.rcsb.org/structure/8UCU (Accessed: 1 December 2026).",
+    "url": "https://www.rcsb.org/structure/8UCU",
+    "author": "RCSB Protein Data Bank",
+    "year": "n.d.",
+    "title": "8UCU: Partial DNA termination subcomplex of Xenopus laevis DNA polymerase alpha-primase [structural dataset]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Embedded reference coordinate subset in the reused F90 molecule viewer",
+    "id": "CATRINA-009"
+  },
+  {
+    "text": "RCSB Protein Data Bank (n.d.) 1RFF: Tyrosyl-DNA phosphodiesterase 1 complex [structural dataset]. Available at: https://www.rcsb.org/structure/1RFF (Accessed: 1 December 2026).",
+    "url": "https://www.rcsb.org/structure/1RFF",
+    "author": "RCSB Protein Data Bank",
+    "year": "n.d.",
+    "title": "1RFF: Tyrosyl-DNA phosphodiesterase 1 complex [structural dataset]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Embedded reference coordinate subset in the reused F90 molecule viewer",
+    "id": "CATRINA-010"
+  },
+  {
+    "text": "RCSB Protein Data Bank (n.d.) 1A3Q: NF-kappaB p52 homodimer-DNA complex [structural dataset]. Available at: https://www.rcsb.org/structure/1A3Q (Accessed: 1 December 2026).",
+    "url": "https://www.rcsb.org/structure/1A3Q",
+    "author": "RCSB Protein Data Bank",
+    "year": "n.d.",
+    "title": "1A3Q: NF-kappaB p52 homodimer-DNA complex [structural dataset]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Embedded reference coordinate subset in the reused F90 molecule viewer",
+    "id": "CATRINA-011"
+  },
+  {
+    "text": "RCSB Protein Data Bank (n.d.) 1RM1: TFIIA/TBP/TATA-box DNA complex [structural dataset]. Available at: https://www.rcsb.org/structure/1RM1 (Accessed: 1 December 2026).",
+    "url": "https://www.rcsb.org/structure/1RM1",
+    "author": "RCSB Protein Data Bank",
+    "year": "n.d.",
+    "title": "1RM1: TFIIA/TBP/TATA-box DNA complex [structural dataset]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Embedded reference coordinate subset in the reused F90 molecule viewer",
+    "id": "CATRINA-012"
+  },
+  {
+    "text": "Mitsuhashi, N. et al. (2009) BodyParts3D: 3D structure database for anatomical concepts. Nucleic Acids Research, 37(Database issue), pp. D782-D785. Available at: https://doi.org/10.1093/nar/gkn613 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.1093/nar/gkn613",
+    "author": "Mitsuhashi, N. et al.",
+    "year": "2009",
+    "title": "BodyParts3D: 3D structure database for anatomical concepts. Nucleic Acids Research, 37(Database issue), pp. D782-D785",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Body atlas geometry, simplified; no patient-specific anatomy",
+    "id": "CATRINA-013"
+  },
+  {
+    "text": "Database Center for Life Science (n.d.) BodyParts3D data archive [dataset]. Available at: https://doi.org/10.18908/lsdba.nbdc00837-000 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.18908/lsdba.nbdc00837-000",
+    "author": "Database Center for Life Science",
+    "year": "n.d.",
+    "title": "BodyParts3D data archive [dataset]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "CC BY-SA 2.1 Japan anatomical data",
+    "id": "CATRINA-014"
+  },
+  {
+    "text": "Moerman, K.M. (n.d.) BodyParts3D [GitHub repository]. Available at: https://github.com/Kevin-Mattheus-Moerman/BodyParts3D (Accessed: 1 December 2026).",
+    "url": "https://github.com/Kevin-Mattheus-Moerman/BodyParts3D",
+    "author": "Moerman, K.M.",
+    "year": "n.d.",
+    "title": "BodyParts3D [GitHub repository]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "STL-converted BodyParts3D 3.0/20110915 meshes from supplied archive",
+    "id": "CATRINA-015"
+  },
+  {
+    "text": "Z-Anatomy contributors (n.d.) Models-of-human-anatomy [GitHub repository]. Available at: https://github.com/Z-Anatomy/Models-of-human-anatomy (Accessed: 1 December 2026).",
+    "url": "https://github.com/Z-Anatomy/Models-of-human-anatomy",
+    "author": "Z-Anatomy contributors",
+    "year": "n.d.",
+    "title": "Models-of-human-anatomy [GitHub repository]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Heart, vessels and lymphatic geometry; excluded non-commercial inner-ear/kidney models",
+    "id": "CATRINA-016"
+  },
+  {
+    "text": "Okubo, K. and Kervyn, G. (2021) Open source atlas of human anatomy [dataset]. Available at: https://doi.org/10.5281/zenodo.4953712 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.5281/zenodo.4953712",
+    "author": "Okubo, K. and Kervyn, G.",
+    "year": "2021",
+    "title": "Open source atlas of human anatomy [dataset]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Z-Anatomy data provenance and CC BY-SA attribution",
+    "id": "CATRINA-017"
+  },
+  {
+    "text": "Runser, S., Vetter, R. and Iber, D. (2024) SimuCell3D [source repository]. Available at: https://git.bsse.ethz.ch/iber/Publications/2024_runser_simucell3d (Accessed: 1 December 2026).",
+    "url": "https://git.bsse.ethz.ch/iber/Publications/2024_runser_simucell3d",
+    "author": "Runser, S., Vetter, R. and Iber, D.",
+    "year": "2024",
+    "title": "SimuCell3D [source repository]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Packed-cell input mesh only; no SimuCell3D mechanics solver run and no tumour histology claim",
+    "id": "CATRINA-018"
+  },
+  {
+    "text": "Iber, D., Runser, S. and Vetter, R. (2024) SimuCell3D, version 01 [software archive]. Available at: https://zenodo.org/records/10796908 (Accessed: 1 December 2026).",
+    "url": "https://zenodo.org/records/10796908",
+    "author": "Iber, D., Runser, S. and Vetter, R.",
+    "year": "2024",
+    "title": "SimuCell3D, version 01 [software archive]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Archive provenance for the mesh source",
+    "id": "CATRINA-019"
+  },
+  {
+    "text": "MISSY project contributors (n.d.) MISSY R2 F90 [software and documentation]. Available at: https://sourceforge.net/projects/missy-r2-f90/ (Accessed: 1 December 2026).",
+    "url": "https://sourceforge.net/projects/missy-r2-f90/",
+    "author": "MISSY project contributors",
+    "year": "n.d.",
+    "title": "MISSY R2 F90 [software and documentation]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Inherited loading-page style, native molecule-viewer code and reference inventory",
+    "id": "CATRINA-020"
+  },
+  {
+    "text": "mihaiionitabio-alt (n.d.) RDMLT [GitHub repository]. Available at: https://github.com/mihaiionitabio-alt/RDMLT (Accessed: 1 December 2026).",
+    "url": "https://github.com/mihaiionitabio-alt/RDMLT",
+    "author": "mihaiionitabio-alt",
+    "year": "n.d.",
+    "title": "RDMLT [GitHub repository]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Fortran application lineage and offline browser transport",
+    "id": "CATRINA-021"
+  },
+  {
+    "text": "MDN contributors (n.d.) SpeechRecognition: install() and on-device speech recognition [API documentation]. Available at: https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/install_static (Accessed: 1 December 2026).",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/install_static",
+    "author": "MDN contributors",
+    "year": "n.d.",
+    "title": "SpeechRecognition: install() and on-device speech recognition [API documentation]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Optional browser-managed language pack installation; capability-checked",
+    "id": "CATRINA-022"
+  },
+  {
+    "text": "Wikipedia contributors (n.d.) Curtea de Argeș. Wikipedia, Romanian edition. Available at: https://ro.wikipedia.org/wiki/Curtea_de_Arge%C8%99 (Accessed: 1 December 2026).",
+    "url": "https://ro.wikipedia.org/wiki/Curtea_de_Arge%C8%99",
+    "author": "Wikipedia contributors",
+    "year": "n.d.",
+    "title": "Curtea de Argeș. Wikipedia, Romanian edition",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Short decorative synthetic identifiers from the supplied snapshot, not scientific data",
+    "id": "CATRINA-023"
+  },
+  {
+    "text": "LFortran contributors (n.d.) LFortran [GitHub repository]. Available at: https://github.com/lfortran/lfortran (Accessed: 1 December 2026).",
+    "url": "https://github.com/lfortran/lfortran",
+    "author": "LFortran contributors",
+    "year": "n.d.",
+    "title": "LFortran [GitHub repository]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Fortran-to-WebAssembly compilation",
+    "id": "CATRINA-024"
+  },
+  {
+    "text": "Emscripten contributors (n.d.) Emscripten [GitHub repository]. Available at: https://github.com/emscripten-core/emscripten (Accessed: 1 December 2026).",
+    "url": "https://github.com/emscripten-core/emscripten",
+    "author": "Emscripten contributors",
+    "year": "n.d.",
+    "title": "Emscripten [GitHub repository]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "WebAssembly linkage and browser runtime",
+    "id": "CATRINA-025"
+  },
+  {
+    "text": "Fortran-lang contributors (n.d.) stdlib [GitHub repository]. Available at: https://github.com/fortran-lang/stdlib (Accessed: 1 December 2026).",
+    "url": "https://github.com/fortran-lang/stdlib",
+    "author": "Fortran-lang contributors",
+    "year": "n.d.",
+    "title": "stdlib [GitHub repository]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Inherited F90 dependency notice; full stdlib is not compiled by this reduced CATRINA build",
+    "id": "CATRINA-026"
+  },
+  {
+    "text": "Williams, J. and contributors (n.d.) JSON-Fortran [GitHub repository]. Available at: https://github.com/jacobwilliams/json-fortran (Accessed: 1 December 2026).",
+    "url": "https://github.com/jacobwilliams/json-fortran",
+    "author": "Williams, J. and contributors",
+    "year": "n.d.",
+    "title": "JSON-Fortran [GitHub repository]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Inherited F90 dependency notice; full JSON-Fortran is not compiled by this reduced CATRINA build",
+    "id": "CATRINA-027"
+  },
+  {
+    "text": "RByers and contributors (n.d.) zpcrweb [GitHub repository]. Available at: https://github.com/RByers/zpcrweb (Accessed: 1 December 2026).",
+    "url": "https://github.com/RByers/zpcrweb",
+    "author": "RByers and contributors",
+    "year": "n.d.",
+    "title": "zpcrweb [GitHub repository]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Inherited legacy-reader compatibility lineage",
+    "id": "CATRINA-028"
+  },
+  {
+    "text": "Microsoft (n.d.) Playwright [GitHub repository]. Available at: https://github.com/microsoft/playwright (Accessed: 1 December 2026).",
+    "url": "https://github.com/microsoft/playwright",
+    "author": "Microsoft",
+    "year": "n.d.",
+    "title": "Playwright [GitHub repository]",
+    "group": 1,
+    "origin": "CATRINA direct source",
+    "use": "Browser tests, not the scientific runtime",
+    "id": "CATRINA-029"
+  },
+  {
+    "text": "Ames, T., Koons, L., Sall, K. and Warsaw, C. (2000). Using XML and Java for Astronomical Instrumentation Control. Available at: https://ntrs.nasa.gov/citations/20000082015 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 1",
+    "url": "https://ntrs.nasa.gov/citations/20000082015",
+    "id": "CATRINA-030"
+  },
+  {
+    "text": "andreww (n.d.). andreww/fox [GitHub repository]. Available at: https://github.com/andreww/fox (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 2",
+    "url": "https://github.com/andreww/fox",
+    "id": "CATRINA-031"
+  },
+  {
+    "text": "Barbau-Piednoir, E., Stragier, P., Roosens, N., Mazzara, M., Savini, C., Van den Eede, G. and Van den Bulcke, M. (2014). 'Inter-laboratory Testing of GMO Detection by Combinatory SYBR®Green PCR Screening (CoSYPS)', Food Analytical Methods. Available at: https://doi.org/10.1007/s12161-014-9837-3 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 3",
+    "url": "https://doi.org/10.1007/s12161-014-9837-3",
+    "id": "CATRINA-032"
+  },
+  {
+    "text": "Blecher, S., Horton, M. and Norrod, V. (1970). A self-study course in FORTRAN programming. Volume 1 - Textbook. Available at: https://ntrs.nasa.gov/citations/19700015982 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 4",
+    "url": "https://ntrs.nasa.gov/citations/19700015982",
+    "id": "CATRINA-033"
+  },
+  {
+    "text": "Bustin, S.A., Benes, V., Garson, J.A., Hellemans, J., Huggett, J., Kubista, M., Mueller, R., Nolan, T., Pfaffl, M.W., Shipley, G.L., Vandesompele, J. and Wittwer, C.T. (2009). 'The MIQE Guidelines: Minimum Information for Publication of Quantitative Real-Time PCR Experiments', Clinical Chemistry, 55(4), pp. 611-622. Available at: https://doi.org/10.1373/clinchem.2008.112797 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 5",
+    "url": "https://doi.org/10.1373/clinchem.2008.112797",
+    "id": "CATRINA-034"
+  },
+  {
+    "text": "Bustin, S.A., Ruijter, J.M., van den Hoff, M.J.B., Kubista, M., Pfaffl, M.W., Shipley, G.L., Tran, N., Rödiger, S., Untergasser, A., Mueller, R., Nolan, T., Milavec, M., Burns, M.J., Huggett, J.F., Vandesompele, J. and Wittwer, C.T. (2025). 'MIQE 2.0: Revision of the Minimum Information for Publication of Quantitative Real-Time PCR Experiments Guidelines', Clinical Chemistry, 71(6), pp. 634-651. Available at: https://doi.org/10.1093/clinchem/hvaf043 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 6",
+    "url": "https://doi.org/10.1093/clinchem/hvaf043",
+    "id": "CATRINA-035"
+  },
+  {
+    "text": "Carroll, S.R., Garba, I., Figueroa-Rodríguez, O.L., Holbrook, J., Lovett, R., Materechera, S., Parsons, M., Raseroka, K., Rodriguez-Lonebear, D., Rowe, R., Sara, R., Walker, J.D., Anderson, J. and Hudson, M. (2020). 'The CARE Principles for Indigenous Data Governance', Data Science Journal, 19, article 43. Available at: https://doi.org/10.5334/dsj-2020-043 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 7",
+    "url": "https://doi.org/10.5334/dsj-2020-043",
+    "id": "CATRINA-036"
+  },
+  {
+    "text": "chaibio (n.d.). chaibio/chaipcr [GitHub repository]. Available at: https://github.com/chaibio/chaipcr (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 8",
+    "url": "https://github.com/chaibio/chaipcr",
+    "id": "CATRINA-037"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2002). DEDSL - XML/DTD Syntax (CCSDS 647.3-B-1). Available at: https://public.ccsds.org/Pubs/647x3b1.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 9",
+    "url": "https://public.ccsds.org/Pubs/647x3b1.pdf",
+    "id": "CATRINA-038"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2008). XML Formatted Data Unit (XFDU) Structure and Construction Rules (CCSDS 661.0-B-1). Available at: https://public.ccsds.org/Pubs/661x0b1.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 10",
+    "url": "https://public.ccsds.org/Pubs/661x0b1.pdf",
+    "id": "CATRINA-039"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2009a). Spacecraft Onboard Interface Services—Subnetwork Device Discovery Service (CCSDS 854.0-M-1). Available at: https://public.ccsds.org/Pubs/854x0m1.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 11",
+    "url": "https://public.ccsds.org/Pubs/854x0m1.pdf",
+    "id": "CATRINA-040"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2009b). Spacecraft Onboard Interface Services—Subnetwork Memory Access Service (CCSDS 852.0-M-1). Available at: https://public.ccsds.org/Pubs/852x0m1.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 12",
+    "url": "https://public.ccsds.org/Pubs/852x0m1.pdf",
+    "id": "CATRINA-041"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2009c). Spacecraft Onboard Interface Services—Subnetwork Packet Service (CCSDS 851.0-M-1). Available at: https://public.ccsds.org/Pubs/851x0m1.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 13",
+    "url": "https://public.ccsds.org/Pubs/851x0m1.pdf",
+    "id": "CATRINA-042"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2009d). Spacecraft Onboard Interface Services—Subnetwork Synchronisation Service (CCSDS 853.0-M-1). Available at: https://public.ccsds.org/Pubs/853x0m1.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 14",
+    "url": "https://public.ccsds.org/Pubs/853x0m1.pdf",
+    "id": "CATRINA-043"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2009e). Spacecraft Onboard Interface Services—Subnetwork Test Service (CCSDS 855.0-M-1). Available at: https://public.ccsds.org/Pubs/855x0m1.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 15",
+    "url": "https://public.ccsds.org/Pubs/855x0m1.pdf",
+    "id": "CATRINA-044"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2012). Spacecraft Onboard Interface Services—RFID-Based Inventory Management Systems (CCSDS 881.0-M-1). Available at: https://public.ccsds.org/Pubs/881x0m1.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 16",
+    "url": "https://public.ccsds.org/Pubs/881x0m1.pdf",
+    "id": "CATRINA-045"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2013a). Spacecraft Onboard Interface Services (CCSDS 850.0-G-2). Available at: https://public.ccsds.org/Pubs/850x0g2.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 17",
+    "url": "https://public.ccsds.org/Pubs/850x0g2.pdf",
+    "id": "CATRINA-046"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2013b). Spacecraft Onboard Interface Systems—Low Data-Rate Wireless Communications for Spacecraft Monitoring and Control (CCSDS 882.0-M-1). Available at: https://public.ccsds.org/Pubs/882x0m1.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 18",
+    "url": "https://public.ccsds.org/Pubs/882x0m1.pdf",
+    "id": "CATRINA-047"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2017a). Spacecraft Onboard Interface Services—RFID Tag Encoding Specification (CCSDS 881.1-B-1). Available at: https://public.ccsds.org/Pubs/881x1b1.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 19",
+    "url": "https://public.ccsds.org/Pubs/881x1b1.pdf",
+    "id": "CATRINA-048"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2017b). Wireless Network Communications Overview for Space Mission Operations (CCSDS 880.0-G-3). Available at: https://public.ccsds.org/Pubs/880x0g3.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 20",
+    "url": "https://public.ccsds.org/Pubs/880x0g3.pdf",
+    "id": "CATRINA-049"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2018a). Data Entity Dictionary Specification Language (DEDSL)—XML/XSD Syntax (CCSDS 647.4-O-1). Available at: https://public.ccsds.org/Pubs/647x4o1.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 21",
+    "url": "https://public.ccsds.org/Pubs/647x4o1.pdf",
+    "id": "CATRINA-050"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2018b). Mission Operations—Message Abstraction Layer Binding to HTTP Transport and XML Encoding (CCSDS 524.3-B-1). Available at: https://public.ccsds.org/Pubs/524x3b1.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 22",
+    "url": "https://public.ccsds.org/Pubs/524x3b1.pdf",
+    "id": "CATRINA-051"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2019). Spacecraft Onboard Interface Services—XML Specification for Electronic Data Sheets (CCSDS 876.0-B-1). Available at: https://public.ccsds.org/Pubs/876x0b1.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 23",
+    "url": "https://public.ccsds.org/Pubs/876x0b1.pdf",
+    "id": "CATRINA-052"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2020). XML Telemetric and Command Exchange—Version 1.2 (CCSDS 660.0-B-2). Available at: https://public.ccsds.org/Pubs/660x0b2.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 24",
+    "url": "https://public.ccsds.org/Pubs/660x0b2.pdf",
+    "id": "CATRINA-053"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2021a). CAST Flight Software as a CCSDS Onboard Reference Architecture (CCSDS 811.1-O-1). Available at: https://public.ccsds.org/Pubs/811.1o1e1.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 25",
+    "url": "https://public.ccsds.org/Pubs/811.1o1e1.pdf",
+    "id": "CATRINA-054"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2021b). MO Services and SOIS Electronic Datasheets (CCSDS 870.10-Y-1). Available at: https://public.ccsds.org/Pubs/870x10y1.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 26",
+    "url": "https://public.ccsds.org/Pubs/870x10y1.pdf",
+    "id": "CATRINA-055"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2021c). XML Telemetric and Command Exchange (XTCE) (CCSDS 660.2-G-2). Available at: https://public.ccsds.org/Pubs/660x2g2.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 27",
+    "url": "https://public.ccsds.org/Pubs/660x2g2.pdf",
+    "id": "CATRINA-056"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2021d). XML Telemetric and Command Exchange (XTCE)—Element Description (CCSDS 660.1-G-2). Available at: https://public.ccsds.org/Pubs/660x1g2.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 28",
+    "url": "https://public.ccsds.org/Pubs/660x1g2.pdf",
+    "id": "CATRINA-057"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2023). XML Specification for Navigation Data Messages (CCSDS 505.0-B-3). Available at: https://public.ccsds.org/Pubs/505x0b3e2.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 29",
+    "url": "https://public.ccsds.org/Pubs/505x0b3e2.pdf",
+    "id": "CATRINA-058"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2024a). Electronic Data Sheets and Dictionary of Terms for Onboard Devices and Components (CCSDS 870.0-G-1). Available at: https://public.ccsds.org/Pubs/870x0g1.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 30",
+    "url": "https://public.ccsds.org/Pubs/870x0g1.pdf",
+    "id": "CATRINA-059"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2024b). Spacecraft Onboard Interface Services—High Data Rate Wireless Proximity Network Communications (CCSDS 883.0-B-2). Available at: https://public.ccsds.org/Pubs/883x0b2.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 31",
+    "url": "https://public.ccsds.org/Pubs/883x0b2.pdf",
+    "id": "CATRINA-060"
+  },
+  {
+    "text": "Consultative Committee for Space Data Systems (2024c). Spacecraft Onboard Interface Services—Specification for Dictionary of Terms for Electronic Data Sheets (CCSDS 876.1-M-1). Available at: https://public.ccsds.org/Pubs/876x1m1.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 32",
+    "url": "https://public.ccsds.org/Pubs/876x1m1.pdf",
+    "id": "CATRINA-061"
+  },
+  {
+    "text": "d3 (n.d.a). d3/d3-format [GitHub repository]. Available at: https://github.com/d3/d3-format (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 33",
+    "url": "https://github.com/d3/d3-format",
+    "id": "CATRINA-062"
+  },
+  {
+    "text": "d3 (n.d.b). d3/d3-time-format [GitHub repository]. Available at: https://github.com/d3/d3-time-format (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 34",
+    "url": "https://github.com/d3/d3-time-format",
+    "id": "CATRINA-063"
+  },
+  {
+    "text": "Debode, F., Huber, I., Macarthur, R., Rischitor, P.E., Mazzara, M., Herau, V., Sebah, D., Dobnik, D., Broeders, S., Roosens, N.H., Busch, U., Berben, G., Morisset, D. and Zel, J. (2017). 'Inter-laboratory studies for the validation of two singleplex (tE9 and pea lectin) and one duplex (pat/bar) real-time PCR methods for GMO detection', Food Control, 73, pp. 452-461. Available at: https://doi.org/10.1016/j.foodcont.2016.08.037 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 35",
+    "url": "https://doi.org/10.1016/j.foodcont.2016.08.037",
+    "id": "CATRINA-064"
+  },
+  {
+    "text": "European Cooperation for Space Standardization (2008). Space engineering: human factors engineering (ECSS-E-ST-10-11C, 31 July 2008). Available at: https://ecss.nl/standard/ecss-e-st-10-11c-human-factors-engineering/ (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 36",
+    "url": "https://ecss.nl/standard/ecss-e-st-10-11c-human-factors-engineering/",
+    "id": "CATRINA-065"
+  },
+  {
+    "text": "fortran-lang (n.d.a). fortran-lang/minpack [GitHub repository]. Available at: https://github.com/fortran-lang/minpack (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 37",
+    "url": "https://github.com/fortran-lang/minpack",
+    "id": "CATRINA-066"
+  },
+  {
+    "text": "fortran-lang (n.d.b). fortran-lang/stdlib [GitHub repository]. Available at: https://github.com/fortran-lang/stdlib (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 38",
+    "url": "https://github.com/fortran-lang/stdlib",
+    "id": "CATRINA-067"
+  },
+  {
+    "text": "fortran-lang (n.d.c). fortran-lang/test-drive [GitHub repository]. Available at: https://github.com/fortran-lang/test-drive (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 39",
+    "url": "https://github.com/fortran-lang/test-drive",
+    "id": "CATRINA-068"
+  },
+  {
+    "text": "fprime-community (n.d.). fprime-community/fprime-python-model [GitHub repository]. Available at: https://github.com/fprime-community/fprime-python-model (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 40",
+    "url": "https://github.com/fprime-community/fprime-python-model",
+    "id": "CATRINA-069"
+  },
+  {
+    "text": "Grohmann, L., Brünen-Nieweler, C., Nemeth, A. and Waiblinger, H.U. (2009). 'Collaborative Trial Validation Studies of Real-Time PCR-Based GMO Screening Methods for Detection of the bar Gene and the ctp2-cp4epsps Construct', Journal of Agricultural and Food Chemistry, 57(19), pp. 8913-8920. Available at: https://doi.org/10.1021/jf901598r (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 41",
+    "url": "https://doi.org/10.1021/jf901598r",
+    "id": "CATRINA-070"
+  },
+  {
+    "text": "Huff, V.N. and Strack, W.C. (1963). The N-body code: a general Fortran code for the numerical solution of space mechanics problems on an IBM 7090 computer. Available at: https://ntrs.nasa.gov/citations/19640000265 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 42",
+    "url": "https://ntrs.nasa.gov/citations/19640000265",
+    "id": "CATRINA-071"
+  },
+  {
+    "text": "jacobwilliams (n.d.a). jacobwilliams/dop853 [GitHub repository]. Available at: https://github.com/jacobwilliams/dop853 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 43",
+    "url": "https://github.com/jacobwilliams/dop853",
+    "id": "CATRINA-072"
+  },
+  {
+    "text": "jacobwilliams (n.d.b). jacobwilliams/json-fortran [GitHub repository]. Available at: https://github.com/jacobwilliams/json-fortran (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 44",
+    "url": "https://github.com/jacobwilliams/json-fortran",
+    "id": "CATRINA-073"
+  },
+  {
+    "text": "Japan Aerospace Exploration Agency (2009). Design standard: spacecraft thermal control system (JERG-2-310). Available at: https://sma.jaxa.jp/TechDoc/Docs/E_JAXA-JERG-2-310.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 45",
+    "url": "https://sma.jaxa.jp/TechDoc/Docs/E_JAXA-JERG-2-310.pdf",
+    "id": "CATRINA-074"
+  },
+  {
+    "text": "Japan Aerospace Exploration Agency (2021). Software development standard for spacecraft (JERG-2-610B). Available at: https://sma.jaxa.jp/TechDoc/Docs/E_JAXA-JERG-2-610B.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 46",
+    "url": "https://sma.jaxa.jp/TechDoc/Docs/E_JAXA-JERG-2-610B.pdf",
+    "id": "CATRINA-075"
+  },
+  {
+    "text": "Jones, H.W. (2025). Common cause failures dominate and defeat redundancy (RAMS 2025, presentation). Available at: https://ntrs.nasa.gov/citations/20240013667 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 47",
+    "url": "https://ntrs.nasa.gov/citations/20240013667",
+    "id": "CATRINA-076"
+  },
+  {
+    "text": "Kalendar, R. (2025). 'Comprehensive web-based platform for advanced PCR design, genotyping, synthetic biology, molecular diagnostics, and sequence analysis', Molecular Therapy Nucleic Acids, 36(4), article 102716. Available at: https://doi.org/10.1016/j.omtn.2025.102716 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 48",
+    "url": "https://doi.org/10.1016/j.omtn.2025.102716",
+    "id": "CATRINA-077"
+  },
+  {
+    "text": "kubo-azu (n.d.). kubo-azu/Click-qPCR [GitHub repository]. Available at: https://github.com/kubo-azu/Click-qPCR (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 49",
+    "url": "https://github.com/kubo-azu/Click-qPCR",
+    "id": "CATRINA-078"
+  },
+  {
+    "text": "Kubota, A. and Tajima, A. (2025). 'Click-qPCR: A Simple Tool for Interactive qPCR Data Analysis', BIO-PROTOCOL, 15(1384). Available at: https://doi.org/10.21769/bioprotoc.5513 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 50",
+    "url": "https://doi.org/10.21769/bioprotoc.5513",
+    "id": "CATRINA-079"
+  },
+  {
+    "text": "Lancraft, R.E. and Caglayan, A.K. (1983). FINDS: A fault inferring nonlinear detection system. User's guide. Available at: https://ntrs.nasa.gov/citations/19840003088 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 51",
+    "url": "https://ntrs.nasa.gov/citations/19840003088",
+    "id": "CATRINA-080"
+  },
+  {
+    "text": "Lefever, S., Hellemans, J., Pattyn, F., Przybylski, D.R., Taylor, C., Geurts, R., Untergasser, A., Vandesompele, J. and {on behalf of the RDML consortium} (2009). 'RDML: structured language and reporting guidelines for real-time quantitative PCR data', Nucleic Acids Research, 37(7), pp. 2065-2069. Available at: https://doi.org/10.1093/nar/gkp056 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 52",
+    "url": "https://doi.org/10.1093/nar/gkp056",
+    "id": "CATRINA-081"
+  },
+  {
+    "text": "Lin, D., Crabtree, J., Dillo, I., Downs, R.R., Edmunds, R., Giaretta, D., De Giusti, M., L'Hours, H., Hugo, W., Jenkyns, R., Khodiyar, V., Martone, M.E., Mokrane, M., Navale, V., Petters, J., Sierman, B., Sokolova, D.V., Stockhause, M. and Westbrook, J. (2020). 'The TRUST Principles for digital repositories', Scientific Data, 7(1), article 144. Available at: https://doi.org/10.1038/s41597-020-0486-7 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 53",
+    "url": "https://doi.org/10.1038/s41597-020-0486-7",
+    "id": "CATRINA-082"
+  },
+  {
+    "text": "Livak, K.J. and Schmittgen, T.D. (2001). 'Analysis of Relative Gene Expression Data Using Real-Time Quantitative PCR and the 2−ΔΔCT Method', Methods, 25(4), pp. 402-408. Available at: https://doi.org/10.1006/meth.2001.1262 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 54",
+    "url": "https://doi.org/10.1006/meth.2001.1262",
+    "id": "CATRINA-083"
+  },
+  {
+    "text": "Mahmood-M-Ali (n.d.). Mahmood-M-Ali/qPCR-plate-planner [GitHub repository]. Available at: https://github.com/Mahmood-M-Ali/qPCR-plate-planner (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 55",
+    "url": "https://github.com/Mahmood-M-Ali/qPCR-plate-planner",
+    "id": "CATRINA-084"
+  },
+  {
+    "text": "Maussion, G., Thomas, R.A., Demirova, I., Gu, G., Cai, E., Chen, C.X.Q., Abdian, N., Strauss, T.J.P., Kelaï, S., Nauleau-Javaudin, A., Beitel, L.K., Ramoz, N., Gorwood, P. and Durcan, T.M. (2021). 'Auto-qPCR; a python-based web app for automated and reproducible analysis of qPCR data', Scientific Reports, 11(1), article 21293. Available at: https://doi.org/10.1038/s41598-021-99727-6 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 56",
+    "url": "https://doi.org/10.1038/s41598-021-99727-6",
+    "id": "CATRINA-085"
+  },
+  {
+    "text": "mihaiionitabio-alt (n.d.a). mihaiionitabio-alt/lc480-ixo-qc-export [GitHub repository]. Available at: https://github.com/mihaiionitabio-alt/lc480-ixo-qc-export (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 57",
+    "url": "https://github.com/mihaiionitabio-alt/lc480-ixo-qc-export",
+    "id": "CATRINA-086"
+  },
+  {
+    "text": "mihaiionitabio-alt (n.d.b). mihaiionitabio-alt/lc480-ixo-qc-exportv2 [GitHub repository]. Available at: https://github.com/mihaiionitabio-alt/lc480-ixo-qc-exportv2 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 58",
+    "url": "https://github.com/mihaiionitabio-alt/lc480-ixo-qc-exportv2",
+    "id": "CATRINA-087"
+  },
+  {
+    "text": "mihaiionitabio-alt (n.d.c). mihaiionitabio-alt/lc480-ixo-qc-kit [GitHub repository]. Available at: https://github.com/mihaiionitabio-alt/lc480-ixo-qc-kit (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 59",
+    "url": "https://github.com/mihaiionitabio-alt/lc480-ixo-qc-kit",
+    "id": "CATRINA-088"
+  },
+  {
+    "text": "mihaiionitabio-alt (n.d.d). mihaiionitabio-alt/LIMS [GitHub repository]. Available at: https://github.com/mihaiionitabio-alt/LIMS (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 60",
+    "url": "https://github.com/mihaiionitabio-alt/LIMS",
+    "id": "CATRINA-089"
+  },
+  {
+    "text": "mihaiionitabio-alt (n.d.e). mihaiionitabio-alt/RDMLT [GitHub repository]. Available at: https://github.com/mihaiionitabio-alt/RDMLT (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 61",
+    "url": "https://github.com/mihaiionitabio-alt/RDMLT",
+    "id": "CATRINA-090"
+  },
+  {
+    "text": "mihaiionitabio-alt (n.d.f). mihaiionitabio-alt/VIRTUALPCR-MISSYR2 [GitHub repository]. Available at: https://github.com/mihaiionitabio-alt/VIRTUALPCR-MISSYR2 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 62",
+    "url": "https://github.com/mihaiionitabio-alt/VIRTUALPCR-MISSYR2",
+    "id": "CATRINA-091"
+  },
+  {
+    "text": "mihaiionitabio-alt (n.d.g). mihaiionitabio-alt/zpcrweb [GitHub repository]. Available at: https://github.com/mihaiionitabio-alt/zpcrweb (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 63",
+    "url": "https://github.com/mihaiionitabio-alt/zpcrweb",
+    "id": "CATRINA-092"
+  },
+  {
+    "text": "mirzaghaderi (n.d.a). mirzaghaderi/rtpcr [GitHub repository]. Available at: https://github.com/mirzaghaderi/rtpcr (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 64",
+    "url": "https://github.com/mirzaghaderi/rtpcr",
+    "id": "CATRINA-093"
+  },
+  {
+    "text": "mirzaghaderi (n.d.b). mirzaghaderi/shiny_rtpcr [GitHub repository]. Available at: https://github.com/mirzaghaderi/shiny_rtpcr (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 65",
+    "url": "https://github.com/mirzaghaderi/shiny_rtpcr",
+    "id": "CATRINA-094"
+  },
+  {
+    "text": "nasa (n.d.). nasa/fprime [GitHub repository]. Available at: https://github.com/nasa/fprime (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 66",
+    "url": "https://github.com/nasa/fprime",
+    "id": "CATRINA-095"
+  },
+  {
+    "text": "NASA Jet Propulsion Laboratory (n.d.a). F Prime data products. Available at: https://fprime.jpl.nasa.gov/latest/docs/how-to/develop/data-products/ (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 67",
+    "url": "https://fprime.jpl.nasa.gov/latest/docs/how-to/develop/data-products/",
+    "id": "CATRINA-096"
+  },
+  {
+    "text": "NASA Jet Propulsion Laboratory (n.d.b). F Prime development practice. Available at: https://fprime.jpl.nasa.gov/latest/docs/user-manual/overview/development-practice/ (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 68",
+    "url": "https://fprime.jpl.nasa.gov/latest/docs/user-manual/overview/development-practice/",
+    "id": "CATRINA-097"
+  },
+  {
+    "text": "NASA Jet Propulsion Laboratory (n.d.c). F Prime GDS command line interface. Available at: https://fprime.jpl.nasa.gov/latest/docs/user-manual/gds/gds-cli/ (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 69",
+    "url": "https://fprime.jpl.nasa.gov/latest/docs/user-manual/gds/gds-cli/",
+    "id": "CATRINA-098"
+  },
+  {
+    "text": "NASA Jet Propulsion Laboratory (n.d.d). F Prime integration test API guide. Available at: https://fprime.jpl.nasa.gov/latest/docs/user-manual/gds/gds-test-api-guide/ (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 70",
+    "url": "https://fprime.jpl.nasa.gov/latest/docs/user-manual/gds/gds-test-api-guide/",
+    "id": "CATRINA-099"
+  },
+  {
+    "text": "NASA Jet Propulsion Laboratory (n.d.e). FPP users guide. Available at: https://nasa.github.io/fpp/fpp-users-guide.html (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 71",
+    "url": "https://nasa.github.io/fpp/fpp-users-guide.html",
+    "id": "CATRINA-100"
+  },
+  {
+    "text": "NASA Navigation and Ancillary Information Facility (2023). Writing a SPICE (Fortran) based program (April 2023 tutorial). Available at: https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/Tutorials/pdf/individual_docs/41_program_fortran.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 72",
+    "url": "https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/Tutorials/pdf/individual_docs/41_program_fortran.pdf",
+    "id": "CATRINA-101"
+  },
+  {
+    "text": "National Aeronautics and Space Administration (1975). FORTRAN Automated Code Evaluation System (faces) system documentation, version 2, mod 0. Available at: https://ntrs.nasa.gov/citations/19750025673 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 73",
+    "url": "https://ntrs.nasa.gov/citations/19750025673",
+    "id": "CATRINA-102"
+  },
+  {
+    "text": "National Aeronautics and Space Administration (2012). Fault management handbook, Draft 2, 2 April 2012 (NASA-HDBK-1002 (draft)). Available at: https://s3vi.ndc.nasa.gov/ssri-kb/static/resources/636372main_NASA-HDBK-1002_Draft.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 74",
+    "url": "https://s3vi.ndc.nasa.gov/ssri-kb/static/resources/636372main_NASA-HDBK-1002_Draft.pdf",
+    "id": "CATRINA-103"
+  },
+  {
+    "text": "National Aeronautics and Space Administration (2017). Human-rating requirements for space systems, updated with Change 2 (NPR 8705.2C). Available at: https://nodis3.gsfc.nasa.gov/npg_img/N_PR_8705_002C_/N_PR_8705_002C_.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 75",
+    "url": "https://nodis3.gsfc.nasa.gov/npg_img/N_PR_8705_002C_/N_PR_8705_002C_.pdf",
+    "id": "CATRINA-104"
+  },
+  {
+    "text": "National Aeronautics and Space Administration (2026). NASA Spaceflight Human-System Standard, Volume 2: Human Factors, Habitability, and Environmental Health (NASA-STD-3001, Volume 2, Revision F). Available at: https://www.nasa.gov/wp-content/uploads/2025/05/nasa-std-3001-vol-2.pdf (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 76",
+    "url": "https://www.nasa.gov/wp-content/uploads/2025/05/nasa-std-3001-vol-2.pdf",
+    "id": "CATRINA-105"
+  },
+  {
+    "text": "National Space Science Data Center (1998). CDF Fortran reference manual, version 2.6 (Version 2.6, 1 October 1998).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 77",
+    "url": "",
+    "id": "CATRINA-106"
+  },
+  {
+    "text": "neuroeddu (n.d.). neuroeddu/Auto-qPCR [GitHub repository]. Available at: https://github.com/neuroeddu/Auto-qPCR (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 78",
+    "url": "https://github.com/neuroeddu/Auto-qPCR",
+    "id": "CATRINA-107"
+  },
+  {
+    "text": "Nguyen, D.D., Owen, J.W., Smith, D.A. and Lewter, W.J. (1994). A programmable heater control circuit for spacecraft. Available at: https://ntrs.nasa.gov/citations/19950004744 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 79",
+    "url": "https://ntrs.nasa.gov/citations/19950004744",
+    "id": "CATRINA-108"
+  },
+  {
+    "text": "notofonts (n.d.). notofonts/noto-cjk [GitHub repository]. Available at: https://github.com/notofonts/noto-cjk (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 80",
+    "url": "https://github.com/notofonts/noto-cjk",
+    "id": "CATRINA-109"
+  },
+  {
+    "text": "PCRuniversum (n.d.). PCRuniversum/RDML [GitHub repository]. Available at: https://github.com/PCRuniversum/RDML (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 81",
+    "url": "https://github.com/PCRuniversum/RDML",
+    "id": "CATRINA-110"
+  },
+  {
+    "text": "Pfaffl, M.W. (2001). 'A new mathematical model for relative quantification in real-time RT-PCR', Nucleic Acids Research, 29(9), article 45e-45. Available at: https://doi.org/10.1093/nar/29.9.e45 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 82",
+    "url": "https://doi.org/10.1093/nar/29.9.e45",
+    "id": "CATRINA-111"
+  },
+  {
+    "text": "plotly (n.d.). plotly/plotly.js [GitHub repository]. Available at: https://github.com/plotly/plotly.js (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 83",
+    "url": "https://github.com/plotly/plotly.js",
+    "id": "CATRINA-112"
+  },
+  {
+    "text": "RByers (n.d.). RByers/zpcrweb [GitHub repository]. Available at: https://github.com/RByers/zpcrweb (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 84",
+    "url": "https://github.com/RByers/zpcrweb",
+    "id": "CATRINA-113"
+  },
+  {
+    "text": "RDML-consortium (n.d.). RDML-consortium/rdmlpython [GitHub repository]. Available at: https://github.com/RDML-consortium/rdmlpython (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 85",
+    "url": "https://github.com/RDML-consortium/rdmlpython",
+    "id": "CATRINA-114"
+  },
+  {
+    "text": "rkalendar (n.d.). rkalendar/PCRtools [GitHub repository]. Available at: https://github.com/rkalendar/PCRtools (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 86",
+    "url": "https://github.com/rkalendar/PCRtools",
+    "id": "CATRINA-115"
+  },
+  {
+    "text": "Salazar, G.A. (2023). Establishing trust in NASA's Artemis campaign computer-human interface (CHI) implementation (Revision D). Available at: https://ntrs.nasa.gov/citations/20230000983 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 87",
+    "url": "https://ntrs.nasa.gov/citations/20230000983",
+    "id": "CATRINA-116"
+  },
+  {
+    "text": "shellygil (n.d.). ShellyGil/PCR-Calculator [GitHub repository]. Available at: https://github.com/ShellyGil/PCR-Calculator (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 88",
+    "url": "https://github.com/ShellyGil/PCR-Calculator",
+    "id": "CATRINA-117"
+  },
+  {
+    "text": "Shelton, K.J., Arthur, J.J.I., Prinzel, L.J.I., Nicholas, S.N., Williams, S.P. and Bailey, R.E. (2015). Flight Test of a Head-Worn Display as an Equivalent-HUD for Terminal Operations. Available at: https://ntrs.nasa.gov/citations/20150010973 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 89",
+    "url": "https://ntrs.nasa.gov/citations/20150010973",
+    "id": "CATRINA-118"
+  },
+  {
+    "text": "Thurston, E. (2026). Development of the METMAN Thermal Desktop human model for system integration (ICES-2026-465).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 90",
+    "url": "",
+    "id": "CATRINA-119"
+  },
+  {
+    "text": "Torres-Pomales, W. (2000). Software Fault Tolerance: A Tutorial. Available at: https://ntrs.nasa.gov/citations/20000120144 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 91",
+    "url": "https://ntrs.nasa.gov/citations/20000120144",
+    "id": "CATRINA-120"
+  },
+  {
+    "text": "Untergasser, A., Hellemans, J., Pfaffl, M.W., Ruijter, J.M., van den Hoff, M.J.B., Dragomir, M.P., Adamoski, D., Dias, S.M.G., Reis, R.M., Ferracin, M., Dias‐Neto, E., Marsh, I., Kubista, M., Fabbri, M., Goel, A., Slabý, O., Knutsen, E., Chen, B., Negrini, M., Mimori, K., Pichler, M., Papatriantafyllou, M., Anfossi, S., Schmittgen, T.D., Huggett, J., Bustin, S., Vandesompele, J., Calin, G.A. and {for the HEROIC (tHe initiativE gRoup On qRT dIsClosure) Consortium} (2023). 'Disclosing quantitative RT‐PCR raw data during manuscript submission: a call for action', Molecular Oncology, 17(5), pp. 713-717. Available at: https://doi.org/10.1002/1878-0261.13418 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 92",
+    "url": "https://doi.org/10.1002/1878-0261.13418",
+    "id": "CATRINA-121"
+  },
+  {
+    "text": "Vandesompele, J., De Preter, K., Pattyn, F., Poppe, B., Van Roy, N., De Paepe, A. and Speleman, F. (2002). 'Accurate normalization of real-time quantitative RT-PCR data by geometric averaging of multiple internal control genes', Genome Biology, 3(7), article research0034.1. Available at: https://doi.org/10.1186/gb-2002-3-7-research0034 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 93",
+    "url": "https://doi.org/10.1186/gb-2002-3-7-research0034",
+    "id": "CATRINA-122"
+  },
+  {
+    "text": "Waiblinger, H.U., Ernst, B., Anderson, A. and Pietsch, K. (2007). 'Validation and collaborative study of a P35S and T-nos duplex real-time PCR screening method to detect genetically modified organisms in food products', European Food Research and Technology, 226(5), pp. 1221-1228. Available at: https://doi.org/10.1007/s00217-007-0748-z (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 94",
+    "url": "https://doi.org/10.1007/s00217-007-0748-z",
+    "id": "CATRINA-123"
+  },
+  {
+    "text": "WebAudio (n.d.). WebAudio/web-speech-api [GitHub repository]. Available at: https://github.com/WebAudio/web-speech-api (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 95",
+    "url": "https://github.com/WebAudio/web-speech-api",
+    "id": "CATRINA-124"
+  },
+  {
+    "text": "Weighardt, F., Barbati, C., Paoletti, C., Querci, M., Kay, S., De Beuckeleer, M. and Van den Eede, G. (2004). 'Real-Time Polymerase Chain Reaction-Based Approach for Quantification of the pat Gene in the T25 Zea mays Event', Journal of AOAC INTERNATIONAL, 87(6), pp. 1342-1355. Available at: https://doi.org/10.1093/jaoac/87.6.1342 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 96",
+    "url": "https://doi.org/10.1093/jaoac/87.6.1342",
+    "id": "CATRINA-125"
+  },
+  {
+    "text": "Wenig, P. and Odermatt, J. (2010). 'OpenChrom: a cross-platform open source software for the mass spectrometric analysis of chromatographic data', BMC Bioinformatics, 11(1), article 405. Available at: https://doi.org/10.1186/1471-2105-11-405 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 97",
+    "url": "https://doi.org/10.1186/1471-2105-11-405",
+    "id": "CATRINA-126"
+  },
+  {
+    "text": "Wilkinson, M.D., Dumontier, M., Aalbersberg, I.J., Appleton, G., Axton, M., Baak, A., Blomberg, N., Boiten, J.W., da Silva Santos, L.B., Bourne, P.E., Bouwman, J., Brookes, A.J., Clark, T., Crosas, M., Dillo, I., Dumon, O., Edmunds, S., Evelo, C.T., Finkers, R., Gonzalez-Beltran, A., Gray, A.J.G., Groth, P., Goble, C., Grethe, J.S., Heringa, J., 't Hoen, P.A.C., Hooft, R., Kuhn, T., Kok, R., Kok, J., Lusher, S.J., Martone, M.E., Mons, A., Packer, A.L., Persson, B., Rocca-Serra, P., Roos, M., van Schaik, R., Sansone, S.A., Schultes, E., Sengstag, T., Slater, T., Strawn, G., Swertz, M.A., Thompson, M., van der Lei, J., van Mulligen, E., Velterop, J., Waagmeester, A., Wittenburg, P., Wolstencroft, K., Zhao, J. and Mons, B. (2016). 'The FAIR Guiding Principles for scientific data management and stewardship', Scientific Data, 3(1), article 160018. Available at: https://doi.org/10.1038/sdata.2016.18 (Accessed: 21 November 2026).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 98",
+    "url": "https://doi.org/10.1038/sdata.2016.18",
+    "id": "CATRINA-127"
+  },
+  {
+    "text": "Yamaguchi, S.P., Itakura, R., Inoue, S. and Otsuka, A. (2025). Common human-robotic manipulation interface: lessons learned from the ground robotic manipulation tests imitating ISS internal environments (ICES-2025-333).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 99",
+    "url": "",
+    "id": "CATRINA-128"
+  },
+  {
+    "text": "fortran-lang (n.d.b). fortran-lang/stdlib [GitHub repository]. Used for: mean and variance in the temperature statistics of every RDMLt export and in the startup checks (browser subset stdlib_browser_stats). Licence: MIT.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 100",
+    "url": "",
+    "id": "CATRINA-129"
+  },
+  {
+    "text": "jacobwilliams (n.d.b). jacobwilliams/json-fortran [GitHub repository]. Used for: JSON string escaping in the profile and provenance exports (browser subset json_fortran_browser_strings). Licence: MIT-style.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 101",
+    "url": "",
+    "id": "CATRINA-130"
+  },
+  {
+    "text": "Lefever, S. et al. (2009). RDML: structured language and reporting guidelines for real-time quantitative PCR data. With the RDML consortium RDML 1.3 schema. Used for: the rdml_data.xml core (dyes, samples, targets, thermal cycling conditions, reactions, amplification points); every export is validated against RDML 1.3 in the test suite.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 102",
+    "url": "",
+    "id": "CATRINA-131"
+  },
+  {
+    "text": "mihaiionitabio-alt (n.d.e). mihaiionitabio-alt/RDMLT [GitHub repository]. RDMLt 1.0-draft companion schema. Used for: rdmlt_data.xml (files with SHA-256, dictionary, instrument sensors and channels, conditions, temperature logs, series, acquisitions, events, analyses, reactions with signals and results).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 103",
+    "url": "",
+    "id": "CATRINA-132"
+  },
+  {
+    "text": "mihaiionitabio-alt (n.d.f). mihaiionitabio-alt/VIRTUALPCR-MISSYR2 [GitHub repository]. Used for: the package layout reproduced by this edition (telemetry, acquisitions, simulator record, run input, chemistry, evaluation, assay detail, temperature statistics), the startup screen design, and the origin of the thermal, chemistry and optics models ported to Fortran.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 104",
+    "url": "",
+    "id": "CATRINA-133"
+  },
+  {
+    "text": "National Institute of Standards and Technology (2015). Secure Hash Standard (SHS) (FIPS PUB 180-4). Available at: https://doi.org/10.6028/NIST.FIPS.180-4 (Accessed: 23 November 2026). Used for: SHA-256 digests of every manifest entry (native_codec).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 105",
+    "url": "https://doi.org/10.6028/NIST.FIPS.180-4",
+    "id": "CATRINA-134"
+  },
+  {
+    "text": "Deutsch, P. (1996). DEFLATE Compressed Data Format Specification version 1.3 (RFC 1951). Available at: https://doi.org/10.17487/RFC1951 (Accessed: 23 November 2026). Used for: compressed ZIP entries (fixed Huffman codes with LZ77 matching, native_codec).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 106",
+    "url": "https://doi.org/10.17487/RFC1951",
+    "id": "CATRINA-135"
+  },
+  {
+    "text": "PKWARE Inc. (n.d.). APPNOTE.TXT - .ZIP File Format Specification. Available at: https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT (Accessed: 23 November 2026). Used for: the ZIP container of .rdmlt packages (local headers, central directory, CRC-32).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 107",
+    "url": "https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT",
+    "id": "CATRINA-136"
+  },
+  {
+    "text": "notofonts (n.d.). notofonts/noto-cjk [GitHub repository]. Used for: the two-bit bitmap font of the Fortran renderer (Noto Sans CJK SC, SIL OFL 1.1), including the glyphs added for this page.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 108",
+    "url": "",
+    "id": "CATRINA-137"
+  },
+  {
+    "text": "lfortran (n.d.). lfortran/lfortran [GitHub repository]. Available at: https://github.com/lfortran/lfortran (Accessed: 23 November 2026). Used for: compiling the Fortran kernel to WebAssembly (LFortran 0.69).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 109",
+    "url": "https://github.com/lfortran/lfortran",
+    "id": "CATRINA-138"
+  },
+  {
+    "text": "emscripten-core (n.d.). emscripten-core/emscripten [GitHub repository]. Available at: https://github.com/emscripten-core/emscripten (Accessed: 23 November 2026). Used for: linking the WebAssembly module and its browser runtime.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 110",
+    "url": "https://github.com/emscripten-core/emscripten",
+    "id": "CATRINA-139"
+  },
+  {
+    "text": "Mullins, E.A., Salay, L.E., Durie, C.L., Bradley, N.P., Jackman, J.E., Ohi, M.D., Chazin, W.J. and Eichman, B.F. (2024). A mechanistic model of primer synthesis from catalytic structures of DNA polymerase alpha-primase. Nature Structural & Molecular Biology, 31, 777. Available at: https://doi.org/10.1038/s41594-024-01227-4 (Accessed: 24 November 2026). Used for: the rotating polymerase-DNA structure view (PDB entry 8UCU, https://doi.org/10.2210/pdb8UCU/pdb, wwPDB data CC0 1.0): C-alpha trace, template, primer, incoming dGTP, ddC and Mg2+ (native_structure).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 111",
+    "url": "https://doi.org/10.1038/s41594-024-01227-4",
+    "id": "CATRINA-140"
+  },
+  {
+    "text": "Joshi, M. (2025). ProteinDNAInterfaceAnalysis [GitHub repository]. Licence: MIT. Used for: the DNA-contact residues of the 8UCU polymerase (Naccess .int output distributed with the repository), highlighted in the structure view.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 112",
+    "url": "",
+    "id": "CATRINA-141"
+  },
+  {
+    "text": "Hoover, D.M. and Lubkowski, J. (2002). DNAWorks: an automated method for designing oligonucleotides for PCR-based gene synthesis. Nucleic Acids Research, 30(10), e43. Used for: an independent check of the nearest-neighbour enthalpy table used for the example primer Tm shown in the annealing scenes (no DNAWorks code is included; DNAWorks is GPL-2.0).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 113",
+    "url": "",
+    "id": "CATRINA-142"
+  },
+  {
+    "text": "SantaLucia, J. Jr. (1998). A unified view of polymer, dumbbell, and oligonucleotide DNA nearest-neighbor thermodynamics. Proceedings of the National Academy of Sciences USA, 95(4), 1460-1465. Available at: https://doi.org/10.1073/pnas.95.4.1460 (Accessed: 24 November 2026). Used for: nearest-neighbour duplex thermodynamics in r2_tm_nn.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 114",
+    "url": "https://doi.org/10.1073/pnas.95.4.1460",
+    "id": "CATRINA-143"
+  },
+  {
+    "text": "Owczarzy, R., Moreira, B.G., You, Y., Behlke, M.A. and Walder, J.A. (2008). Predicting stability of DNA duplexes in solutions containing magnesium and monovalent cations. Biochemistry, 47(19), 5336-5353. Available at: https://doi.org/10.1021/bi702363u (Accessed: 24 November 2026). Used for: the salt and magnesium correction in r2_tm_nn.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 115",
+    "url": "https://doi.org/10.1021/bi702363u",
+    "id": "CATRINA-144"
+  },
+  {
+    "text": "Chai Biotechnologies Inc. (2018). Open qPCR User Manual, Revision B. Used for: the generic instrument drawings (per-tube LED and excitation filter in the heated lid, side emission filters and photodiode boards, two block thermistors, dual Peltier modules on a copper spreader, heat sink and fan), redrawn as a generic 16-tube cycler; no figure or value is reproduced.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 116",
+    "url": "",
+    "id": "CATRINA-145"
+  },
+  {
+    "text": "Chai Biotechnologies Inc. chaipcr open-source instrument software and Open qPCR hardware files (GitHub, chaibio). Used for: the MISSY R2 instrument model (lid and block sensor curves, LED on / off detector sampling) inherited from MISSY R2 and shown in the detector-timing animation.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 117",
+    "url": "",
+    "id": "CATRINA-146"
+  },
+  {
+    "text": "Bio-Rad Laboratories (n.d.). iCycler iQ Real-Time PCR Detection System Instruction Manual, catalog number 170-8740 (document 4006200 Rev E). Used for: general background on optical detection in plate cyclers; the earlier drawing adapted from it was replaced by the generic cycler.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 118",
+    "url": "",
+    "id": "CATRINA-147"
+  },
+  {
+    "text": "Davies, D.R., Interthal, H., Champoux, J.J. and Hol, W.G.J. (2004). Explorations of peptide and oligonucleotide binding sites of tyrosyl-DNA phosphodiesterase using vanadate complexes. Journal of Medicinal Chemistry, 47, 829. Used for: structure view 2 (PDB entry 1RFF, wwPDB data CC0 1.0), a DNA repair enzyme shown as a general protein-DNA teaching scene.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 119",
+    "url": "",
+    "id": "CATRINA-148"
+  },
+  {
+    "text": "Cramer, P., Larson, C.J., Verdine, G.L. and Muller, C.W. (1997). Structure of the human NF-kappaB p52 homodimer-DNA complex at 2.1 A resolution. EMBO Journal, 16, 7078. Used for: structure view 3 (PDB entry 1A3Q, wwPDB data CC0 1.0), a transcription factor shown as a general protein-DNA teaching scene.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 120",
+    "url": "",
+    "id": "CATRINA-149"
+  },
+  {
+    "text": "Jin, X., Gewirth, D.T. and Geiger, J.H. High resolution structure of a yeast TFIIA/TBP/TATA-box DNA complex. PDB entry 1RM1, to be published, https://doi.org/10.2210/pdb1RM1/pdb (wwPDB data CC0 1.0). Used for: structure view 4, TATA-binding protein and TFIIA on bent DNA, shown as a general protein-DNA teaching scene.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 121",
+    "url": "https://doi.org/10.2210/pdb1RM1/pdb",
+    "id": "CATRINA-150"
+  },
+  {
+    "text": "Yang, X., Fu, Q. and Heidrich, W. (2024). Curriculum learning for ab initio deep learned refractive optics. Nature Communications, 15(1), 6572. Used for: background to the lens and ray-tracing concepts in the optics animation (DeepLens project, below).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 122",
+    "url": "",
+    "id": "CATRINA-151"
+  },
+  {
+    "text": "DeepLens: differentiable optical lens simulator (Yang, Fu, Heidrich; GitHub vccimaging/DeepLens). Licence: Apache-2.0. Used for: sequential ray tracing and wave-optics concepts behind the optics animation; no code included.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 123",
+    "url": "",
+    "id": "CATRINA-152"
+  },
+  {
+    "text": "Kraken Optical Simulator (KrakenOS; Herrera V., J. et al., UNAM) [GitHub repository]. Licence: GPL-3.0. Used for: sequential surface-by-surface ray tracing with Snell refraction as a model for the LED-filter-cap-wall-liquid ray tracer; no code included.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 124",
+    "url": "",
+    "id": "CATRINA-153"
+  },
+  {
+    "text": "raychaser: 3-D optical simulation (wezu, 2018) [GitHub repository]. Licence: BSD-style. Used for: the idea of an interactive 3-D optics bench; no code included.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 125",
+    "url": "",
+    "id": "CATRINA-154"
+  },
+  {
+    "text": "RayTran: ray tracer in pure Fortran (lewisfish) [GitHub repository], after P. Shirley, Ray Tracing in One Weekend. Used for: Monte Carlo ray sampling, refraction and total internal reflection in the optics animation; re-implemented.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 126",
+    "url": "",
+    "id": "CATRINA-155"
+  },
+  {
+    "text": "Rodrigo, S.G. (2012). Optical Properties of Nanostructured Metallic Systems: Studied with the Finite-Difference Time-Domain Method. Springer, Berlin. IrisFDTD-Academic [GitHub repository], licence AGPL. Used for: the Yee-grid FDTD scheme of the live wave panel (re-implemented, no code included).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 127",
+    "url": "",
+    "id": "CATRINA-156"
+  },
+  {
+    "text": "Yee, K.S. (1966). Numerical solution of initial boundary value problems involving Maxwell's equations in isotropic media. IEEE Transactions on Antennas and Propagation, 14(3), 302-307. Used for: the FDTD wave panel.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 128",
+    "url": "",
+    "id": "CATRINA-157"
+  },
+  {
+    "text": "Landskron, D. (2018). RADIATE (VieVS ray-tracer), TU Wien [GitHub TUW-VieVS/RADIATE]. Licence: GPL-3.0. Used for: reference for ray tracing through media with varying refractive index (step-wise index map in the optics animation); no code included.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 129",
+    "url": "",
+    "id": "CATRINA-158"
+  },
+  {
+    "text": "Muller, M., Charypar, D. and Gross, M. (2003). Particle-based fluid simulation for interactive applications. Proceedings of the ACM SIGGRAPH/Eurographics Symposium on Computer Animation, 154-159. Used for: the poly6, spiky and viscosity kernels of the SPH fluid animation.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 130",
+    "url": "",
+    "id": "CATRINA-159"
+  },
+  {
+    "text": "Zuern, J. (2016). sph-fluidsim-fortran [GitHub jzuern/sph-fluidsim-fortran]. Used for: structure of a Fortran SPH solver (density, pressure, viscosity, integration); re-implemented.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 131",
+    "url": "",
+    "id": "CATRINA-160"
+  },
+  {
+    "text": "molecular-dynamics-FORTRAN [GitHub repository]. Used for: velocity-Verlet molecular dynamics, here with a Langevin thermostat for the dNTP thermal motion in the 3-D DNA animation; re-implemented.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 132",
+    "url": "",
+    "id": "CATRINA-161"
+  },
+  {
+    "text": "particleDynamics1D [GitHub repository]. Licence: GPL-3.0. Used for: particle-tracking ideas in the enzyme-kinetics animation; no code included.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 133",
+    "url": "",
+    "id": "CATRINA-162"
+  },
+  {
+    "text": "Laizet, S. and Lamballais, E. (2009). High-order compact schemes for incompressible flows: a simple and efficient method with quasi-spectral accuracy. Journal of Computational Physics, 228(16), 5989-6015. Incompact3d / Xcompact3d [GitHub], licence BSD-3-Clause. Used for: finite-difference solver concepts in the live heat-equation animation (explicit second-order scheme here).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 134",
+    "url": "",
+    "id": "CATRINA-163"
+  },
+  {
+    "text": "OFF: Open source Finite volume Fluid dynamics code (Fortran) [GitHub repository]. Licence: GPL-3.0. Used for: reference for structured-grid conservation solvers; no code included.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 135",
+    "url": "",
+    "id": "CATRINA-164"
+  },
+  {
+    "text": "3Drendering / view: Fortran fast 3-D renderer (stewmasterj) [GitHub stewmasterj/3Drendering]. Licence: GPL-3.0. Used for: quaternion rotation of the 3-D scenes (re-implemented in native_theatre).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 136",
+    "url": "",
+    "id": "CATRINA-165"
+  },
+  {
+    "text": "FortranGL and Fortran-Engine [GitHub repositories]. Used for: structure of 3-D primitives (boxes, cylinders) and a Fortran game loop; the theatre uses its own depth-buffered software rasteriser instead of OpenGL.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 137",
+    "url": "",
+    "id": "CATRINA-166"
+  },
+  {
+    "text": "tiny-fizics (giorgianb) and blocktran (fortran-gaming) [GitHub repositories]. Licences: GPL-3.0 and Apache-2.0. Used for: fixed-step simulation and interactive frame loops; no code included.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 138",
+    "url": "",
+    "id": "CATRINA-167"
+  },
+  {
+    "text": "CAMPA Consortium. Accelerator simulation codes: a community database. Available at: https://campa-consortium.github.io/accelerator_simulation_codes/ (Accessed: 24 November 2026). Used for: particle tracking, particle-in-cell and transfer-matrix concepts behind the particle and ray animations.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 139",
+    "url": "https://campa-consortium.github.io/accelerator_simulation_codes/",
+    "id": "CATRINA-168"
+  },
+  {
+    "text": "Chai Biotechnologies Inc. Open qPCR hardware snapshot 7 (CAD assembly 001526: renders, STEP model and bill of materials; LED, photodiode, mainboard and LCD board files). Used for: the form of the 3-D instrument (wedge chassis, sloped touchscreen, raised lid housing with knob and handle) and the order of its internal assembly (2 x 8 aluminium block with two thermistors, two Peltier modules, heat spreader, extruded heat sink, 60 mm fan, two dual-channel optics modules with 520/24 and 585/24 band-pass filters and photodiode boards, LED board). Shapes are simplified; no CAD geometry is reproduced.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 140",
+    "url": "",
+    "id": "CATRINA-169"
+  },
+  {
+    "text": "Chai Open qPCR [CAD model]. GrabCAD Community Library. Available at: https://grabcad.com/library/chai-open-qpcr-1 (link given by the chaipcr project, GitHub issue chaibio/chaipcr #44). Used for: the form and internal assembly order of the 3D instrument views (cited on the full-screen views); shapes are simplified and no CAD geometry is reproduced.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 141",
+    "url": "https://grabcad.com/library/chai-open-qpcr-1",
+    "id": "CATRINA-170"
+  },
+  {
+    "text": "Chai Biotechnologies (@ChaiBio). Open qPCR Real-Time PCR Thermocycler [3D mesh preview]. Sketchfab, 12 November 2014. Available at: https://sketchfab.com/3d-models/open-qpcr-real-time-pcr-thermocycler-3854ffd8d9d44b3caa3951366ab3e87a. Used for: visual reference of the exterior (chassis, lid housing, touchscreen).",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 142",
+    "url": "https://sketchfab.com/3d-models/open-qpcr-real-time-pcr-thermocycler-3854ffd8d9d44b3caa3951366ab3e87a",
+    "id": "CATRINA-171"
+  },
+  {
+    "text": "Chai Biotechnologies. Open qPCR User Manual. Available at: https://static.chaibio.com/spree/products/114/Open_qPCR_User_Manual.pdf, and Chai PCR GitHub repository, https://github.com/chaibio/chaipcr. Used for: specifications and software conventions of the instrument shown.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 143",
+    "url": "https://static.chaibio.com/spree/products/114/Open_qPCR_User_Manual.pdf",
+    "id": "CATRINA-172"
+  },
+  {
+    "text": "GaudiLabs (Gaudenz, U.). qPocketPCR: the ultra-compact real-time PCR thermocycler. PocketPCR project. Available at: https://gaudi.ch/PocketPCR/index.php/qpocketpcr-quantitative-real-time-pcr/. Used for: background on open, low-cost real-time PCR hardware.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 144",
+    "url": "https://gaudi.ch/PocketPCR/index.php/qpocketpcr-quantitative-real-time-pcr/",
+    "id": "CATRINA-173"
+  },
+  {
+    "text": "Mulberry, G., White, K.A., Vaidya, M., Sugaya, K. and Kim, B.N. (2017). 3D printing and milling a real-time PCR device for infectious disease diagnostics. PLOS ONE. https://doi.org/10.1371/journal.pone.0179133 (PMC5460903). Used for: background on 3D-printed real-time PCR instruments.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 145",
+    "url": "https://doi.org/10.1371/journal.pone.0179133",
+    "id": "CATRINA-174"
+  },
+  {
+    "text": "Chai Biotechnologies Inc. chaipcr instrument software (GitHub chaibio/chaipcr, Apache-2.0): protocol editor and run screens. Used for: the run-page conventions in the Fortran edition (HOLDING / CYCLING stages, step temperature and hold time, gather-data marker, STAGE / STEP status, Block Temp and Lid Temp). No code included.",
+    "group": 2,
+    "origin": "MISSY R2 F90 reference 146",
+    "url": "",
+    "id": "CATRINA-175"
+  },
+  {
+    "text": "Wittwer, C.T., Herrmann, M.G., Gundry, C.N. and Elenitoba-Johnson, K.S.J. (2001) Real-time multiplex PCR assays. Methods, 25(4), pp. 430-442. Available at: https://doi.org/10.1006/meth.2001.1265 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.1006/meth.2001.1265",
+    "author": "Wittwer, C.T., Herrmann, M.G., Gundry, C.N. and Elenitoba-Johnson, K.S.J.",
+    "year": "2001",
+    "title": "Real-time multiplex PCR assays. Methods, 25(4), pp. 430-442",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "Elnifro, E.M., Ashshi, A.M., Cooper, R.J. and Klapper, P.E. (2000) Multiplex PCR: optimization and application in diagnostic virology. Clinical Microbiology Reviews, 13(4), pp. 559-570. Available at: https://doi.org/10.1128/CMR.13.4.559 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.1128/CMR.13.4.559",
+    "author": "Elnifro, E.M., Ashshi, A.M., Cooper, R.J. and Klapper, P.E.",
+    "year": "2000",
+    "title": "Multiplex PCR: optimization and application in diagnostic virology. Clinical Microbiology Reviews, 13(4), pp. 559-570",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "Sint, D., Raso, L. and Traugott, M. (2012) Advances in multiplex PCR: balancing primer efficiencies and improving detection success. Methods in Ecology and Evolution, 3(5), pp. 898-905. Available at: https://doi.org/10.1111/j.2041-210X.2012.00215.x (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.1111/j.2041-210X.2012.00215.x",
+    "author": "Sint, D., Raso, L. and Traugott, M.",
+    "year": "2012",
+    "title": "Advances in multiplex PCR: balancing primer efficiencies and improving detection success. Methods in Ecology and Evolution, 3(5), pp. 898-905",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "Livak, K.J. and Schmittgen, T.D. (2001) Analysis of relative gene expression data using real-time quantitative PCR and the 2(-Delta Delta C(T)) method. Methods, 25(4), pp. 402-408. Available at: https://doi.org/10.1006/meth.2001.1262 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.1006/meth.2001.1262",
+    "author": "Livak, K.J. and Schmittgen, T.D.",
+    "year": "2001",
+    "title": "Analysis of relative gene expression data using real-time quantitative PCR and the 2(-Delta Delta C(T)) method. Methods, 25(4), pp. 402-408",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "Nolan, T., Hands, R.E. and Bustin, S.A. (2006) Quantification of mRNA using real-time RT-PCR. Nature Protocols, 1(3), pp. 1559-1582. Available at: https://doi.org/10.1038/nprot.2006.236 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.1038/nprot.2006.236",
+    "author": "Nolan, T., Hands, R.E. and Bustin, S.A.",
+    "year": "2006",
+    "title": "Quantification of mRNA using real-time RT-PCR. Nature Protocols, 1(3), pp. 1559-1582",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "Ruijter, J.M., Pfaffl, M.W., Zhao, S., Spiess, A.N., Boggy, G., Blom, J., Rutledge, R.G., Sisti, D., Lievens, A., De Preter, K., Derveaux, S., Hellemans, J. and Vandesompele, J. (2013) Evaluation of qPCR curve analysis methods for reliable biomarker discovery: Bias, resolution, precision, and implications. Methods, 59(1), pp. 32-46. Available at: https://doi.org/10.1016/j.ymeth.2012.08.011 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.1016/j.ymeth.2012.08.011",
+    "author": "Ruijter, J.M., Pfaffl, M.W., Zhao, S., Spiess, A.N., Boggy, G., Blom, J., Rutledge, R.G., Sisti, D., Lievens, A., De Preter, K., Derveaux, S., Hellemans, J. and Vandesompele, J.",
+    "year": "2013",
+    "title": "Evaluation of qPCR curve analysis methods for reliable biomarker discovery: Bias, resolution, precision, and implications. Methods, 59(1), pp. 32-46",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "Lefever, S., Hellemans, J., Pattyn, F., Przybylski, D.R., Taylor, C., Geurts, R., Untergasser, A. and Vandesompele, J. (2009) RDML: structured language and reporting guidelines for real-time quantitative PCR data. Nucleic Acids Research, 37(7), pp. 2065-2069. Available at: https://doi.org/10.1093/nar/gkp056 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.1093/nar/gkp056",
+    "author": "Lefever, S., Hellemans, J., Pattyn, F., Przybylski, D.R., Taylor, C., Geurts, R., Untergasser, A. and Vandesompele, J.",
+    "year": "2009",
+    "title": "RDML: structured language and reporting guidelines for real-time quantitative PCR data. Nucleic Acids Research, 37(7), pp. 2065-2069",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "Taylor, S.C., Nadeau, K., Abbasi, M., Lachance, C., Nguyen, M. and Fenrich, J. (2019) The ultimate qPCR experiment: producing publication quality, reproducible data the first time. Trends in Biotechnology, 37(7), pp. 761-774. Available at: https://doi.org/10.1016/j.tibtech.2018.12.002 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.1016/j.tibtech.2018.12.002",
+    "author": "Taylor, S.C., Nadeau, K., Abbasi, M., Lachance, C., Nguyen, M. and Fenrich, J.",
+    "year": "2019",
+    "title": "The ultimate qPCR experiment: producing publication quality, reproducible data the first time. Trends in Biotechnology, 37(7), pp. 761-774",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "Ikeda, H., Lethe, B., Lehmann, F., van Baren, N., Baurain, J.F., de Smet, C., Chambost, H., Vitale, M., Moretta, A., Boon, T. and Coulie, P.G. (1997) Characterization of an antigen that is recognized on a melanoma showing partial HLA loss by CTL expressing an NK inhibitory receptor. Immunity, 6(2), pp. 199-208. Available at: https://doi.org/10.1016/S1074-7613(00)80426-4 (Accessed: 1 December 2026).",
+    "url": "https://doi.org/10.1016/S1074-7613(00)80426-4",
+    "author": "Ikeda, H., Lethe, B., Lehmann, F., van Baren, N., Baurain, J.F., de Smet, C., Chambost, H., Vitale, M., Moretta, A., Boon, T. and Coulie, P.G.",
+    "year": "1997",
+    "title": "Characterization of an antigen that is recognized on a melanoma showing partial HLA loss by CTL expressing an NK inhibitory receptor. Immunity, 6(2), pp. 199-208",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "European Medicines Agency (n.d.) Clinical Trials Information System: trial 2024-515114-41-00 [trial record]. Available at: https://euclinicaltrials.eu/search-for-clinical-trials/?lang=en&EUCT=2024-515114-41-00 (Accessed: 1 December 2026).",
+    "url": "https://euclinicaltrials.eu/search-for-clinical-trials/?lang=en&EUCT=2024-515114-41-00",
+    "author": "European Medicines Agency",
+    "year": "n.d.",
+    "title": "Clinical Trials Information System: trial 2024-515114-41-00 [trial record]",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "NASA Jet Propulsion Laboratory (n.d.) F Prime (F') flight software framework [GitHub repository]. Available at: https://github.com/nasa/fprime (Accessed: 1 December 2026).",
+    "url": "https://github.com/nasa/fprime",
+    "author": "NASA Jet Propulsion Laboratory",
+    "year": "n.d.",
+    "title": "F Prime (F') flight software framework [GitHub repository]",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "NASA Jet Propulsion Laboratory (n.d.) FPP: the F Prime modelling language [GitHub repository]. Available at: https://github.com/nasa/fpp (Accessed: 1 December 2026).",
+    "url": "https://github.com/nasa/fpp",
+    "author": "NASA Jet Propulsion Laboratory",
+    "year": "n.d.",
+    "title": "FPP: the F Prime modelling language [GitHub repository]",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "NASA Jet Propulsion Laboratory (n.d.) F Prime documentation [user guide]. Available at: https://nasa.github.io/fprime/ (Accessed: 1 December 2026).",
+    "url": "https://nasa.github.io/fprime/",
+    "author": "NASA Jet Propulsion Laboratory",
+    "year": "n.d.",
+    "title": "F Prime documentation [user guide]",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "MISSY project contributors (n.d.) MISSY R2 F90 wiki [project documentation]. Available at: https://sourceforge.net/p/missy-r2-f90/wiki/Home/ (Accessed: 1 December 2026).",
+    "url": "https://sourceforge.net/p/missy-r2-f90/wiki/Home/",
+    "author": "MISSY project contributors",
+    "year": "n.d.",
+    "title": "MISSY R2 F90 wiki [project documentation]",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "LLVM Project contributors (n.d.) llvm-project [GitHub repository]. Available at: https://github.com/llvm/llvm-project (Accessed: 1 December 2026).",
+    "url": "https://github.com/llvm/llvm-project",
+    "author": "LLVM Project contributors",
+    "year": "n.d.",
+    "title": "llvm-project [GitHub repository]",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "WebAssembly community (n.d.) Binaryen [GitHub repository]. Available at: https://github.com/WebAssembly/binaryen (Accessed: 1 December 2026).",
+    "url": "https://github.com/WebAssembly/binaryen",
+    "author": "WebAssembly community",
+    "year": "n.d.",
+    "title": "Binaryen [GitHub repository]",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "GNU Project (n.d.) GCC, the GNU Compiler Collection: gfortran [compiler documentation]. Available at: https://gcc.gnu.org/fortran/ (Accessed: 1 December 2026).",
+    "url": "https://gcc.gnu.org/fortran/",
+    "author": "GNU Project",
+    "year": "n.d.",
+    "title": "GCC, the GNU Compiler Collection: gfortran [compiler documentation]",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "W3C Web Platform Incubator Community Group (n.d.) Web Speech API [specification]. Available at: https://wicg.github.io/speech-api/ (Accessed: 1 December 2026).",
+    "url": "https://wicg.github.io/speech-api/",
+    "author": "W3C Web Platform Incubator Community Group",
+    "year": "n.d.",
+    "title": "Web Speech API [specification]",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "World Wide Web Consortium (n.d.) WebAssembly Core Specification [specification]. Available at: https://www.w3.org/TR/wasm-core-2/ (Accessed: 1 December 2026).",
+    "url": "https://www.w3.org/TR/wasm-core-2/",
+    "author": "World Wide Web Consortium",
+    "year": "n.d.",
+    "title": "WebAssembly Core Specification [specification]",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "Rhasspy contributors (n.d.) Piper: a fast, local neural text-to-speech system [GitHub repository]. Available at: https://github.com/rhasspy/piper (Accessed: 1 December 2026).",
+    "url": "https://github.com/rhasspy/piper",
+    "author": "Rhasspy contributors",
+    "year": "n.d.",
+    "title": "Piper: a fast, local neural text-to-speech system [GitHub repository]",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "FFmpeg contributors (n.d.) FFmpeg [GitHub repository]. Available at: https://github.com/FFmpeg/FFmpeg (Accessed: 1 December 2026).",
+    "url": "https://github.com/FFmpeg/FFmpeg",
+    "author": "FFmpeg contributors",
+    "year": "n.d.",
+    "title": "FFmpeg [GitHub repository]",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "Google Fonts (n.d.) Noto CJK fonts [GitHub repository]. Available at: https://github.com/notofonts/noto-cjk (Accessed: 1 December 2026).",
+    "url": "https://github.com/notofonts/noto-cjk",
+    "author": "Google Fonts",
+    "year": "n.d.",
+    "title": "Noto CJK fonts [GitHub repository]",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "RDML consortium (n.d.) Real-time PCR Data Markup Language [format specification]. Available at: https://rdml.org/ (Accessed: 1 December 2026).",
+    "url": "https://rdml.org/",
+    "author": "RDML consortium",
+    "year": "n.d.",
+    "title": "Real-time PCR Data Markup Language [format specification]",
+    "group": 3,
+    "origin": "r16 addition",
+    "use": "Multiplex and qPCR method, trial record, toolchain or code repository cited by the r16 revision"
+  },
+  {
+    "text": "Promega Corporation (n.d.) qPCR: Guidelines for Validating a Multiplex Assay. Application Note AN305. Available at: https://www.promega.com/-/media/files/resources/application-notes/pcr/an305-qpcr-guidelines-for-validating-a-multiplex-assay.pdf?la=en (Accessed: 1 December 2026).",
+    "url": "https://www.promega.com/-/media/files/resources/application-notes/pcr/an305-qpcr-guidelines-for-validating-a-multiplex-assay.pdf?la=en",
+    "author": "Promega Corporation",
+    "title": "qPCR: Guidelines for Validating a Multiplex Assay. Application Note AN305",
+    "year": "n.d.",
+    "group": 3,
+    "origin": "r16 correction",
+    "use": "Reaction setup planning, excess common mix and singleplex-versus-multiplex validation; no specific PRAME assay recipe adopted"
+  },
+  {
+    "text": "Thermo Fisher Scientific (n.d.) What is multiplexing? Multiplex qPCR basics. Available at: https://www.thermofisher.com/de/en/home/life-science/pcr/real-time-pcr/real-time-pcr-learning-center/real-time-pcr-basics/what-is-multiplex-qpcr.html (Accessed: 1 December 2026).",
+    "url": "https://www.thermofisher.com/de/en/home/life-science/pcr/real-time-pcr/real-time-pcr-learning-center/real-time-pcr-basics/what-is-multiplex-qpcr.html",
+    "author": "Thermo Fisher Scientific",
+    "title": "What is multiplexing? Multiplex qPCR basics",
+    "year": "n.d.",
+    "group": 3,
+    "origin": "r16 correction",
+    "use": "Reaction setup planning, excess common mix and singleplex-versus-multiplex validation; no specific PRAME assay recipe adopted"
+  }
+]

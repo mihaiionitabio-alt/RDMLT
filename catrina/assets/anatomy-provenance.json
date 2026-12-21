@@ -1,0 +1,59 @@
+{
+  "source": "BodyParts3D 3.0 / 20110915 via supplied BodyParts3D-main.zip",
+  "license": "CC BY-SA 2.1 Japan",
+  "attribution": "BodyParts3D, (c) The Database Center for Life Science licensed under CC Attribution-Share Alike 2.1 Japan",
+  "licenseURL": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html",
+  "citationDOI": "10.1093/nar/gkn613",
+  "limitations": "Single atlas body; simplified anatomy. No patient-specific geometry or physiological flow solver. Derived mesh arrays retain CC BY-SA 2.1 Japan.",
+  "meshes": [
+    {
+      "id": "FMA7163",
+      "source": "BodyParts3D-main/assets/BodyParts3D_data/stl/FMA7163.stl",
+      "sourceSHA256": "c7762a9b5044a7329ac99403b42551571a28325472103cf1900c379cd8dfcfb7",
+      "triangles": 15280,
+      "clusteringMillimetres": 28
+    },
+    {
+      "id": "FMA7333",
+      "source": "BodyParts3D-main/assets/BodyParts3D_data/stl/FMA7333.stl",
+      "sourceSHA256": "cd168d6c22d10dcb5e8be3ec88e9a97b33a261fc3e8195001daaac32d964a177",
+      "triangles": 934,
+      "clusteringMillimetres": 12
+    },
+    {
+      "id": "FMA7337",
+      "source": "BodyParts3D-main/assets/BodyParts3D_data/stl/FMA7337.stl",
+      "sourceSHA256": "cfb1641ad8443abd6da3919d3f7565f7d119dc740b7cf91d51d17ae9f2f67eda",
+      "triangles": 1269,
+      "clusteringMillimetres": 12
+    },
+    {
+      "id": "FMA7383",
+      "source": "BodyParts3D-main/assets/BodyParts3D_data/stl/FMA7383.stl",
+      "sourceSHA256": "a12839911dd06f97d21f716d717a207ad0237dc602ce2ad2ad53fbcd402d4673",
+      "triangles": 694,
+      "clusteringMillimetres": 12
+    },
+    {
+      "id": "FMA7370",
+      "source": "BodyParts3D-main/assets/BodyParts3D_data/stl/FMA7370.stl",
+      "sourceSHA256": "d5e0401182d8af9e9b05f4cac7eb4f728598650645370a15eec83ea1598b7e24",
+      "triangles": 1230,
+      "clusteringMillimetres": 12
+    },
+    {
+      "id": "FMA7371",
+      "source": "BodyParts3D-main/assets/BodyParts3D_data/stl/FMA7371.stl",
+      "sourceSHA256": "17419dd2f9d837e162286b8545308893a9377e1f410c6e3c6385b45f1a6e90a3",
+      "triangles": 1301,
+      "clusteringMillimetres": 12
+    },
+    {
+      "id": "FMA3768",
+      "source": "BodyParts3D-main/assets/BodyParts3D_data/stl/FMA3768.stl",
+      "sourceSHA256": "d45fa63a0dda6f6cea8e5db8bdd3fba851fe8e4dd5c679afe68ae47eb6ad56eb",
+      "triangles": 272,
+      "clusteringMillimetres": 8
+    }
+  ]
+}

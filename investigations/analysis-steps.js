@@ -1,0 +1,10 @@
+window.analysisSteps=[
+ ['Read four RDML runs','In Load files, choose the four CATRINA RDML files and click Read. MISSY loads eight stored results and eight curves. Each run contains a healthy comparator and a test well.','01-upload.png'],
+ ['Define the teaching SOP','Open the supplied profile in SOP. Its teaching rule requests a repeat above Cq 28. This is a rule definition. The next screen checks whether MISSY actually applies it.','02-sop.png'],
+ ['Enter Console mode','Open Commands, choose Console mode and select Results. MISSY shows four runs and eight stored results, but zero interpreted results.','03-console.png'],
+ ['Read the run status','Press Next in Console Results. The run card says Profile not applicable. These third-party simulation files name no instrument. An empty action count cannot establish that the hardware passed.','03b-provenance.png'],
+ ['Trace the dim LED in Console','Select Graphs in Console mode. Under Measurement, choose Amplification curves coloured by SOP outcome. Open Graph (key 3), then use Next run to reach Therapy-12802. Compare both stored traces.','03c-console-graph.png'],
+ ['Inspect the stored curves','Return to the page. In Graphs, choose 85, Amplification curves, select the experiment and use Stored curve. Each selected pair contains 90 recorded points.','04-curves-CASE.png'],
+ ['Inspect the dim LED example','Graph 92, End-point fluorescence versus stored Cq, shows amplitude above background of 3999.53 for the comparator and 1999.77 for the dim LED. Open Data behind this graph to read both values.','05-endpoint.png'],
+ ['Compare all four runs','Graph 109 compares Cq for PRAME across the four runs. Open Data behind this graph to find each sample and well. Download the data (CSV) preserves the eight stored values.','06-comparison.png']
+];

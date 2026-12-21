@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The disputed run · MISSY</title>
+<style>
+:root{color-scheme:dark;--paper:#eef3f6;--muted:#aec3c9;--line:#33505a;--mint:#89e1c7;--panel:#11262d;font-family:system-ui,sans-serif;background:#09151b;color:var(--paper)}*{box-sizing:border-box}body{margin:0}header,main{max-width:95rem;margin:auto;padding:1rem clamp(1rem,4vw,4rem)}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:1rem}a{color:var(--mint)}h1,h2,h3,p{margin:0 0 .65em}h1{font-size:clamp(2rem,4vw,4.2rem);letter-spacing:-.05em;line-height:1.04}h2{font-size:clamp(1.6rem,3vw,2.8rem);line-height:1.12}main{padding-top:clamp(1.5rem,4vh,4rem)}p,li,summary,button{line-height:1.5}button{font:inherit;color:var(--paper);background:#193840;border:1px solid #54747a;border-radius:.4rem;padding:.65rem .95rem;text-align:left;cursor:pointer}button:hover,summary:hover{background:#244751}button.primary{background:var(--mint);color:#08261e;font-weight:700;border-color:transparent}button:disabled{opacity:.55;cursor:default}button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #ffd387;outline-offset:3px}.cases,.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.15rem}.card,article{background:var(--panel);border:1px solid var(--line);border-radius:.7rem;padding:clamp(1rem,2vw,2rem)}.card{display:grid;gap:.45rem}.card strong{font-size:1.4rem}.kicker{color:var(--mint);font-size:max(16px,.88rem);letter-spacing:.07em;text-transform:uppercase}.muted,figcaption{color:var(--muted)}figure{margin:.8rem 0}img{width:100%;display:block;border-radius:.3rem}figcaption{font-size:max(16px,.85rem);margin:.5rem 0}.choices{display:grid;gap:.6rem}summary{cursor:pointer;padding:.55rem .3rem;font-weight:650}details{border-bottom:1px solid var(--line);padding:.25rem 0}details p{padding:0 .35rem}#feedback{margin-top:1rem;color:#ffe1a3}nav{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin:1.2rem 0}.hidden,[hidden]{display:none!important}.record{border-left:3px solid var(--mint);padding-left:1rem;margin:1rem 0}#prompt{max-width:80ch}#progress{color:var(--muted);font-variant-numeric:tabular-nums}button[aria-pressed=true]{border-color:var(--mint)}@media(max-width:800px){.cases,.grid{grid-template-columns:1fr}}@media(min-width:2400px){html{font-size:26px}}
+</style></head><body>
+<header><a href="../index.html">MISSY workbenches</a><span id="progress">Scientific investigation game</span></header>
+<main><section id="brief"><p class="kicker">R2 F90 × CATRINA</p><h1>The disputed run</h1>
+<p>Two tissue cores arrive with different PRAME fluorescence curves. A colleague blames the thermocycler. You have the instrument log, an optical blank and the core register. Decide which evidence belongs in the handover.</p>
+<p class="muted">Choose a simulated case. Inspect the records, revise a finding if new evidence changes your mind, and file your handover.</p><p><a href="fault.html">Introduce an instrument fault</a></p><p><a href="blind.html">Diagnose a hidden instrument fault</a></p><div id="cases" class="cases"></div></section>
+<section id="play" hidden><p id="bench" class="kicker"></p><h2 id="chapter" tabindex="-1"></h2><p id="prompt"></p>
+<div class="grid"><article><h3>Evidence file</h3><div id="evidence"></div><details><summary>Inspect the workbench</summary><figure><a id="figureLink" target="_blank" rel="noopener"><img id="figure" alt=""></a><figcaption id="caption"></figcaption></figure><a id="tool" target="_blank" rel="noopener"></a></details></article>
+<article><h3 id="question"></h3><div class="choices" id="choices"></div><p id="feedback" aria-live="polite"></p><button id="next" class="primary" hidden></button></article></div></section>
+<section id="report" hidden><p class="kicker">Case handover</p><h2 id="reportTitle" tabindex="-1"></h2><p id="score"></p><div id="entries"></div><nav><button id="again" class="primary">Choose another case</button><a href="../index.html">Return to workbenches</a></nav></section></main>
+<script src="casebook.js"></script><script>
+if (window !== parent && window.name === 'missy-workspaces') {
+  for (const a of document.querySelectorAll('a[href="../index.html"]')) {
+    a.target = '_self';
+    a.href = '../index.html?library';
+  }
+}
+</script></body></html>
+
+<script src="../shared/document-back.js"></script>

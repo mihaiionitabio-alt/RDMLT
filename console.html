@@ -1,0 +1,210 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23171124%22/%3E%3Cpath%20d%3D%22M6%2025V7L16%2018L26%207V25%22%20fill%3D%22none%22%20stroke%3D%22%23ffb479%22%20stroke-width%3D%224%22/%3E%3C/svg%3E"><script src="shared/alerts.js" data-owner="shell"></script><script src="shared/voice.js?gate=2" data-voice-host="shell"></script>
+<script>performance.mark("missy-shell-start");</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>MISSY science console</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:grid;grid-template-rows:1fr auto;background:#08070a;color:#f5eaf5;font:16px system-ui}main{min-height:0;position:relative}iframe{width:100%;height:100%;border:0;background:#100b15}footer{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;padding:6px clamp(8px,2vw,32px);border-top:3px solid #cc99cc;background:#09070a}button{background:#cc99cc;color:#241321;border:0;border-radius:24px;padding:8px 20px;min-height:44px;font:600 1rem system-ui;cursor:pointer}button:disabled{opacity:.42;cursor:default}button:focus-visible,[role=button]:focus-visible{outline:3px solid #99f;outline-offset:3px}#back{justify-self:start}#play{grid-column:2;justify-self:center}#menu{grid-column:3;justify-self:end}dialog{border:none;margin:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:radial-gradient(ellipse at 38% 25%,#271d2d,#09070a 70%);color:inherit}dialog[open]{display:grid;place-items:center}dialog::backdrop{background:#09070a}.deck{width:min(90vw,760px);text-align:center}.deck h1{font-size:clamp(2rem,4vw,4rem);margin:.35em;color:#fc9}.over{font:600 .85rem monospace;color:#cc99cc;letter-spacing:.13em}svg{display:block;width:min(78vw,66vh);margin:auto;overflow:visible}.sector{cursor:pointer;stroke:#100b15;stroke-width:4}.sector:hover path,.sector:focus path{stroke:#fff;stroke-width:3}.sector text{fill:#180c18;stroke:none;pointer-events:none;font:bold 13px system-ui;text-anchor:middle}.center{fill:#e2c7df;text-anchor:middle;font:14px system-ui}.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.actions:empty{display:none}progress{width:100%;height:16px;accent-color:#ffa166}.boot{border-left:clamp(8px,2vw,24px) solid #cc99cc;border-top:12px solid #ff9966;border-radius:42px 0 0 0;padding:clamp(20px,4vw,48px);background:#100c14;text-align:left}.boot p{font-variant-numeric:tabular-nums}#log{padding-left:1.5rem;color:#d9bddb}dialog button{margin:4px}[hidden]{display:none!important}@media(max-height:520px){svg{width:min(65vw,56vh)}.deck h1{font-size:1.5rem}}
+.sector[aria-current="page"] path{stroke:#fc9;stroke-width:6}.sector:focus{outline:none}.sector:focus-visible path{stroke:#99f;stroke-width:7}#dial{display:grid;place-items:center;float:right;margin-left:12px;width:clamp(72px,12vw,132px);aspect-ratio:1;border-radius:50%;background:conic-gradient(#ffa261 0 116deg,transparent 116deg 120deg,#db9466 120deg 236deg,transparent 236deg 240deg,#cc99cc 240deg 356deg,transparent 356deg)}#dial span{display:grid;place-items:center;width:75%;aspect-ratio:1;border-radius:50%;background:#100c14;color:#ffbb81;font:600 clamp(14px,2vw,24px) monospace}progress{appearance:none;overflow:hidden;border:0;border-radius:8px;background:#302639}progress::-webkit-progress-bar{background:#302639}progress::-webkit-progress-value{background:linear-gradient(90deg,#ff9966,#cc99cc)}.boot h1{line-height:1.04}.boot button:focus-visible{outline-color:#99f}
+.wheel-deck{width:100%;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;justify-items:center;align-content:center;padding:clamp(6px,1.3vh,16px);gap:.25rem}.wheel-deck header{width:min(95vw,68rem)}.wheel-deck h1{font-size:clamp(1.35rem,3vh,3rem);margin:0}.wheel-deck p{font-size:clamp(.85rem,1.8vh,1.3rem);color:#e1ccdf;margin:.2rem 0}.wheel-deck svg{width:100%;height:100%;min-height:0}.wheel-deck .sector{stroke-width:1.6}.wheel-deck .sector text{font:600 7px system-ui}.wheel-deck .module text{font-size:6.5px}.wheel-deck .topic text{font-size:6.8px}.wheel-deck .hub{fill:#e2c7df;text-anchor:middle;font:600 5px system-ui;letter-spacing:.5px;pointer-events:none}.wheel-deck [aria-pressed=true] path{stroke:#fff2cf;stroke-width:2}.wheel-deck [aria-current=page] path{stroke:#ffc283;stroke-width:2.4}.wheel-deck .sector:focus-visible path{stroke:#aaf;stroke-width:3}.ring-key{color:#d8c8db;font-size:.85rem}.ring-key span{margin:0 .45rem;color:#fc9}
+#wheel[open]{grid-template: minmax(0,1fr) / minmax(0,1fr);overflow:auto}.wheel-deck{min-width:0;min-height:0;grid-template-columns:minmax(0,1fr)}.wheel-deck svg{width:min(96vw,calc(100dvh - 180px));height:min(96vw,calc(100dvh - 180px));max-height:100%;align-self:center;overflow:visible}
+.wheel-deck .sector .number{font:500 4.7px monospace;letter-spacing:.7px}body.cinema{grid-template-rows:minmax(0,1fr)}body.cinema footer{display:none}.boot{width:min(90vw,54rem)}.boot-logo{width:clamp(150px,18vw,280px);background:#fafafa;border-radius:.6rem;padding:10px;margin:18px 0}.boot[aria-busy=true] progress{width:100%}.boot .hint{color:#ddcddd;font-size:.95rem}#tools{grid-column:1/-1;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding-top:4px}#tools button{background:#281c30;color:#f4dfed;border:1px solid #bb92b9;border-radius:4px 18px 18px 4px;min-height:36px;font-size:.88rem;padding:.3rem .72rem}#animals{display:inline-flex;flex-wrap:wrap;justify-content:center;gap:3px}#animals button{min-width:36px;font-size:1.15rem;padding:.15rem .4rem}#animal-settings .deck{max-height:92dvh;overflow:auto;text-align:left}#animal-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.6rem}#animal-fields label{display:flex;align-items:center;gap:.45rem}#animal-fields select{width:100%;padding:.4em}footer #back:disabled{visibility:hidden}.wheel-deck #tools{max-width:95vw}.wheel-deck:has(#animals:not([hidden])) svg{max-height:calc(100dvh - 230px)}#logo-start{padding:0;background:transparent;margin:0}#logo-start:disabled{opacity:.7}.boot #log,#boot-report-body{font:clamp(.78rem,1.35vh,1.05rem)/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:30dvh;overflow:auto}#boot-report-body{max-height:58dvh}#loading .boot,#boot-report .boot{max-height:98dvh;overflow:auto}body,body.cinema{grid-template-rows:auto minmax(0,1fr) auto}#evidence{display:flex;align-items:center;gap:1em;padding:3px clamp(8px,2vw,32px);background:#100c14;color:#e3cce4;font-size:clamp(.85rem,1vw,1.1rem)}#origin{font-weight:650}#mode-chip{margin-left:auto;background:#ffbc92;min-height:36px}body.cinema footer{display:grid}footer{transition:opacity 300ms ease}footer #back:disabled{visibility:visible}body.controls-idle:not(:has(#scene-controls:focus-visible,#caption-band :focus-visible)) footer:not(:has(:focus-visible)){opacity:0;pointer-events:none}@media(prefers-reduced-motion:reduce){footer{transition:none}}#animals:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));width:min(95vw,68rem)}#animals button{font-size:.87rem}#animals:not([hidden])~button{align-self:center}#mode-readout{display:none;color:#ffd2af;margin-left:auto}body.controls-idle:not(:has(footer :focus-visible,#mode-chip:focus-visible,#scene-controls:focus-visible,#caption-band :focus-visible)) #mode-readout{display:inline}body.controls-idle:not(:has(footer :focus-visible,#mode-chip:focus-visible,#scene-controls:focus-visible,#caption-band :focus-visible)) #mode-chip{opacity:0;pointer-events:none;position:absolute;right:1rem}#evidence{font-size:max(16px,1vw)}#tools button,#animals button,.ring-key,.wheel-deck p,.boot .hint,.boot .over,#boot-report-body{font-size:max(16px,1rem)}#shell-notice{position:fixed;z-index:3;bottom:4.7rem;left:1rem;max-width:min(90vw,42rem);background:#201c28;color:white;border-left:5px solid #ffc278;padding:.5rem 1rem}#shell-notice[data-level=warning]{border-color:#ff7760}.wheel-deck .sector text,.wheel-deck .module text,.wheel-deck .topic text{font-size:max(7px,var(--arc-min,7px))}.wheel-deck .sector .number,.wheel-deck .hub{font-size:max(5px,var(--arc-min,7px))}
+#view-id{color:#ffd2af}
+#selection{font-variant-numeric:tabular-nums}
+#evidence{flex-wrap:wrap;row-gap:2px}
+#ring-count{color:#e4d7ec}
+button:disabled,footer #back:disabled{opacity:1;color:#e5dbe7;background:#493d4c;border:1px dashed #b3a5b5}
+#shell-notice [data-part=action]{font-weight:650}
+@media(max-width:600px){#evidence{column-gap:.6em}}
+
+:root{--panel-width:100vw;--panel-height:100dvh;--panel-angle:0deg}
+:root[data-panel-turn="90"],:root[data-panel-turn="270"]{--panel-width:100dvh;--panel-height:100vw}
+:root[data-panel-turn="90"]{--panel-angle:90deg}
+:root[data-panel-turn="180"]{--panel-angle:180deg}
+:root[data-panel-turn="270"]{--panel-angle:270deg}
+html{overflow:hidden}
+:root:not([data-panel-turn="0"])[data-panel-turn] body,
+:root:not([data-panel-turn="0"])[data-panel-turn] dialog:modal:not(#panel-layout){
+ position:fixed;inset:auto;left:50%;top:50%;width:var(--panel-width);height:var(--panel-height);
+ transform:translate(-50%,-50%) rotate(var(--panel-angle));transform-origin:center
+}
+.deck:not(.wheel-deck){max-width:calc(var(--panel-width) - 24px)}
+.wheel-deck header,.wheel-deck #tools{max-width:100%}
+.wheel-deck svg{width:min(calc(var(--panel-width) - 20px),calc(var(--panel-height) - 180px));height:min(calc(var(--panel-width) - 20px),calc(var(--panel-height) - 180px))}
+#panel-layout:modal{inset:0;width:100vw;height:100dvh;transform:none;--panel-width:100vw;--panel-height:100dvh}
+#panel-layout .deck{display:grid;gap:.8em;width:26rem;max-height:calc(var(--panel-height) - 12px);overflow:auto;padding:.6em;text-align:left}
+#panel-layout label{display:grid;gap:.25em}
+#panel-layout select{width:100%;min-height:44px;font:inherit;color:#f8edf7;background:#241c28}
+#panel-layout .panel-actions{display:flex;flex-wrap:wrap;justify-content:space-between}
+:root[data-panel-reach=left] footer,:root[data-panel-reach=right] footer{display:flex;gap:6px;flex-wrap:wrap}
+:root[data-panel-reach=left] footer{justify-content:flex-start}
+:root[data-panel-reach=right] footer{justify-content:flex-end}
+:root:is([data-panel-reach=left],[data-panel-reach=right]) .wheel-deck{max-width:min(100%,52rem);max-height:min(100%,62rem);align-self:end}
+:root[data-panel-reach=left] .wheel-deck{justify-self:start}
+:root[data-panel-reach=right] .wheel-deck{justify-self:end}
+:root:is([data-panel-reach=left],[data-panel-reach=right]) .wheel-deck svg{max-width:100%;max-height:100%}
+#transport{grid-column:2;grid-row:1;display:flex;justify-self:center;gap:3px;align-items:center}
+#back,#menu{grid-row:1}#transport button{padding:6px clamp(8px,1vw,18px)}
+#next-chapter{background:linear-gradient(to right,#ffac7e var(--advance-fill,0%),#cc99cc var(--advance-fill,0%))}
+#evidence{flex-wrap:wrap;column-gap:.7em;row-gap:2px}
+#caption-band{display:flex;align-items:center;width:100%;gap:.8em;border-top:1px solid #47384b;padding:3px 0}
+#caption-text{flex:1;min-width:0;min-height:2.56em;align-content:center;color:#fff4ea;line-height:1.28}
+#overview-inspection{flex:1;min-width:0;color:#fff4ea}#overview-inspection strong{color:#ffcca7}#overview-structure{font:inherit;min-height:36px;padding:.2em .6em}#clock{font:500 clamp(16px,.85vw,24px)/1.3 ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#d9cadc}
+#clock span{display:inline-block}#scene-controls,#chapter-inspect{background:#332737;color:#f5eaf5;min-height:36px;font-size:inherit;padding:.25em .7em}
+body.controls-idle:not(:has(footer :focus-visible,#evidence :focus-visible)) #caption-band button{opacity:0;pointer-events:none}
+body.advancing footer{opacity:1!important;pointer-events:auto!important}
+@media(max-width:720px){#caption-band{flex-wrap:wrap}#caption-text{flex-basis:100%}#evidence{gap:3px .5em}}
+
+#loading,#loading::backdrop{background:#0b0c13;color:#faf3ea}
+.transfer-panel{box-sizing:border-box;width:min(86%,clamp(52rem,52vw,105rem));max-height:92%;overflow:auto;padding:clamp(1rem,3.8vw,4rem);border-inline-start:clamp(.65rem,1.3vw,1.6rem) solid #ba9acb;border-block-start:.5rem solid #f4a478;border-radius:3rem 0 0 0;background:#14141e}
+.transfer-head{position:static;display:flex;align-items:baseline;gap:1rem;justify-content:space-between;margin-bottom:1.4rem}
+.transfer-head h1{margin:0;color:#ffe5cf;font:600 clamp(1.6rem,3.4vw,3.7rem)/1.1 system-ui,sans-serif}
+.transfer-head #count{color:#d7bddf;white-space:nowrap;font:600 clamp(1.05rem,.85vw,1.8rem)/1.3 ui-monospace,monospace}
+#loading progress{display:block;appearance:none;width:100%;height:1.2rem;border:none;border-radius:2rem;background:#343343;accent-color:#ffad7d;overflow:hidden}
+#loading progress::-webkit-progress-bar{background:#343343}
+#loading progress::-webkit-progress-value{background:#ffad7d;border-radius:2rem}
+#loading progress::-moz-progress-bar{background:#ffad7d;border-radius:2rem}
+#loading #status{margin:1rem 0;color:#d9eef0;font:500 clamp(1.05rem,1.2vw,2.1rem)/1.4 system-ui,sans-serif}
+#loading #log{margin:0;padding:0 0 0 2.8em;max-height:35dvh;overflow:auto;color:#eee4ed;font:clamp(1rem,.95vw,1.85rem)/1.55 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+#loading #log li::marker{color:#bd9dcb}
+.transfer-actions{position:static;margin-top:1rem;display:flex;justify-content:end;gap:.5rem}
+#exam-panel{width:100%;max-height:36dvh;overflow:auto;background:#18131b;color:#f5eef5;padding:.35em .65em;border-inline-start:4px solid #c99cc9}
+#exam-panel[hidden],#exam-panel [hidden],#exam-mode-label[hidden]{display:none}
+#exam-panel .exam-row,#exam-parts{display:flex;align-items:center;gap:.45em 1em;flex-wrap:wrap}
+#exam-panel .exam-row{margin:.25em 0}
+#exam-panel label,#exam-panel output{display:inline-flex;align-items:center;gap:.4em}
+#exam-panel :is(button,input,select,summary){font:inherit;min-height:32px}
+#exam-panel input[type=range]{width:clamp(7rem,12vw,18rem);accent-color:#ffb38a}
+#exam-mode-label{color:#ffd2af}
+#exam-panel details>summary{cursor:pointer;width:max-content}
+#exam-parts{align-items:flex-start;padding:.3em}
+#exam-parts label{border-inline-start:2px solid #8e718f;padding-inline-start:.5em}
+#exam-parts details{padding-inline-start:1.2em;margin-inline-start:.5em;border-inline-start:1px solid #6d576e}
+#exam-panel #exam-values{white-space:pre-line}
+dialog input[type=range]{block-size:24px}dialog input[type=checkbox]{inline-size:20px;block-size:20px}body.story-view #evidence{padding:2px clamp(8px,1vw,22px);gap:2px .65em;font-size:clamp(15px,.87vw,28px)}
+body.story-view #caption-band:not([hidden]){display:contents}
+body.story-view #selection:empty{display:none}
+body.story-view #caption-text:not([hidden]),body.story-view #overview-inspection:not([hidden]){display:block;box-sizing:border-box;flex:0 0 100%;order:9;padding:.12em 0;line-height:1.28;min-height:1.52em;overflow-wrap:anywhere}
+body.story-view #caption-text:not([hidden]){height:1.52em;overflow:auto;align-content:center}
+@media(max-width:1100px){body.story-view #caption-text:not([hidden]){height:2.8em}}
+@media(max-width:560px){body.story-view #caption-text:not([hidden]){height:4.08em}}
+@media(max-width:370px){body.story-view #caption-text:not([hidden]){height:5.36em}}
+body.story-view.controls-idle #evidence #mode-chip{position:static}
+body.story-view #mode-chip{order:6;margin-left:0;min-height:34px;padding:.3em .95em;font-size:inherit}
+body.story-view #mode-chip::after{content:" \25BE"}
+body.story-view #clock{margin-left:auto;order:4;white-space:nowrap;font-size:clamp(14px,.75vw,23px)}
+body.story-view #chapter-inspect,body.story-view #part-select-label{order:3;min-height:0;font-size:inherit}
+body.story-view #quick-workbench{order:5;margin:0;min-height:32px;padding:.28em .92em;background:#93e5e2;color:#15101b;font:inherit;font-weight:650;border-radius:1em .3em .3em 1em}
+body.story-view footer{padding:1px .6vw;min-height:0;border-top-width:1px}
+body.story-view footer button{font-size:clamp(15px,.8vw,25px);min-height:29px;padding:1px .9em}
+body.story-view #transport button{padding:1px .6em;min-width:40px;height:auto;min-height:29px}
+@media(max-width:1250px){body.story-view #origin{order:2;font-size:.88em}body.story-view:has(#part-select-label:not([hidden])) #origin{display:none}}
+@media(max-width:780px){body.story-view #clock{font-size:13px}body.story-view #view-id{flex:1 1 45%}}
+#story-tools{position:fixed;inset:auto;top:var(--story-top);right:var(--story-right);width:min(96vw,23em);height:auto;max-height:calc(100dvh - var(--story-top) - 8px);margin:0;padding:.6em;font-size:clamp(18px,1.16vw,44px);background:#201824;border:1px solid #aa879e;border-radius:.65em;box-shadow:0 .6em 2em #0009;overflow:auto;box-sizing:border-box}
+#story-tools[open]{display:grid;grid-template-columns:1fr;gap:.45em;align-items:start}
+#story-tools::backdrop{background:#07050a44}
+#story-tools .tool-group{display:grid;gap:.2em;min-width:0}
+#story-tools h2{color:#ffbc92;font-size:1em;margin:.2em .5em .4em}
+#story-tools button{font:inherit;text-align:left;background:#312438;color:#fff4ea;min-height:clamp(42px,5.3dvh,2.4em);padding:.32em .65em;border-radius:.35em;white-space:normal;line-height:1.18}
+#story-tools button[aria-current=page]{box-shadow:inset .22em 0 #ffbc92;background:#503952}
+#story-tools button:is(:hover,:focus-visible){background:#ffbc92;color:#180e16;outline-offset:-3px}
+#story-tools button[hidden],#scene-controls[hidden]{display:none}
+@media(max-width:540px){#story-tools[open]{grid-template-columns:1fr}#story-tools{font-size:16px}}
+#camera-tools:not([hidden]){position:absolute;z-index:12;left:.7em;top:clamp(105px,23vh,490px);max-height:66vh;overflow:auto;background:#201824f5;border:1px solid #aa879e;border-radius:.65em;padding:.6em;width:min(17em,94vw);font:500 clamp(16px,1vw,32px)/1.3 system-ui;box-shadow:0 .4em 1em #0005}
+.camera-title{display:flex;align-items:center;justify-content:space-between;color:#ffbc92;font-weight:650}
+#camera-tools summary{padding:.5em .2em;cursor:pointer}
+#camera-tools details div{display:grid;grid-template-columns:1fr 1fr;gap:.24em}
+#camera-tools button{border-radius:.5em;font:inherit;min-height:36px;padding:.42em .36em}
+#camera-tools button:disabled{opacity:.55}
+#camera-tools #camera-close{background:transparent;color:#ffbc92;font-size:1.35em;padding:.1em .45em}
+body.story-view footer{padding:1px .7vw}
+body.story-view footer button{min-height:29px;padding:1px .75em}
+#startup-map{display:grid;grid-template-columns:repeat(auto-fit,minmax(7em,1fr));gap:.4em;font:600 clamp(14px,1vw,30px)/1.2 system-ui;margin-top:1em}
+#startup-map span{position:relative;overflow:hidden;padding:.6em .8em;border-radius:.7em .12em .12em .7em;background:#2c2233;color:#e3cce4;border-left:.38em solid #987da1}
+#startup-map em{display:block;color:#ede2f3;margin-top:.7em;font:500 .84em system-ui}#startup-map small{display:block;font-weight:400;margin-top:.3em}
+#startup-map [data-state=ready]{border-color:#71e1db;color:#a9efe8}
+#startup-map [data-state=failed]{border-color:#ff8474;color:#ffbcab}
+#startup-map [data-state=loading]{border-color:#ffac78;color:#ffccaa}
+@media(prefers-reduced-motion:no-preference){
+#startup-map [data-state=loading]::after{content:'';position:absolute;inset:auto 0 0;height:3px;background:#ffb480;animation:scan-start 1.4s ease-in-out infinite}
+@keyframes scan-start{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+#loading progress::-webkit-progress-value{transition:width .18s ease-out}
+}
+#loading .transfer-panel{width:min(92%,clamp(54rem,61vw,136rem));padding:clamp(1rem,2.4vw,5rem)}
+#loading .transfer-meta{display:flex;align-items:center;gap:1em;flex-wrap:wrap;font:600 clamp(.85rem,.95vw,2rem) ui-monospace,monospace;color:#dbc3e1;margin-bottom:1.35em}
+#loading .transfer-meta>span:first-child{margin-right:auto;color:#83e5dc}
+#loading #load-time{min-width:5.5em;text-align:end}
+#loading #load-phase{margin-top:1.1em;color:#ffbe8e;font:600 clamp(.9rem,1vw,1.9rem) system-ui;letter-spacing:.08em;text-transform:uppercase}
+#loading #status{margin:.4em 0 .75em}
+#loading #retry[hidden]{display:none}
+#loading #log{max-height:23dvh}
+#loading .transfer-actions button{font-size:clamp(16px,1vw,30px)}
+@media(max-width:600px){#loading .transfer-meta{gap:.4em}}
+body.demo-screen #evidence,body.demo-screen footer,#mode-chip[hidden]{display:none!important}
+body.demo-screen{grid-template-rows:minmax(0,1fr)!important}
+body.demo-screen #stage{grid-row:1!important;height:100dvh}
+#settings-hub{cursor:pointer}#settings-hub .hub{font:600 7px system-ui;fill:#fff;text-anchor:middle;pointer-events:none}#settings-hub:is(:hover,:focus-visible,[aria-pressed=true]) circle{stroke:#94ede8;stroke-width:2;fill:#654675}@media(min-width:3000px) and (min-height:1600px){iframe.instrument-qc{width:62.5%;height:62.5%;transform:scale(1.6);transform-origin:top left}}
+</style>
+<header data-group-by="purpose" id="evidence"><strong id="view-id"></strong><span id="origin"></span><span id="chapter-claim" hidden></span><span id="selection"></span><span id="mode-readout" aria-hidden="true"></span><button id="quick-workbench"  data-contextual="workspace" hidden aria-label="CATRINA workbench">Workbench</button><button data-contextual="workspace-mode"  id="mode-chip" aria-haspopup="dialog">Story</button><div id="caption-band" hidden><span id="caption-text" aria-label="Narration subtitles"></span><span id="overview-inspection" role="status" hidden><strong id="overview-part-name"></strong> <span id="overview-part-description"></span> <button id="overview-structure" data-contextual="chapter-part" hidden>Inspect peptide–HLA</button></span><span id="sound-hint" hidden>Activate the scene to hear narration.</span><span id="clock">Presentation <span id="presentation-clock"></span></span><label id="part-select-label" hidden>Model part <select id="part-select" data-contextual="chapter-part" aria-label="Inspect a visible model part"></select></label><span id="exam-mode-label" aria-live="polite" hidden></span><button id="scene-controls" data-contextual="chapter-controls" aria-controls="stage" aria-expanded="false">Controls</button><button id="chapter-inspect" data-contextual="chapter-evidence" hidden>Inspect</button></div><section id="exam-panel" data-contextual="model-examination" aria-label="Model examination" hidden>
+  <div class="exam-row">
+    <label>Tool <select id="exam-mode" aria-label="Examination mode"></select></label>
+    <label id="exam-plane-label" hidden>Plane <select id="exam-plane" aria-label="Section plane"><option value="off">Off</option><option value="x">Model X</option><option value="y">Model Y</option><option value="z">Model Z</option><option value="view">Perpendicular to view</option></select></label>
+    <label id="exam-offset-label" hidden>Plane position <input id="exam-offset" type="range" min="-1" max="1" step=".01"></label>
+    <label id="exam-explode-label" hidden>Explode <input id="exam-explode" type="range" min="0" max="1" step=".01"></label>
+    <span id="exam-instruction"></span>
+  </div>
+  <details id="exam-tree"><summary>Parts</summary><div id="exam-parts" role="group" data-group-by="sequence" aria-label="Model part visibility"></div></details>
+  <div class="exam-row"><output id="exam-values" aria-live="polite"></output><label id="exam-item-label" hidden>Annotation <select id="exam-item"></select></label><button id="exam-delete" hidden>Delete selected</button><label id="exam-note-label" hidden>Pin note <input id="exam-note" maxlength="120"></label><button id="exam-clear" hidden>Clear annotations</button></div>
+  <div class="exam-row" role="group" aria-label="View report"><button id="exam-export">Save view report</button><button id="exam-import">Reopen view report</button><label id="exam-saved-label" hidden>Saved view <select id="exam-saved"></select></label><input id="exam-file" type="file" accept=".json,application/json" hidden><span id="exam-report-status" role="status"></span></div>
+</section></header><aside id="camera-tools" aria-label="Scene controls" hidden>
+<div class="camera-title">Scene controls<button id="camera-close" aria-label="Close scene controls">&#215;</button></div>
+<button id="inspect-view">Inspect scene</button> <button id="examine-view" hidden>Examine parts</button><details open><summary>Playback</summary><div><button id="camera-play">Play</button><button data-camera="1187">Step</button></div></details>
+<details open><summary>View</summary><div>
+<button data-camera="1182" data-arg="-1">Rotate left</button><button data-camera="1182" data-arg="1">Rotate right</button>
+<button data-camera="1183" data-arg="1">Zoom in</button><button data-camera="1183" data-arg="-1">Zoom out</button>
+<button data-camera="1181">Reset view</button><button data-camera="1185">Labels</button>
+</div></details>
+<details><summary>Pan</summary><div>
+<button data-camera="1184" data-arg="1">Left</button><button data-camera="1184" data-arg="2">Right</button>
+<button data-camera="1184" data-arg="3">Up</button><button data-camera="1184" data-arg="4">Down</button>
+</div></details>
+<details id="camera-assay"><summary>Illustration</summary><div><button data-camera="1157">Switch curve / molecule</button><button id="molecule-open">R2 molecule controls</button></div></details><details id="camera-hla"><summary>Recognition</summary><div><button data-camera="1186" data-arg="1">Matched HLA</button><button data-camera="1186" data-arg="2">No peptide</button><button data-camera="1186" data-arg="3">HLA mismatch</button></div></details>
+</aside><dialog id="story-tools" aria-label="Chapters">
+<div class="tool-group" id="story-chapters"><h2>Chapters</h2></div>
+</dialog>
+<dialog id="mode-picker" aria-labelledby="mode-title"><div class="deck"><h1 id="mode-title">MISSY mode</h1><p><button data-operator="command">Command mode</button> <button data-operator="console">Console mode</button> <button data-operator="assisted">Assisted mode</button></p><button id="mode-close">Close</button></div></dialog><dialog id="source-picker" aria-labelledby="source-title"><section class="deck"><h1 id="source-title">Choose a data source</h1><p>Select your experiment files in MISSY.</p><div role="group" data-group-by="purpose" aria-label="Data sources"><button id="file-source">Load experiment files</button></div><p><button id="cancel-source">Cancel</button></p></section></dialog><div id="shell-notice" hidden role="status"></div><main id="stage"></main><footer aria-label="Story navigation" data-group-by="sequence"><button id="back" disabled>Back</button><div id="transport" data-group-by="sequence" role="group" aria-label="Chapter playback"><button id="prev-chapter" aria-label="Previous chapter" title="Previous chapter">◀◀</button><button id="play">Pause</button><button id="next-chapter" aria-label="Next chapter" title="Next chapter">▶▶</button></div><button id="menu">Menu</button></footer>
+<dialog id="replace-qc" aria-labelledby="replace-heading"><form class="deck" method="dialog">
+<h2 id="replace-heading">Replace the current MISSY analysis and SOP?</h2>
+<p id="replace-text"></p><p style="white-space:pre-line;overflow:auto;max-height:30vh;overflow-wrap:anywhere" id="replace-files"></p>
+<p>Save previous work first.</p><div class="actions"><button value="cancel" autofocus>Cancel</button><button value="replace">Replace and open MISSY</button></div></form></dialog>
+<dialog id="run-bucket" aria-labelledby="run-bucket-title"><div class="deck boot"><h1 id="run-bucket-title">Run bucket</h1><p class="hint">Up to 64 exports stay until reload. At capacity, the oldest unchecked export is replaced. Selecting all protects every export and blocks new captures. Keep the downloaded files for permanent storage. CATRINA opens the workbench for sample review. R2 requires its own instrument record, which CATRINA exports lack.</p><section aria-label="Simulation projects" style="border-block:1px solid #735679;padding:1em 0"><h2>Simulated handoffs</h2>
+<p>R2 archive &rarr; CATRINA review &rarr; R2 original &rarr; MISSY analysis. Reopen this bucket after each step. Role edits stay in CATRINA.</p>
+<select aria-label="Project" id="job-select" style="font:inherit;padding:.45em"><option>P11 Reference</option><option>P12 Dim LED</option><option>P13 Detector noise</option><option>P14 Cooling</option><option>P15 Independent repeat</option></select>
+<button id="job-go">Review in CATRINA</button> <a style="color:inherit" id="job-sop" download href="shared/jobs/P11.sop.json">Download SOP</a>
+<p role="status" id="job-info"></p></section><div id="qc-actions" hidden><h2>Review captured runs</h2>
+<p>Choose runs with the same embedded SOP. MISSY reads the original RDML. CATRINA role edits stay local.</p>
+<button id="qc-send" disabled>Open selected in MISSY</button> <button id="qc-all">Select all</button>
+<button id="qc-cancel" hidden>Cancel checks</button><p id="bucket-limit" role="alert"></p><p id="qc-info" role="status"></p></div><div id="run-bucket-list"></div><div class="actions"><button id="run-bucket-close">Close</button></div></div></dialog><dialog id="panel-layout" aria-labelledby="panel-title"><form class="deck" method="dialog"><h1 id="panel-title">Panel layout</h1>
+<label>Panel rotation<select id="panel-turn"><option value="0">0° · upright</option><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">270° clockwise</option></select></label>
+<label>Control reach<select id="panel-reach"><option value="standard">Full panel</option><option value="left">Compact · left</option><option value="right">Compact · right</option></select></label>
+<div class="panel-actions" data-group-by="function"><button id="panel-reset" type="button">Reset layout</button><button id="panel-done" value="done">Done</button></div>
+</form></dialog><dialog id="animal-settings"  aria-labelledby="animal-title"><div class="deck"><h1 id="animal-title">Animal shortcuts</h1><div data-group-by="function" id="animal-fields"></div><p><button id="animal-save">Save shortcuts</button> <button id="animal-reset">Restore defaults</button> <button id="animal-cancel">Cancel</button></p></div></dialog>
+<dialog id="wheel" aria-labelledby="wheel-title"><div class="deck wheel-deck"><header><h1 id="wheel-title">Navigation</h1><p><span id="where"></span> · <span id="ring-count" role="status" aria-live="polite"></span></p></header>
+<svg viewBox="-180 -180 360 360" aria-label="Three-ring navigation"><g data-group-by="purpose" id="modules" role="group" aria-label="Modules"></g><g data-group-by="function" id="topics" role="group" aria-label="Topics"></g><g data-group-by="function" id="destinations" role="group" aria-label="Destinations"></g><g id="settings-hub" tabindex="0" role="button" aria-label="Settings" aria-pressed="false"><circle r="23.8" fill="#473450"/><text class="hub" y="2">Settings</text></g></svg>
+<div class="ring-key">Module <span>›</span> <span id="topic-step">Topic › </span>Destination &nbsp;&middot;&nbsp; Tab between rings, &larr; &rarr; to browse, Enter to open</div><div data-group-by="function" id="tools" aria-label="Workspace shortcuts"><button id="animal-toggle" aria-controls="animals" aria-expanded="false">Animal shortcuts</button><span id="animals" hidden></span><button id="detail">Chapter controls</button><button id="close">Resume view</button></div></div></dialog>
+<dialog id="boot-report" aria-labelledby="boot-report-title"><section class="deck boot"><h1 id="boot-report-title">Startup log</h1><p>Elapsed and stage interval times are measured on this device.</p><pre id="boot-report-body"></pre><button id="boot-report-close">Close</button></section></dialog>
+<dialog id="loading" aria-labelledby="load-title">
+  <section class="transfer-panel">
+    <div class="transfer-meta"><span>MISSY &nbsp; / &nbsp; <span id="load-source"></span></span><span id="load-size"></span><span id="load-time"></span></div>
+    <div class="transfer-head"><h1 id="load-title">Opening CATRINA</h1><span id="count" aria-hidden="true"></span></div>
+    <progress id="progress" max="4" value="0" aria-label="Destination loading progress"></progress>
+    <div id="startup-map" aria-label="Local components">
+      <span data-startup="catrina">Story<small>Idle</small><em>9 chapters</em></span>
+      <span data-startup="catrina-home">Workbench<small>Idle</small><em>62 demos</em></span>
+      <span data-startup="r2">R2<small>Idle</small><em>27 views</em></span>
+      <span data-startup="analysis">Analysis<small>Idle</small><em>8 sections</em></span>
+    </div>
+    <div id="load-phase"></div>
+    <p id="status"  role="status"></p>
+    <ol id="log" aria-label="Loading steps"></ol>
+    <div class="transfer-actions"><button id="retry" hidden>Retry</button><button id="load-menu">Menu</button></div>
+  </section>
+</dialog>
+<script defer src="radial-layout.js"></script><script defer src="native-destinations.js"></script><script defer src="curve-review/study.js"></script><script defer src="shared/examination-models.js"></script><script defer src="shared/examination.js"></script><script defer src="shared/qc/archive.js"></script><script defer src="shared/page-exports.js"></script><script defer src="console.js"></script></html>

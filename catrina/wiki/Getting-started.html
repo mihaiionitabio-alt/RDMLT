@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>MISSY CATRINA wiki</title><style>body{background:#10090d;color:#f3e0ea;font:17px/1.6 system-ui,sans-serif;max-width:1250px;margin:2em auto;padding:1em 2em}a{color:#60dcdc}h1,h2,h3{color:#ff9b64}table{border-collapse:collapse;width:100%;margin:1em 0}td,th{border:1px solid #8b698f;padding:.5em;text-align:left}img{max-width:100%;height:auto}pre,code{background:#281723;border-radius:4px;padding:.2em}pre{padding:1em;overflow:auto}</style><script defer src="../../shared/workspace-transfer.js"></script><nav><a href="Home.html">Wiki home</a> · <a href="../index.html">Application</a></nav><h1>Getting started</h1>
+<h2>Open it</h2>
+<p>Open <code>index.html</code> in a current Chrome, Edge or Firefox. Everything runs locally: the Fortran engine is compiled to WebAssembly and embedded in the page, and no part of a run leaves the machine. There is nothing to install and no server to start.</p>
+<p>The window is used in full. A narrow window still works, but the plate map and the chapter views are laid out for 1600 x 900 or wider.</p>
+<h2>Opening standalone CATRINA</h2><p>When you open CATRINA from the participant console, Menu takes you directly to the chosen chapter or view. The following startup sequence belongs to the standalone application.</p>
+<p>1. <strong>Intro.</strong> A short animated introduction. *Continue to initialization* skips it; so does    <code>Esc</code>. It also ends on its own after twenty seconds. 2. <strong>Initialization.</strong> The startup checks run one by one. When they finish, the MISSY    plate is clickable; <code>Enter</code> does the same thing. If a check fails, the page says so and    does not continue. 3. <strong>Home.</strong> From here: the two assays, the synthetic demos, the 3D scientific story,    results, research QC and the reference list.</p>
+<h2>Run</h2>
+<p>1. <strong>PRAME RNA assay</strong> (or the construct DNA assay) → <strong>Configuration</strong>. 2. Set the design: samples, extractions per sample, technical replicates, controls, cycles,    and the multiplex panel. Every field is edited in its own box; integers stay integers. 3. <strong>Patient / sample codes</strong> if you want your own codes. They are pseudonymous codes only    — letters, digits, <code>_ - .</code>, up to 24 characters. Never type a patient name. 4. <strong>Plate map</strong> to see where each reaction lands before you commit. 5. <strong>Start run.</strong> The acquisition advances cycle by cycle; *Pause/resume* holds it,    *Compute to 45* finishes it at once. 6. <strong>Stop and file the run.</strong> The run is filed in the local workspace and can be reopened,    reviewed and exported.</p>
+<h2>Review</h2>
+<ul>
+<li><strong>Curves</strong> — every reaction on one set of axes, zoom, pan, hover, Cq marks.</li>
+<li><strong>Results and quality review</strong> — per-sample Cq, ΔCq, controls, flags.</li>
+<li><strong>Research QC</strong> — the stricter pass: efficiency, outliers, control policy, intervals.</li>
+<li><strong>RDMLt</strong> — export the filed run.</li>
+</ul>
+<h2>What it will not do</h2>
+<p>It will not tell you that an assay works. Every curve is generated from a model with a seed; agreement between the model and your own data is not evidence about either.</p></html>
+<script src="../../shared/document-back.js"></script>

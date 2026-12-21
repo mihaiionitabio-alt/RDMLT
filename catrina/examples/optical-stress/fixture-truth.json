@@ -1,0 +1,392 @@
+{
+  "notice": "Independent synthetic test fixtures, not measured clinical or instrument data. Matrix values are donor-to-receiver fractions within the same physical well. Other off-colour pairs are zero. Custom optical mixtures are not identified as built-in fault model 16.",
+  "cases": [
+    {
+      "name": "clean",
+      "matrix": {},
+      "calibration": {},
+      "noise": 1.5,
+      "gain": null,
+      "basis": "healthy mixed-panel run"
+    },
+    {
+      "name": "low_005",
+      "matrix": {
+        "FAM>HEX": 0.005,
+        "FAM>ROX": 0.005,
+        "FAM>CY5": 0.005,
+        "HEX>FAM": 0.005,
+        "HEX>ROX": 0.005,
+        "HEX>CY5": 0.005,
+        "ROX>FAM": 0.005,
+        "ROX>HEX": 0.005,
+        "ROX>CY5": 0.005,
+        "CY5>FAM": 0.005,
+        "CY5>HEX": 0.005,
+        "CY5>ROX": 0.005
+      },
+      "calibration": {
+        "FAM>HEX": 0.005,
+        "FAM>ROX": 0.005,
+        "FAM>CY5": 0.005,
+        "HEX>FAM": 0.005,
+        "HEX>ROX": 0.005,
+        "HEX>CY5": 0.005,
+        "ROX>FAM": 0.005,
+        "ROX>HEX": 0.005,
+        "ROX>CY5": 0.005,
+        "CY5>FAM": 0.005,
+        "CY5>HEX": 0.005,
+        "CY5>ROX": 0.005
+      },
+      "noise": 1.5,
+      "gain": null,
+      "basis": "healthy mixed-panel run",
+      "archive": "low_005.rdmlt"
+    },
+    {
+      "name": "low_010",
+      "matrix": {
+        "FAM>HEX": 0.01,
+        "FAM>ROX": 0.01,
+        "FAM>CY5": 0.01,
+        "HEX>FAM": 0.01,
+        "HEX>ROX": 0.01,
+        "HEX>CY5": 0.01,
+        "ROX>FAM": 0.01,
+        "ROX>HEX": 0.01,
+        "ROX>CY5": 0.01,
+        "CY5>FAM": 0.01,
+        "CY5>HEX": 0.01,
+        "CY5>ROX": 0.01
+      },
+      "calibration": {
+        "FAM>HEX": 0.01,
+        "FAM>ROX": 0.01,
+        "FAM>CY5": 0.01,
+        "HEX>FAM": 0.01,
+        "HEX>ROX": 0.01,
+        "HEX>CY5": 0.01,
+        "ROX>FAM": 0.01,
+        "ROX>HEX": 0.01,
+        "ROX>CY5": 0.01,
+        "CY5>FAM": 0.01,
+        "CY5>HEX": 0.01,
+        "CY5>ROX": 0.01
+      },
+      "noise": 1.5,
+      "gain": null,
+      "basis": "healthy mixed-panel run",
+      "archive": "low_010.rdmlt"
+    },
+    {
+      "name": "edge_019",
+      "matrix": {
+        "FAM>HEX": 0.019,
+        "FAM>ROX": 0.019,
+        "FAM>CY5": 0.019,
+        "HEX>FAM": 0.019,
+        "HEX>ROX": 0.019,
+        "HEX>CY5": 0.019,
+        "ROX>FAM": 0.019,
+        "ROX>HEX": 0.019,
+        "ROX>CY5": 0.019,
+        "CY5>FAM": 0.019,
+        "CY5>HEX": 0.019,
+        "CY5>ROX": 0.019
+      },
+      "calibration": {
+        "FAM>HEX": 0.019,
+        "FAM>ROX": 0.019,
+        "FAM>CY5": 0.019,
+        "HEX>FAM": 0.019,
+        "HEX>ROX": 0.019,
+        "HEX>CY5": 0.019,
+        "ROX>FAM": 0.019,
+        "ROX>HEX": 0.019,
+        "ROX>CY5": 0.019,
+        "CY5>FAM": 0.019,
+        "CY5>HEX": 0.019,
+        "CY5>ROX": 0.019
+      },
+      "noise": 1.5,
+      "gain": null,
+      "basis": "healthy mixed-panel run"
+    },
+    {
+      "name": "edge_020",
+      "matrix": {
+        "FAM>HEX": 0.02,
+        "FAM>ROX": 0.02,
+        "FAM>CY5": 0.02,
+        "HEX>FAM": 0.02,
+        "HEX>ROX": 0.02,
+        "HEX>CY5": 0.02,
+        "ROX>FAM": 0.02,
+        "ROX>HEX": 0.02,
+        "ROX>CY5": 0.02,
+        "CY5>FAM": 0.02,
+        "CY5>HEX": 0.02,
+        "CY5>ROX": 0.02
+      },
+      "calibration": {
+        "FAM>HEX": 0.02,
+        "FAM>ROX": 0.02,
+        "FAM>CY5": 0.02,
+        "HEX>FAM": 0.02,
+        "HEX>ROX": 0.02,
+        "HEX>CY5": 0.02,
+        "ROX>FAM": 0.02,
+        "ROX>HEX": 0.02,
+        "ROX>CY5": 0.02,
+        "CY5>FAM": 0.02,
+        "CY5>HEX": 0.02,
+        "CY5>ROX": 0.02
+      },
+      "noise": 1.5,
+      "gain": null,
+      "basis": "healthy mixed-panel run"
+    },
+    {
+      "name": "above_025",
+      "matrix": {
+        "FAM>HEX": 0.025,
+        "FAM>ROX": 0.025,
+        "FAM>CY5": 0.025,
+        "HEX>FAM": 0.025,
+        "HEX>ROX": 0.025,
+        "HEX>CY5": 0.025,
+        "ROX>FAM": 0.025,
+        "ROX>HEX": 0.025,
+        "ROX>CY5": 0.025,
+        "CY5>FAM": 0.025,
+        "CY5>HEX": 0.025,
+        "CY5>ROX": 0.025
+      },
+      "calibration": {
+        "FAM>HEX": 0.025,
+        "FAM>ROX": 0.025,
+        "FAM>CY5": 0.025,
+        "HEX>FAM": 0.025,
+        "HEX>ROX": 0.025,
+        "HEX>CY5": 0.025,
+        "ROX>FAM": 0.025,
+        "ROX>HEX": 0.025,
+        "ROX>CY5": 0.025,
+        "CY5>FAM": 0.025,
+        "CY5>HEX": 0.025,
+        "CY5>ROX": 0.025
+      },
+      "noise": 1.5,
+      "gain": null,
+      "basis": "healthy mixed-panel run",
+      "archive": "above_025.rdmlt"
+    },
+    {
+      "name": "uniform_050",
+      "matrix": {
+        "FAM>HEX": 0.05,
+        "FAM>ROX": 0.05,
+        "FAM>CY5": 0.05,
+        "HEX>FAM": 0.05,
+        "HEX>ROX": 0.05,
+        "HEX>CY5": 0.05,
+        "ROX>FAM": 0.05,
+        "ROX>HEX": 0.05,
+        "ROX>CY5": 0.05,
+        "CY5>FAM": 0.05,
+        "CY5>HEX": 0.05,
+        "CY5>ROX": 0.05
+      },
+      "calibration": {
+        "FAM>HEX": 0.05,
+        "FAM>ROX": 0.05,
+        "FAM>CY5": 0.05,
+        "HEX>FAM": 0.05,
+        "HEX>ROX": 0.05,
+        "HEX>CY5": 0.05,
+        "ROX>FAM": 0.05,
+        "ROX>HEX": 0.05,
+        "ROX>CY5": 0.05,
+        "CY5>FAM": 0.05,
+        "CY5>HEX": 0.05,
+        "CY5>ROX": 0.05
+      },
+      "noise": 1.5,
+      "gain": null,
+      "basis": "healthy mixed-panel run"
+    },
+    {
+      "name": "asym_low",
+      "matrix": {
+        "FAM>ROX": 0.015
+      },
+      "calibration": {
+        "FAM>ROX": 0.015
+      },
+      "noise": 1.5,
+      "gain": null,
+      "basis": "healthy mixed-panel run"
+    },
+    {
+      "name": "asym_sparse",
+      "matrix": {
+        "CY5>HEX": 0.08,
+        "HEX>CY5": 0.004
+      },
+      "calibration": {
+        "CY5>HEX": 0.08,
+        "HEX>CY5": 0.004
+      },
+      "noise": 1.5,
+      "gain": null,
+      "basis": "healthy mixed-panel run",
+      "archive": "asym_sparse.rdmlt"
+    },
+    {
+      "name": "asym_network",
+      "matrix": {
+        "FAM>ROX": 0.04,
+        "ROX>CY5": 0.07,
+        "CY5>FAM": 0.003
+      },
+      "calibration": {
+        "FAM>ROX": 0.04,
+        "ROX>CY5": 0.07,
+        "CY5>FAM": 0.003
+      },
+      "noise": 1.5,
+      "gain": null,
+      "basis": "healthy mixed-panel run"
+    },
+    {
+      "name": "outside_well",
+      "matrix": {
+        "FAM>HEX": 0.1
+      },
+      "calibration": {
+        "FAM>HEX": 0.1
+      },
+      "noise": 1.5,
+      "gain": null,
+      "basis": "healthy mixed-panel run"
+    },
+    {
+      "name": "gain_only",
+      "matrix": {},
+      "calibration": {},
+      "noise": 1.5,
+      "gain": [
+        "ROX",
+        1.1
+      ],
+      "basis": "healthy mixed-panel run"
+    },
+    {
+      "name": "calibration_only",
+      "matrix": {},
+      "calibration": {
+        "FAM>HEX": 0.1,
+        "FAM>ROX": 0.1,
+        "FAM>CY5": 0.1,
+        "HEX>FAM": 0.1,
+        "HEX>ROX": 0.1,
+        "HEX>CY5": 0.1,
+        "ROX>FAM": 0.1,
+        "ROX>HEX": 0.1,
+        "ROX>CY5": 0.1,
+        "CY5>FAM": 0.1,
+        "CY5>HEX": 0.1,
+        "CY5>ROX": 0.1
+      },
+      "noise": 1.5,
+      "gain": null,
+      "basis": "healthy mixed-panel run"
+    },
+    {
+      "name": "run_only",
+      "matrix": {
+        "FAM>HEX": 0.1,
+        "FAM>ROX": 0.1,
+        "FAM>CY5": 0.1,
+        "HEX>FAM": 0.1,
+        "HEX>ROX": 0.1,
+        "HEX>CY5": 0.1,
+        "ROX>FAM": 0.1,
+        "ROX>HEX": 0.1,
+        "ROX>CY5": 0.1,
+        "CY5>FAM": 0.1,
+        "CY5>HEX": 0.1,
+        "CY5>ROX": 0.1
+      },
+      "calibration": {},
+      "noise": 1.5,
+      "gain": null,
+      "basis": "healthy mixed-panel run"
+    },
+    {
+      "name": "noisy_clean",
+      "matrix": {},
+      "calibration": {},
+      "noise": 15,
+      "gain": null,
+      "basis": "healthy mixed-panel run"
+    },
+    {
+      "name": "noisy_asym",
+      "matrix": {
+        "CY5>HEX": 0.08
+      },
+      "calibration": {
+        "CY5>HEX": 0.08
+      },
+      "noise": 15,
+      "gain": null,
+      "basis": "healthy mixed-panel run"
+    },
+    {
+      "name": "NTC",
+      "matrix": {},
+      "calibration": {},
+      "noise": 1.5,
+      "gain": null,
+      "basis": "NTC scenario 4",
+      "archive": "NTC.rdmlt"
+    },
+    {
+      "name": "channel_loss",
+      "matrix": {},
+      "calibration": {},
+      "noise": 1.5,
+      "gain": null,
+      "basis": "FAM channel loss scenario 10",
+      "archive": "channel_loss.rdmlt"
+    },
+    {
+      "name": "NTC_asym",
+      "matrix": {
+        "CY5>HEX": 0.08
+      },
+      "calibration": {
+        "CY5>HEX": 0.08
+      },
+      "noise": 1.5,
+      "gain": null,
+      "basis": "NTC scenario 4",
+      "archive": "NTC_asym.rdmlt"
+    },
+    {
+      "name": "loss_asym",
+      "matrix": {
+        "CY5>HEX": 0.08
+      },
+      "calibration": {
+        "CY5>HEX": 0.08
+      },
+      "noise": 1.5,
+      "gain": null,
+      "basis": "FAM channel loss scenario 10",
+      "archive": "loss_asym.rdmlt"
+    }
+  ]
+}

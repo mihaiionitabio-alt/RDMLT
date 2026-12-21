@@ -1,0 +1,134 @@
+{
+  "scope": "Update 153. CATRINA quality XML export. Historical optical validation was not repeated. These checks cover serialization only.",
+  "engines": {
+    "catrina": "c20c351643f70df659fc52f7f10dfada1101a3425a857de35c0db9ec490f6b60",
+    "r2": "e1ad0d0241d373bb3b90d6d6560ade1a0be560ac6746909b52da365672f6e2fb"
+  },
+  "checks": {
+    "small_index": {
+      "test": "Reopen the 4K browser download and compare both positive indices against independent expected values. Check the original readings are unchanged.",
+      "status": "pass"
+    }
+  },
+  "limits": [
+    "Earlier archived XML files retain their original rounding."
+  ],
+  "history": [
+    {
+      "scope": "Historical Update 152 browser checks. The hashes and limits below apply to that earlier build only.",
+      "engines": {
+        "catrina": "eef548dd6a350b0f886dc06e2e2a5f8aa297cc0ee36f64c56fd7220e6d23937e",
+        "r2": "e1ad0d0241d373bb3b90d6d6560ade1a0be560ac6746909b52da365672f6e2fb"
+      },
+      "checks": {
+        "P81-02": {
+          "test": "Open adjacent valid and invalid files together via the 4K R2 canvas chooser and download its receipt.",
+          "status": "pass"
+        },
+        "P81-01": {
+          "test": "Open adjacent valid and invalid files together via the 4K R2 canvas chooser and download its receipt.",
+          "status": "pass"
+        },
+        "P125-01": {
+          "test": "Open adjacent valid and invalid files together via the 4K R2 canvas chooser and download its receipt.",
+          "status": "pass"
+        },
+        "P89-01": {
+          "test": "Open adjacent valid and invalid files together via the 4K R2 canvas chooser and download its receipt.",
+          "status": "pass"
+        },
+        "P84-01": {
+          "test": "Select a batch with the CATRINA canvas file picker; compare each downloaded receipt status with a predeclared expectation.",
+          "status": "pass"
+        },
+        "P116-01": {
+          "test": "Select a batch with the CATRINA canvas file picker; compare each downloaded receipt status with a predeclared expectation.",
+          "status": "pass"
+        },
+        "P84-02": {
+          "test": "Select a batch with the CATRINA canvas file picker; compare each downloaded receipt status with a predeclared expectation.",
+          "status": "pass"
+        },
+        "P125-02": {
+          "test": "Select a batch with the CATRINA canvas file picker; compare each downloaded receipt status with a predeclared expectation.",
+          "status": "pass"
+        },
+        "P84-03": {
+          "test": "Select a batch with the CATRINA canvas file picker; compare each downloaded receipt status with a predeclared expectation.",
+          "status": "pass"
+        },
+        "P84-04": {
+          "test": "Select a batch with the CATRINA canvas file picker; compare each downloaded receipt status with a predeclared expectation.",
+          "status": "pass"
+        },
+        "P92-01": {
+          "test": "Select a batch with the CATRINA canvas file picker; compare each downloaded receipt status with a predeclared expectation.",
+          "status": "pass"
+        },
+        "P128-01": {
+          "test": "Apply OLD target and codes, then import a sparse profile. Download the resulting profile.",
+          "status": "pass"
+        },
+        "P88-01": {
+          "test": "Import precision-sensitive decimal values and click Save JSON profile.",
+          "status": "pass"
+        },
+        "P143-01": {
+          "test": "Click ramp rate, append a digit, delete it and press Enter. Save the profile again.",
+          "status": "pass"
+        },
+        "P92-02": {
+          "test": "Inspect the sample-code editor, start the run and match its downloaded reaction TSV against the displayed defaults.",
+          "status": "pass"
+        },
+        "P85-02": {
+          "test": "Apply a selected-scenario coefficient of 0.89, then import a full profile with the parameter bank absent.",
+          "status": "pass"
+        },
+        "P85-01": {
+          "test": "Select scenario 6 by profile while the background previews are running and inspect the saved user configuration.",
+          "status": "pass"
+        },
+        "P89-02": {
+          "test": "Use the R2 profile picker and Download profile with cross-talk values below one billionth.",
+          "status": "pass"
+        },
+        "P93-04": {
+          "test": "Open the 33-well browser Results view, turn to the third display-selection page, hide well 33 and show it again.",
+          "status": "pass"
+        },
+        "P77-01": {
+          "test": "Select run one; visit Load run files and import two runs, changing the active slot to four. Use Back through the real visit history, then export the restored result.",
+          "status": "pass"
+        },
+        "P93-01": {
+          "test": "Generate a fresh 90-degree setup rejection and inspect every derived control status in the UI-downloaded RDMLt.",
+          "status": "pass"
+        },
+        "P93-03": {
+          "test": "Compare actual applied orientation with both metadata descriptions in a newly generated download.",
+          "status": "pass"
+        },
+        "P121-02": {
+          "test": "Open the exported thermal summary for a fresh run without hold readings.",
+          "status": "pass"
+        },
+        "P121-01": {
+          "test": "Compare both channels for the same control roles on the fresh setup rejection and a complete rotation-zero acquisition.",
+          "status": "pass"
+        },
+        "P93-02": {
+          "test": "Open the fresh zero-acquisition Results canvas in 4K and inspect the captured screen.",
+          "status": "pass"
+        },
+        "P88-02": {
+          "test": "Generate a fresh DNA run with a 2.125e-7 calibration factor and inspect the 4K Results text.",
+          "status": "pass"
+        }
+      },
+      "limits": [
+        "A very small positive CATRINA relative index can round to zero in research-quality.xml."
+      ]
+    }
+  ]
+}
