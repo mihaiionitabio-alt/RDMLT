@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MISSY guide | qPCR data review, IXO qualification and simulation</title>
+<meta name="description" content="Choose a MISSY workspace for RDML and IXO data analysis, SOP review, equipment qualification or simulated real-time PCR. Download Update 162 for offline training.">
+<link rel="canonical" href="https://mihaiionitabio-alt.github.io/RDMLT/guide.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MISSY">
+<meta property="og:title" content="MISSY guide | qPCR data review, IXO qualification and simulation">
+<meta property="og:description" content="Choose a MISSY workspace for RDML and IXO data analysis, SOP review, equipment qualification or simulated real-time PCR. Download Update 162 for offline training.">
+<meta property="og:url" content="https://mihaiionitabio-alt.github.io/RDMLT/guide.html">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#100b15;color:#f5eef7;font:1.05rem/1.6 system-ui,sans-serif;border-top:4px solid #ffa570}main{max-width:70rem;margin:auto;padding:clamp(1.25rem,5vw,4rem)}h1,h2,h3{line-height:1.18;margin:0}h1{font-size:clamp(2rem,5vw,3.8rem);max-width:24ch;letter-spacing:-.03em}h2{font-size:1.35rem;color:#ffc395}h3{font-size:1.1rem;margin-top:.65rem}p{max-width:74ch;color:#e3d6e8}a{color:#96e9e9;text-underline-offset:.25em}a:focus-visible{outline:3px solid #faaf70;outline-offset:4px}nav{display:flex;flex-wrap:wrap;gap:1.1rem;align-items:center;margin:1.5rem 0 2rem}nav a:first-child{padding:.6rem 1.15rem;border-radius:1.5rem;background:#ffb27b;color:#211328;font-weight:700;text-decoration:none}.modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem;margin-bottom:2rem}section{border:1px solid #624b70;border-radius:1rem;background:#201728;padding:1.35rem}section p{margin-bottom:0}footer{margin-top:2rem;padding-top:1rem;border-top:1px solid #624b70;font-size:.95rem}
+</style></head>
+<body><main>
+<h1>MISSY guide to real-time PCR analysis and simulation</h1>
+<p>Choose a workspace to review an experiment, check an instrument or explore a simulated run. Open the console and select <strong>Menu</strong> to switch between modules.</p>
+<nav aria-label="Get started"><a href="console.html">Open MISSY</a><a href="https://sourceforge.net/p/missy-r2-f90/wiki/Home/">Step-by-step documentation</a></nav>
+<div class="modules"><section><h2>MISSY</h2><h3>qPCR data analysis and control charts</h3><p>Import IXO, EDS, EDT, RDML or RDMLt files and review recorded quantification cycles (Cq), replicate variation and amplification curves. Apply a standard operating procedure (SOP), inspect sample and control results, and export reports. Control charts show changes across comparable runs.</p></section>
+<section><h2>MISSY IXO IQ</h2><h3>Equipment qualification with IXO files</h3><p>Compare instrument qualification runs against certificate criteria. Review block uniformity and melting temperature by device and date. Choose the qualification examples here for practice, or use MISSY for sample analysis.</p></section>
+<section><h2>MISSY R2 F90</h2><h3>Virtual real-time PCR instrument</h3><p>Simulate thermal cycling and fluorescence. Explore instrument faults and compare block and sample temperatures with detector readings. The Fortran engine runs in the browser through WebAssembly and exports simulated runs as RDMLt files.</p></section>
+<section><h2>MISSY CATRINA</h2><h3>RT-qPCR training and gene expression</h3><p>Explore PRAME expression and engineered T-cell tracking with interactive lessons and synthetic experiments. Compare targets, reference genes, replicates and controls across simulated amplification curves.</p></section></div>
+<h2>Try a training run</h2>
+<p>In MISSY, choose <strong>Load files → Training examples</strong> for 21 synthetic runs. Compare the SOP results with the control charts. A run can meet its SOP criteria while a trend across runs still warrants review.</p>
+<h2>Use MISSY offline</h2>
+<p><a href="https://doi.org/10.5281/zenodo.25479913">Download Update 162 from Zenodo</a>. Extract the full ZIP and run <code>python Start-MISSY.py</code> from the extracted folder. Open the local address printed in the terminal. Use Python 3.8 or later and a browser with WebAssembly support.</p>
+<footer>For research and teaching. MISSY has not been validated for laboratory release decisions. Keep simulated observations separate from imported measurements.
+<p><a href="https://bio.tools/missy_r2_f90">bio.tools</a> · <a href="https://github.com/mihaiionitabio-alt/RDMLT">GitHub repository</a> · <a href="https://doi.org/10.5281/zenodo.25479913">DOI 10.5281/zenodo.25479913</a></p></footer>
+</main></body></html>
