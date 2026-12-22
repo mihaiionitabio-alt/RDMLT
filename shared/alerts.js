@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const src=document.currentScript, owner=src.dataset.owner, base=new URL('.',src.src);
-const build=Object.freeze({oi:'OI15.08',vi:'4.07'});
+const build=Object.freeze({oi:'OI15.09',vi:'4.08'});
 const isFileAlert=r=>['File evidence','Files and transfers'].includes(r.category)||['IQ-303','IQ-304'].includes(r.id.split('/')[0]);
 const names={AN:'MISSY',IQ:'MISSY IXO IQ',R2:'MISSY R2 F90',CA:'MISSY CATRINA'};
 const levels={E:'Emergency',W:'Warning',C:'Caution',A:'Advisory'};

@@ -1,14 +1,14 @@
 {
-  "oi": "OI15.08",
+  "oi": "OI15.09",
   "update": 162,
   "siteFiles": 633,
-  "payloadSha256": "438d56aebc6fd8f1d2c0f6b022613f96ef57d77f1706b922f224116c819c9d27",
+  "payloadSha256": "7ac438b230326d59ada4173e38f48f000fb61d7d8383ccf3b257fe6d33acd182",
   "components": [
     {
       "name": "Console and navigation",
-      "vi": "2.07",
+      "vi": "2.08",
       "files": 71,
-      "sha256": "4290fe1a864f4edc16dcb7572b59d3ab9b17f139adce0518852285a4c5c0d4d4",
+      "sha256": "c6609ae00cbf48ae41bfa42b12b1512994f2793ae28e74cf07368a7d55734bad",
       "depends": [],
       "paths": [
         "NAMES.md",
@@ -86,9 +86,9 @@
     },
     {
       "name": "MISSY analysis",
-      "vi": "5.08",
+      "vi": "5.09",
       "files": 53,
-      "sha256": "2257a0381fbc60e58cad4528d301402cc9d4966cde9b6fd48bdd6e27c0653024",
+      "sha256": "d53882b3a89dffca78084e1e813052baddfa341e433be8733415a801b18af1ca",
       "depends": [],
       "paths": [
         "investigations/analysis-steps.js",
@@ -159,9 +159,9 @@
     },
     {
       "name": "R2 workspace",
-      "vi": "1.03",
+      "vi": "1.04",
       "files": 41,
-      "sha256": "ceb1bd69d130863151b75a3f0f1c540ae8e917f936c7057ff35891bb0b4c417b",
+      "sha256": "17db5e3279165b1ba5e9026762ee163b8977619cb1bd4ed85786c51d603ca1a8",
       "depends": [],
       "paths": [
         "r2/LICENSE",
@@ -692,9 +692,9 @@
     },
     {
       "name": "Shared alerts",
-      "vi": "4.07",
+      "vi": "4.08",
       "files": 6,
-      "sha256": "810dcaf2d27e8a99b610798c5b65da9c26805cf6fc50ac72de94526b6b053fa7",
+      "sha256": "ad0ec0456be7a1be0f84706a3f9354f8c3668401d0ba735e20acbd30c5b4e738",
       "depends": [],
       "paths": [
         "ALERTS.md",

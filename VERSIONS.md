@@ -1,5 +1,9 @@
 # MISSY release history
 
+## Update 162 · OI15.09 · Offline installer
+
+[Install or repair MISSY](https://mihaiionitabio-alt.github.io/RDMLT/recovery/). A separate Python utility resumes partial transfers, verifies blocks, reuses local files and checks a new installation before switching folders. The navigation menu retains the single website ZIP. Scientific calculations are unchanged.
+
 ## Update 162 · OI15.08 · Web revision
 
 [Open the current suite](https://mihaiionitabio-alt.github.io/RDMLT/). MISSY IXO IQ provides individual SVG, PNG and CSV exports and an analysis ZIP under Results and Open formats. The footer no longer opens page downloads. The separate offline website ZIP remains on the navigation wheel. This revision leaves the archived OI15.07 release unchanged.

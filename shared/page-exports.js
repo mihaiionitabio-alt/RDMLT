@@ -226,7 +226,7 @@ function mount(){
     entries.push({name:manifest,data:raw});
     note.textContent='Preparing offline ZIP…';
     await new Promise(resolve=>setTimeout(resolve,60));
-    save('MISSY-website-update162-OI15.08.zip',new Blob([makeStoredZip(entries)],{type:'application/zip'}));
+    save('MISSY-website-update162-OI15.09.zip',new Blob([makeStoredZip(entries)],{type:'application/zip'}));
     note.textContent='ZIP ready · Extract it and run Start-MISSY.py';
    }catch(e){note.textContent='Download stopped · '+e.message+' · Use the local server and retry.'}
    finally{button.disabled=false}

@@ -15,7 +15,7 @@
   "description": "Review real-time PCR runs, Cq values and control charts, check IXO equipment qualification, or simulate qPCR with MISSY R2 F90 and CATRINA in your browser. Update 162 combines Fortran simulation engines compiled to WebAssembly with an HTML, CSS and JavaScript interface.",
   "applicationCategory": "ScienceApplication",
   "operatingSystem": "Web browser with WebAssembly",
-  "softwareVersion": "Update 162 (OI15.08)",
+  "softwareVersion": "Update 162 (OI15.09)",
   "identifier": "https://doi.org/10.5281/zenodo.25479913",
   "softwareHelp": "https://mihaiionitabio-alt.github.io/RDMLT/guide.html",
   "featureList": [
@@ -224,7 +224,7 @@ body.demo-screen #stage{grid-row:1!important;height:100dvh}
 </form></dialog><dialog id="animal-settings"  aria-labelledby="animal-title"><div class="deck"><h1 id="animal-title">Animal shortcuts</h1><div data-group-by="function" id="animal-fields"></div><p><button id="animal-save">Save shortcuts</button> <button id="animal-reset">Restore defaults</button> <button id="animal-cancel">Cancel</button></p></div></dialog>
 <dialog id="wheel" aria-labelledby="wheel-title"><div class="deck wheel-deck"><header><h1 id="wheel-title">Navigation</h1><p><span id="where"></span> · <span id="ring-count" role="status" aria-live="polite"></span></p></header>
 <svg viewBox="-180 -180 360 360" aria-label="Three-ring navigation"><g data-group-by="purpose" id="modules" role="group" aria-label="Modules"></g><g data-group-by="function" id="topics" role="group" aria-label="Topics"></g><g data-group-by="function" id="destinations" role="group" aria-label="Destinations"></g><g id="settings-hub" tabindex="0" role="button" aria-label="Settings" aria-pressed="false"><circle r="23.8" fill="#473450"/><text class="hub" y="2">Settings</text></g></svg>
-<div class="ring-key">Module <span>›</span> <span id="topic-step">Topic › </span>Destination &nbsp;&middot;&nbsp; Tab between rings, &larr; &rarr; to browse, Enter to open</div><div data-group-by="function" id="tools" aria-label="Workspace shortcuts"><button id="animal-toggle" aria-controls="animals" aria-expanded="false">Animal shortcuts</button><span id="animals" hidden></span><button id="detail">Chapter controls</button><a href="guide.html" target="_blank" rel="noopener">qPCR guide</a><button id="close">Resume view</button></div></div></dialog>
+<div class="ring-key">Module <span>›</span> <span id="topic-step">Topic › </span>Destination &nbsp;&middot;&nbsp; Tab between rings, &larr; &rarr; to browse, Enter to open</div><div data-group-by="function" id="tools" aria-label="Workspace shortcuts"><button id="animal-toggle" aria-controls="animals" aria-expanded="false">Animal shortcuts</button><span id="animals" hidden></span><button id="detail">Chapter controls</button><a id="offline-tools" href="https://mihaiionitabio-alt.github.io/RDMLT/recovery/" target="_blank" rel="noopener">Install &amp; repair</a><a href="guide.html" target="_blank" rel="noopener">qPCR guide</a><button id="close">Resume view</button></div></div></dialog>
 <dialog id="boot-report" aria-labelledby="boot-report-title"><section class="deck boot"><h1 id="boot-report-title">Startup log</h1><p>Elapsed and stage interval times are measured on this device.</p><pre id="boot-report-body"></pre><button id="boot-report-close">Close</button></section></dialog>
 <dialog id="loading" aria-labelledby="load-title">
   <section class="transfer-panel">
