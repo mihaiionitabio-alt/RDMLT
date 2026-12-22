@@ -2,7 +2,7 @@
   "oi": "OI15.08",
   "update": 162,
   "siteFiles": 633,
-  "payloadSha256": "c9d523ab0a31ffe1106202bfbe96221ac1f89cec4ed70f253252b0455d785a0a",
+  "payloadSha256": "438d56aebc6fd8f1d2c0f6b022613f96ef57d77f1706b922f224116c819c9d27",
   "components": [
     {
       "name": "Console and navigation",
@@ -88,7 +88,7 @@
       "name": "MISSY analysis",
       "vi": "5.08",
       "files": 53,
-      "sha256": "76068cc8ed96d48b0716e4b8d423c168891871ce8457c8efe1b022032263924a",
+      "sha256": "2257a0381fbc60e58cad4528d301402cc9d4966cde9b6fd48bdd6e27c0653024",
       "depends": [],
       "paths": [
         "investigations/analysis-steps.js",

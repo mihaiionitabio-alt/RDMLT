@@ -1,12 +1,12 @@
 "use strict";
 const CaseConsole=(()=>{
  let resource, verification;
- const digest='6c49809e2259816b383671496814a58c894554781f21059e01cf3cfcd296c99a';
+ const digest='41f54a164d2750df346c12fd4083f4fd511dd60699abe7feb6f9cf1b40d2930f';
  function loadDocument(){
   if(!resource)resource=(async()=>{
    if(!window.missyConsoleDocument)await new Promise((ok,fail)=>{
     const script=document.createElement('script');script.onload=ok;script.onerror=()=>{script.remove();fail(Error('The bundled MISSY document could not be loaded.'));};
-    script.src='blind-assets/console-document.js';document.head.append(script);
+    script.src='blind-assets/console-document.js?v='+digest;document.head.append(script);
    });
    const bytes=new TextEncoder().encode(window.missyConsoleDocument);
    const hash=await crypto.subtle.digest('SHA-256',bytes);
