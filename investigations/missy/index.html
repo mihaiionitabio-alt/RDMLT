@@ -6906,7 +6906,7 @@ function sopCurrentRows(){
 }
 function csvOf(rows){return toCSV(Object.keys(rows[0]||{}).map(k=>({key:k,label:k})),rows);}
 function sheetOf(name,rows){const keys=Object.keys(rows[0]||{});return {name,rows:[keys,...rows.map(r=>keys.map(k=>r[k]))]};}
-const sopBuild={oi:"OI15.07",analysis_vi:"5.07",payload_sha256:"unavailable"};
+const sopBuild={oi:"OI15.08",analysis_vi:"5.08",payload_sha256:"unavailable"};
 // The release manifest is outside its own digest. Resolve it for the shell and standalone readers.
 try {
   const root=window.top!==window&&window.top.document.querySelector("#missy-alert-button")

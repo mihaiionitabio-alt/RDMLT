@@ -1,8 +1,12 @@
 # MISSY release history
 
+## Update 162 · OI15.08 · Web revision
+
+[Open the current suite](https://mihaiionitabio-alt.github.io/RDMLT/). MISSY IXO IQ provides individual SVG, PNG and CSV exports and an analysis ZIP under Results and Open formats. The footer no longer opens page downloads. The separate offline website ZIP remains on the navigation wheel. This revision leaves the archived OI15.07 release unchanged.
+
 ## Update 162 · OI15.07 · 21 December 2026
 
-[Open the current suite](https://mihaiionitabio-alt.github.io/RDMLT/) · [Zenodo archive](https://doi.org/10.5281/zenodo.25479913) · [Release source](https://github.com/mihaiionitabio-alt/RDMLT/tree/eb93c151dea3fc9357e8bd4d941d6592518a1151)
+[Zenodo archive](https://doi.org/10.5281/zenodo.25479913) · [Release source](https://github.com/mihaiionitabio-alt/RDMLT/tree/eb93c151dea3fc9357e8bd4d941d6592518a1151)
 
 Update 162 combines Fortran simulation engines compiled to WebAssembly with an HTML, CSS and JavaScript interface. It brings together MISSY analysis, MISSY IXO IQ equipment qualification, the MISSY R2 F90 virtual instrument and MISSY CATRINA training.
 

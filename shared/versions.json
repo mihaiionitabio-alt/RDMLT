@@ -1,14 +1,14 @@
 {
-  "oi": "OI15.07",
+  "oi": "OI15.08",
   "update": 162,
-  "siteFiles": 630,
-  "payloadSha256": "cc0bfe60dfb6f74d82e7aead7ec5d7488b8fd451d342bd2bb560b2b3aaed38f7",
+  "siteFiles": 633,
+  "payloadSha256": "c9d523ab0a31ffe1106202bfbe96221ac1f89cec4ed70f253252b0455d785a0a",
   "components": [
     {
       "name": "Console and navigation",
-      "vi": "2.06",
-      "files": 69,
-      "sha256": "edd89b0a67ffca8ab6ee75c1854123ae6446848cbb956e3e4ac94821e5d2fecf",
+      "vi": "2.07",
+      "files": 71,
+      "sha256": "4290fe1a864f4edc16dcb7572b59d3ab9b17f139adce0518852285a4c5c0d4d4",
       "depends": [],
       "paths": [
         "NAMES.md",
@@ -24,6 +24,7 @@
         "curve-review/protocol.html",
         "curve-review/study.js",
         "curve-review/style.css",
+        "guide.html",
         "index.html",
         "launcher.js",
         "linked-curve.js",
@@ -79,14 +80,15 @@
         "shared/voice/capture.js",
         "shared/voice/en-us-0.15.tar.gz",
         "shared/voice/vosk.js",
-        "shared/workspace-transfer.js"
+        "shared/workspace-transfer.js",
+        "tests/iq_exports.py"
       ]
     },
     {
       "name": "MISSY analysis",
-      "vi": "5.07",
+      "vi": "5.08",
       "files": 53,
-      "sha256": "ee44f118d7d0374ec75b6953b83e3e3c4e52e7af46d0fb30abbcc14101cdba2a",
+      "sha256": "76068cc8ed96d48b0716e4b8d423c168891871ce8457c8efe1b022032263924a",
       "depends": [],
       "paths": [
         "investigations/analysis-steps.js",
@@ -146,19 +148,20 @@
     },
     {
       "name": "MISSY IXO IQ",
-      "vi": "3.08",
-      "files": 1,
-      "sha256": "3e84017d9cbfc49cb6c099cec06a19a23327545c4f5c8c80a310a362a266d418",
+      "vi": "3.09",
+      "files": 2,
+      "sha256": "3eddb26a6c05367183e551e3ad6a384d942316c850e31030bd237890a0182f7b",
       "depends": [],
       "paths": [
-        "lightcycler/LightCycler480_Instrument_QC_Verification_Improved.html"
+        "lightcycler/LightCycler480_Instrument_QC_Verification_Improved.html",
+        "lightcycler/results-export.js"
       ]
     },
     {
       "name": "R2 workspace",
-      "vi": "1.02",
+      "vi": "1.03",
       "files": 41,
-      "sha256": "366cb650fae53286c0f455704a41fa46cb210bab6313f1b68d3b5aa4fa0e1ff0",
+      "sha256": "ceb1bd69d130863151b75a3f0f1c540ae8e917f936c7057ff35891bb0b4c417b",
       "depends": [],
       "paths": [
         "r2/LICENSE",
@@ -689,9 +692,9 @@
     },
     {
       "name": "Shared alerts",
-      "vi": "4.06",
+      "vi": "4.07",
       "files": 6,
-      "sha256": "f55dcfda98fb27043c4032b6ec27c3147a7b30b10dd15fdf4d32c2e004b55bd9",
+      "sha256": "810dcaf2d27e8a99b610798c5b65da9c26805cf6fc50ac72de94526b6b053fa7",
       "depends": [],
       "paths": [
         "ALERTS.md",

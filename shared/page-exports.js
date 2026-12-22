@@ -141,7 +141,6 @@ const style=element('style',[
 '#missy-downloads p{margin:.65em 0}',
 '#missy-downloads [role=status]{color:#ffcb98}',
 '#missy-downloads button:focus-visible{outline:3px solid white;outline-offset:2px}',
-'#voice-actions #page-files{margin-inline:.3em;white-space:nowrap} @media(max-width:980px){#page-files{font-size:0!important;padding:.5rem!important}#page-files:after{content:"↓";font-size:18px}}'
 ].join('\n'));
 document.head.append(style);document.body.append(modal);
 modal.addEventListener('keydown',e=>e.stopPropagation());
@@ -190,11 +189,8 @@ function open(scope=document,owner=null){
 }
 window.MissyPageExports={open,bind(el,rows,head){if(rows.length)data.set(el,[head,...rows])}};
 function mount(){
- const menu=document.getElementById('menu');
- if(!menu||document.getElementById('page-files'))return;
- const b=action('Downloads',()=>open());b.id='page-files';b.setAttribute('aria-label','Page downloads');b.title='Download images and tables';
- menu.before(b);
  const wheel=document.getElementById('wheel');
+ if(!wheel||document.getElementById('site-download'))return;
  const note=element('output');
  note.id='site-download-status';note.setAttribute('role','status');
  const button=action('↓',async()=>{
@@ -230,7 +226,7 @@ function mount(){
     entries.push({name:manifest,data:raw});
     note.textContent='Preparing offline ZIP…';
     await new Promise(resolve=>setTimeout(resolve,60));
-    save('MISSY-website-update162.zip',new Blob([makeStoredZip(entries)],{type:'application/zip'}));
+    save('MISSY-website-update162-OI15.08.zip',new Blob([makeStoredZip(entries)],{type:'application/zip'}));
     note.textContent='ZIP ready · Extract it and run Start-MISSY.py';
    }catch(e){note.textContent='Download stopped · '+e.message+' · Use the local server and retry.'}
    finally{button.disabled=false}

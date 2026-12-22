@@ -8,19 +8,40 @@ function dosStamp(date){
   return {t,d};
 }
 function makeStoredZip(entries){
+  return assembleZip(entries.map(({name,data})=>({name,data})));
+}
+// Compress long tabular exports when native raw DEFLATE is available.
+// Other callers still get the byte-for-byte stored format.
+async function makeAnalysisZip(entries){
+  try { new CompressionStream('deflate-raw'); }
+  catch { return makeStoredZip(entries); }
+  const packed=[];
+  for(const entry of entries){
+    const data=bytesFrom(entry.data);
+    if(data.length<4096||entry.name.endsWith('.png')){packed.push(entry);continue;}
+    const stream=new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
+    packed.push(bytes.length<data.length ? {name:entry.name,data:bytes,originalSize:data.length,crc:crc32(data)} : entry);
+  }
+  return assembleZip(packed);
+}
+function assembleZip(entries){
+  if(entries.length>=65535)throw Error('Too many files for a ZIP. Export fewer runs.');
   const enc=new TextEncoder(),now=dosStamp(new Date()),locals=[],central=[];let offset=0;
   for(const e of entries){
-    const nameBytes=enc.encode(e.name),data=bytesFrom(e.data),crc=crc32(data);
+    const nameBytes=enc.encode(e.name),data=bytesFrom(e.data),crc=e.crc??crc32(data);
+    const method=e.originalSize==null?0:8,size=e.originalSize??data.length;
+    if(offset+data.length+nameBytes.length+30>=0xffffffff||size>=0xffffffff)throw Error('ZIP size limit reached. Export fewer runs.');
     const lh=new Uint8Array(30+nameBytes.length),dv=new DataView(lh.buffer);
-    dv.setUint32(0,0x04034b50,true);dv.setUint16(4,20,true);dv.setUint16(6,0x0800,true);dv.setUint16(8,0,true);
+    dv.setUint32(0,0x04034b50,true);dv.setUint16(4,20,true);dv.setUint16(6,0x0800,true);dv.setUint16(8,method,true);
     dv.setUint16(10,now.t,true);dv.setUint16(12,now.d,true);dv.setUint32(14,crc,true);
-    dv.setUint32(18,data.length,true);dv.setUint32(22,data.length,true);
+    dv.setUint32(18,data.length,true);dv.setUint32(22,size,true);
     dv.setUint16(26,nameBytes.length,true);dv.setUint16(28,0,true);lh.set(nameBytes,30);
     locals.push(lh,data);
     const ch=new Uint8Array(46+nameBytes.length),cv=new DataView(ch.buffer);
-    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(10,0,true);
+    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(10,method,true);
     cv.setUint16(12,now.t,true);cv.setUint16(14,now.d,true);cv.setUint32(16,crc,true);
-    cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);
+    cv.setUint32(20,data.length,true);cv.setUint32(24,size,true);
     cv.setUint16(28,nameBytes.length,true);cv.setUint32(42,offset,true);ch.set(nameBytes,46);
     central.push(ch);
     offset+=lh.length+data.length;
