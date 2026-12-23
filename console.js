@@ -163,23 +163,39 @@ const lowMemory=(navigator.deviceMemory||8)<=4;
 // more than it saves: each is several MB and competes for bandwidth with the
 // destination the visitor actually chose. Line ~736 loads a frame on demand,
 // so deferring the warm-up delays nothing except work that may never be needed.
-let slowCache=null;
+let linkVerdict=null;              // 'slow' | 'fast' | null when nothing is known yet
+// Called with a rate measured from a document that really streamed over the
+// wire. This is the only wholly trustworthy reading we ever get, so it wins.
+function noteRate(kbps){ if(kbps>0) linkVerdict = kbps<60 ? 'slow' : 'fast'; }
 function slowLink(){
- if(slowCache!==null)return slowCache;
+ if(linkVerdict) return linkVerdict==='slow';
  const c=navigator.connection||{};
- if(c.saveData===true||/^(slow-2g|2g)$/.test(c.effectiveType||''))return slowCache=true;
- // navigator.connection.downlink is an advertised estimate and misreports badly,
- // so the decision rests on what has actually crossed the wire.
- const r=performance.getEntriesByType('resource');
+ if(c.saveData===true||/^(slow-2g|2g)$/.test(c.effectiveType||'')) { linkVerdict='slow'; return true; }
+ // Only bytes that actually crossed the wire say anything about the link.
+ // Once a copy is installed, the shell comes from the HTTP cache and from the
+ // worker's Cache Storage, so the page can finish in 1.4 s on a link carrying
+ // 45 KB/s. Measuring the page load called that fast and then queued 40 MB of
+ // modules over it, which is precisely backwards. deliveryType tells the two
+ // apart: '' is the network, 'cache' and 'cache-storage' are not.
+ const net=x=>!(x.deliveryType||'');
+ const rs=performance.getEntriesByType('resource').filter(net);
  const n=performance.getEntriesByType('navigation')[0];
- const tx=r.reduce((a,x)=>a+(x.transferSize||0),0)+((n&&n.transferSize)||0);
- const end=Math.max((n&&n.responseEnd)||0,0,...r.map(x=>x.responseEnd));
- // only decide once enough has actually crossed the wire to mean anything
- // Only a "slow" verdict is cached. An early burst on a warm connection can
- // measure fast for a moment, and caching that would lock the wrong answer in
- // for the whole session; so a fast reading simply defers the decision.
- if(end>2500&&tx>120000&&((tx/1024)/(end/1000))<60)return slowCache=true;
- return false;
+ let bytes=rs.reduce((a,x)=>a+(x.transferSize||x.encodedBodySize||0),0);
+ let end=Math.max(0,...rs.map(x=>x.responseEnd));
+ if(n&&net(n)){ bytes+=(n.transferSize||n.encodedBodySize||0); end=Math.max(end,n.responseEnd); }
+ const starts=rs.map(x=>x.startTime); if(n&&net(n))starts.push(0);
+ const ms=end-(starts.length?Math.min(...starts):0);
+ // Enough real bytes to judge by. A short span is not a reason to withhold a
+ // verdict: 120 KB arriving in under a tenth of a second IS the fast case.
+ if(bytes>120000&&ms>20){
+  linkVerdict=((bytes/1024)/(ms/1000))<60?'slow':'fast';
+  return linkVerdict==='slow';
+ }
+ // Nothing has crossed the wire yet, so the link is unmeasured. Treat it as
+ // slow and do not cache that: pre-warming 40 MB over a slow link costs far
+ // more than loading one module on demand over a fast one, and the verdict is
+ // revisited as soon as there is something real to measure.
+ return true;
 }
 const deferred=k=>slowLink()||(lowMemory&&k==='catrina-home');
 function refreshStartupBadges(){
@@ -748,6 +764,7 @@ async function streamFrame(f,k,url){
   const now=performance.now();
   if(now-markT>1200){
    rate=(got-markB)/((now-markT)/1000);markT=now;markB=got;
+   noteRate(rate/1024);
    const mb=(got/1048576).toFixed(1);
    if(total){
     setPct(12+(got/total)*56);
