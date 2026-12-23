@@ -200,10 +200,10 @@ function mount(){
  // it has across a restart, and still offers a ZIP — streamed to disk.
  const button=action('↓',()=>{
    const self=[...document.scripts].find(x=>/page-exports\.js/.test(x.src||''));
-   note.textContent='Opening install and repair\u2026';
+   note.textContent='Opening download\u2026';
    location.href=self?new URL('../recovery/',self.src).href:'recovery/';
  });
- button.id='site-download';button.title='Install MISSY offline · resumable, verified';
+ button.id='site-download';button.title='Download MISSY · resumable, verified';
  button.setAttribute('aria-label',button.title);
  button.innerHTML='<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
  style.textContent+='#wheel #site-download{display:grid;place-items:center;position:absolute;right:max(1vw,12px);bottom:max(1.6vh,12px);z-index:5;width:clamp(48px,3.8vw,82px);aspect-ratio:1;padding:0;border:2px solid #ffc09c;background:#ffb477;color:#170e19;border-radius:50%}#wheel #site-download svg{width:55%;height:55%;pointer-events:none}#site-download-status:not(:empty){position:absolute;bottom:calc(max(1.6vh,12px) + clamp(48px,3.8vw,82px) + 10px);right:max(1vw,12px);padding:.6em 1em;color:white;background:#211628;max-width:min(26em,85vw);overflow-wrap:anywhere;border-radius:.6em;z-index:6}#wheel #site-download:focus-visible{outline:3px solid #88eee7;outline-offset:4px}@media(max-width:740px){#wheel #tools{padding-right:60px}}';

@@ -1,15 +1,27 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MISSY · Offline install</title>
+<title>MISSY · Download</title>
 <style>
  :root{--bg:#05070c;--panel:#12101c;--rail:#b89adf;--peach:#f5a97a;--line:#2a2436;
        --ink:#efe6dd;--mut:#8d8499;--g:#45a85c;--c:#2e96be;--a:#cc8a1e;--r:#d65843}
  *{box-sizing:border-box}
  html,body{height:100%}
- body{margin:0;background:var(--bg);color:var(--ink);overflow:hidden;
+ body{margin:0;background:var(--bg);color:var(--ink);overflow:hidden;height:100vh;
    font:15px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;
-   display:flex;align-items:center;justify-content:center;padding:18px}
+   display:flex;flex-direction:column}
+ .stage{flex:1;min-height:0;display:grid;place-items:center;padding:18px}
+ /* the site's own footer, values taken from console.html */
+ footer{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;
+   padding:6px clamp(8px,2vw,32px);border-top:3px solid #cc99cc;background:#09070a}
+ footer a,footer button{background:#cc99cc;color:#241321;border:0;border-radius:24px;
+   padding:8px 20px;min-height:44px;font:600 1rem system-ui;cursor:pointer;
+   text-decoration:none;display:inline-flex;align-items:center}
+ footer a:hover,footer button:hover{background:#dcb0dc}
+ footer #back{justify-self:start}
+ footer #menu{grid-column:3;justify-self:end}
+ footer #back:disabled{opacity:1;color:#e5dbe7;background:#493d4c;border:1px dashed #b3a5b5}
+ footer a:focus-visible,footer button:focus-visible{outline:3px solid #99f;outline-offset:3px}
  .shell{width:min(1180px,100%);max-height:100%;background:var(--panel);
    border-radius:18px;border-left:9px solid var(--rail);overflow:hidden;
    box-shadow:0 0 0 1px var(--line)}
@@ -47,10 +59,10 @@
  .seg button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#06121a}
  a{color:var(--peach);text-decoration:none}
 </style></head><body>
-<div class="shell"><div class="cap"></div><div class="pad">
- <div class="meta"><span>MISSY &nbsp;/&nbsp; OFFLINE INSTALL</span>
+<div class="stage"><div class="shell"><div class="cap"></div><div class="pad">
+ <div class="meta"><span>MISSY &nbsp;/&nbsp; DOWNLOAD</span>
    <span><b id="prof">RUNTIME</b> &nbsp;·&nbsp; <b id="elapsed">0.0 s</b></span></div>
- <h1>Install MISSY offline</h1>
+ <h1>Download</h1>
  <div class="bar"><div class="fill" id="fill"></div></div>
  <div class="pctrow"><span class="pct" id="pct">0.0%</span><span class="now" id="now">ready</span></div>
  <div class="cells">
@@ -63,7 +75,7 @@
  </div>
  <div class="mid"><canvas id="chart" width="700" height="92"></canvas><ol id="log"></ol></div>
  <div class="btns">
-  <button id="go">Install</button>
+  <button id="go">Download</button>
   <button id="pause" disabled>Pause</button>
   <button id="verify">Verify</button>
   <button id="repair">Repair</button>
@@ -76,7 +88,11 @@
     <span id="sizes">—</span>
   </span>
  </div>
-</div></div>
+</div></div></div>
+<footer aria-label="Download navigation">
+ <button id="back">Back</button>
+ <a id="menu" href="../console.html">Menu</a>
+</footer>
 <script type="module">
 import { Installer } from './install.js';
 const $=i=>document.getElementById(i);
@@ -162,5 +178,10 @@ $('zip').onclick=async()=>{const ex=await import('./export.js');
 $('remove').onclick=async()=>{await Installer.remove();
  for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();
  say('removed');boot();};
+document.getElementById('back').onclick=()=>{
+ if(history.length>1)history.back();
+ else if(window.opener)window.close();
+ else location.href='../console.html';
+};
 boot();
 </script></body></html>
