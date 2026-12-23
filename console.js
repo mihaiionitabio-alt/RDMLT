@@ -634,23 +634,15 @@ function sync(){
 // half-built view cannot be clicked. Every module frame passes through here.
 function gate(frame,on){
  if(!frame)return;
- const watch=on&&slowLink()&&!watchOff;
- frame.style.opacity=on?(watch?'1':'0'):'1';
+ frame.style.opacity=on?(slowLink()?'1':'0'):'1';
  frame.inert=on;
  if(on)frame.dataset.pending='true';else delete frame.dataset.pending;
 }
-let watchOff=false;
 function maybeReveal(){
- const slow=slowLink();
- const w=$('watch');if(w)w.hidden=!slow;
- if(!slow||watchOff)return;
+ if(!slowLink())return;
  for(const f of frames.values())if(f.dataset.pending)f.style.opacity='1';
 }
-function revealWhileLoading(){
- watchOff=false;
- for(const f of frames.values())if(f.dataset.pending)f.style.opacity='1';
- $('loading').close();
-}
+
 const STEP_PCT={0:0,1:12,2:40,3:70,4:100};
 function setPct(pct){
  const bar=$('progress');bar.max=100;
@@ -667,9 +659,6 @@ function logLine(text,dedupe){
  while(log.childElementCount>400)log.firstElementChild.remove();
  log.parentElement&&(log.parentElement.scrollTop=log.parentElement.scrollHeight);
 }
-document.addEventListener('DOMContentLoaded',()=>{
- const w=$('watch');if(w)w.addEventListener('click',revealWhileLoading);
-},{once:true});
 function step(n,text){
  setPct(STEP_PCT[n]??0);
  $('status').textContent=text;
@@ -741,6 +730,46 @@ function complete(k,id){
  }
  if(k==='catrina')bootEvent(k,'CATRINA chapter frame rendered');
 }
+
+async function streamFrame(f,k,url){
+ const abs=new URL(url,location.href);
+ const label=abs.pathname.split('/').pop()||'document';
+ logLine('requesting '+label);
+ const r=await fetch(abs.href,{cache:'force-cache'});
+ if(!r.ok||!r.body)throw new Error('HTTP '+r.status);
+ const total=Number(r.headers.get('Content-Length'))||0;
+ const reader=r.body.getReader(),parts=[];
+ let got=0,markT=performance.now(),markB=0,rate=0;
+ for(;;){
+  const {done,value}=await reader.read();
+  if(done)break;
+  if(frames.get(k)!==f){try{reader.cancel();}catch(e){}return;}
+  parts.push(value);got+=value.length;
+  const now=performance.now();
+  if(now-markT>1200){
+   rate=(got-markB)/((now-markT)/1000);markT=now;markB=got;
+   const mb=(got/1048576).toFixed(1);
+   if(total){
+    setPct(12+(got/total)*56);
+    const left=rate>0?Math.round((total-got)/rate):null;
+    logLine(label+' · '+mb+'/'+(total/1048576).toFixed(1)+' MB · '+(rate/1024).toFixed(0)+' KB/s'
+            +(left!=null?' · '+left+' s left':''));
+   }else logLine(label+' · '+mb+' MB · '+(rate/1024).toFixed(0)+' KB/s');
+  }
+ }
+ if(frames.get(k)!==f)return;
+ const blob=new Blob(parts,{type:'text/html'});
+ logLine(label+' · '+(got/1048576).toFixed(1)+' MB received · building the view');
+ setPct(70);
+ const head=await blob.slice(0,4096).text();
+ const tag='<base href="'+new URL('.',abs).href+'">';
+ const out=/<head[^>]*>/i.test(head)
+   ? new Blob([head.replace(/<head([^>]*)>/i,'<head$1>'+tag),blob.slice(head.length)],{type:'text/html'})
+   : new Blob([tag,blob],{type:'text/html'});
+ const href=URL.createObjectURL(out);
+ f.addEventListener('load',()=>setTimeout(()=>URL.revokeObjectURL(href),30000),{once:true});
+ f.src=href;
+}
 function makeFrame(k,prepare=false){
  const badge=document.querySelector('[data-startup="'+k+'"]');
  if(badge){badge.dataset.state='loading';badge.querySelector('small').textContent=prepare?'Preparing':'Loading';}
@@ -756,7 +785,14 @@ function makeFrame(k,prepare=false){
    if(k==='analysis' && active===k)sendTo(k,{type:'shell-activate'});
    if(!native(k)&&k!=='analysis'&&k!=='catrina-home')finish(k,f);
  });
- f.src=routes[k][1]+(native(k)?'&direct':(k==='analysis'?'?prepare':''));
+ const frameURL=routes[k][1]+(native(k)?'&direct':(k==='analysis'?'?prepare':''));
+ // On a slow link the shell fetches the document itself so it can count bytes.
+ // A browser reports nothing while an iframe navigation is in flight, which is
+ // why minutes could pass with a single log line. The bytes are handed over as a
+ // blob with a <base> injected, so the few relative references inside resolve as
+ // before. Any failure falls back to the ordinary navigation.
+ if(slowLink()&&/\.html/.test(frameURL)) streamFrame(f,k,frameURL).catch(()=>{try{f.src=frameURL;}catch(e){}});
+ else f.src=frameURL;
  $('stage').append(f);return f;
 }
 function finish(k,f){
