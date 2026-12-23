@@ -1,191 +1,166 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Install MISSY offline</title>
+<title>MISSY · Offline install</title>
 <style>
- :root{--bg:#05070c;--panel:#0b1018;--line:#1a2430;--ink:#d8e2ec;--mut:#7a8899;
-       --g:#45a85c;--c:#2e96be;--a:#cc8a1e;--r:#d65843}
+ :root{--bg:#05070c;--panel:#12101c;--rail:#b89adf;--peach:#f5a97a;--line:#2a2436;
+       --ink:#efe6dd;--mut:#8d8499;--g:#45a85c;--c:#2e96be;--a:#cc8a1e;--r:#d65843}
  *{box-sizing:border-box}
- body{margin:0;background:var(--bg);color:var(--ink);
-      font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;padding:2.2rem 1.4rem}
- main{max-width:760px;margin:0 auto}
- a{color:var(--a)}
- h1{font-size:1.9rem;margin:.2rem 0 .4rem}
- .sub{color:var(--mut);margin:0 0 1.6rem}
- .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;
-       padding:1.3rem 1.4rem;margin-bottom:1.1rem}
- button{font:inherit;border-radius:8px;border:1px solid var(--line);cursor:pointer;
-        background:#16202c;color:var(--ink);padding:.6rem 1.1rem}
- button:hover:not(:disabled){border-color:var(--a)}
- button:disabled{opacity:.4;cursor:default}
- #go{background:var(--a);color:#101010;border-color:var(--a);font-weight:700;
-     font-size:1.18rem;padding:.95rem 2.1rem}
- .bar{height:16px;background:#0e1620;border:1px solid var(--line);border-radius:9px;
-      overflow:hidden;margin:1rem 0 .5rem}
- .fill{height:100%;width:0;background:linear-gradient(90deg,var(--c),var(--a));
-       transition:width .35s ease}
- .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:.7rem;margin-top:.9rem}
- .cell{background:#0e1620;border:1px solid var(--line);border-radius:7px;padding:.55rem .7rem}
- .k{color:var(--mut);font-size:.74rem;text-transform:uppercase;letter-spacing:.05em}
- .v{font:600 1.22rem ui-monospace,Menlo,Consolas,monospace;margin-top:.15rem}
- #log{font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--mut);
-      background:#0a1017;border:1px solid var(--line);border-radius:7px;padding:.7rem .8rem;
-      height:140px;overflow:auto;margin-top:.9rem;white-space:pre-wrap}
- .row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
- .muted{color:var(--mut);font-size:.9rem}
- label{display:inline-flex;gap:.45rem;align-items:center;color:var(--mut);font-size:.93rem}
- .ok{color:var(--g)} .warn{color:var(--a)} .bad{color:var(--r)}
-</style></head><body><main>
-
-<p class="muted"><a href="../console.html">&larr; MISSY</a></p>
-<h1>Install MISSY offline</h1>
-<p class="sub">One click. No Python, no terminal, nothing to extract. The download resumes
-by itself after a dropped connection, a closed browser or a restart.</p>
-
-<div class="card">
-  <div class="row">
-    <button id="go">Install MISSY</button>
-    <button id="pause" disabled>Pause</button>
-    <span id="phase" class="muted">checking what is already here…</span>
-  </div>
-  <div class="bar"><div class="fill" id="fill"></div></div>
-  <div class="row" style="justify-content:space-between">
-    <span id="pct" class="v" style="font-size:1.5rem">0%</span>
-    <span id="note" class="muted"></span>
-  </div>
-  <div class="grid">
-    <div class="cell"><div class="k">downloaded</div><div class="v" id="mb">—</div></div>
-    <div class="cell"><div class="k">speed</div><div class="v" id="rate">—</div></div>
-    <div class="cell"><div class="k">time left</div><div class="v" id="eta">—</div></div>
-    <div class="cell"><div class="k">files</div><div class="v" id="files">—</div></div>
-    <div class="cell"><div class="k">verified</div><div class="v ok" id="ver">0</div></div>
-    <div class="cell"><div class="k">retries</div><div class="v warn" id="ret">0</div></div>
-  </div>
-  <div id="log"></div>
-  <p class="muted" style="margin:.9rem 0 0">
-    Keep this tab open — it may sit in the background while you work. Closing it only
-    pauses; everything already downloaded is kept and it picks up where it stopped.</p>
-</div>
-
-<div class="card">
-  <div class="row" style="justify-content:space-between">
-    <label><input type="radio" name="p" value="runtime" checked> Runtime — everything needed to run</label>
-    <label><input type="radio" name="p" value="complete"> Complete — adds sources and tests</label>
-  </div>
-  <p class="muted" id="sizes" style="margin:.7rem 0 0">reading sizes…</p>
-</div>
-
-<div class="card">
-  <div class="row">
-    <button id="verify">Verify installation</button>
-    <button id="repair">Repair damaged files</button>
-    <button id="folder">Save to a folder or USB</button>
-    <button id="zip">Save as one ZIP</button>
-    <button id="remove">Remove local copy</button>
-  </div>
-  <p class="muted" style="margin:.8rem 0 0">Prefer a command line? The original
-    <a href="MISSY-Recovery.zip">Python kit</a> still works and is unchanged
-    (<a href="README-python-kit.md">its notes</a>). The one-click route above needs nothing installed.</p>
-  <p class="muted" style="margin:.8rem 0 0">Once installed, the ordinary address
-    <a href="../console.html">…/RDMLT/console.html</a> works with no connection at all —
-    there is no folder to choose and nothing to open.</p>
-</div>
-
+ html,body{height:100%}
+ body{margin:0;background:var(--bg);color:var(--ink);overflow:hidden;
+   font:15px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;
+   display:flex;align-items:center;justify-content:center;padding:18px}
+ .shell{width:min(1180px,100%);max-height:100%;background:var(--panel);
+   border-radius:18px;border-left:9px solid var(--rail);overflow:hidden;
+   box-shadow:0 0 0 1px var(--line)}
+ .cap{height:7px;background:var(--peach);border-radius:0 18px 0 0}
+ .pad{padding:16px 26px 20px}
+ .meta{display:flex;justify-content:space-between;font:12.5px ui-monospace,Consolas,monospace;
+   color:var(--c);letter-spacing:.06em}
+ .meta b{color:var(--mut);font-weight:400}
+ h1{font-size:2.05rem;margin:.25rem 0 .55rem;letter-spacing:-.01em}
+ .bar{height:17px;background:#0c0a14;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+ .fill{height:100%;width:0;border-radius:10px;transition:width .4s ease;
+   background:linear-gradient(90deg,var(--c),var(--peach))}
+ .pctrow{display:flex;justify-content:space-between;align-items:baseline;margin:.45rem 0 .7rem}
+ .pct{font:700 1.75rem ui-monospace,Consolas,monospace;color:var(--peach)}
+ .now{font:12.5px ui-monospace,Consolas,monospace;color:var(--mut);
+   max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .cells{display:grid;grid-template-columns:repeat(6,1fr);gap:9px}
+ .cell{background:#0c0a14;border:1px solid var(--line);border-radius:11px;padding:.5rem .65rem}
+ .k{font:10.5px ui-monospace,Consolas,monospace;color:var(--mut);letter-spacing:.09em}
+ .v{font:700 1.12rem ui-monospace,Consolas,monospace;margin-top:.1rem}
+ .mid{display:grid;grid-template-columns:1.15fr 1fr;gap:12px;margin-top:11px}
+ canvas{width:100%;height:92px;display:block;background:#0c0a14;
+   border:1px solid var(--line);border-radius:11px}
+ #log{font:11.5px/1.45 ui-monospace,Consolas,monospace;color:var(--mut);background:#0c0a14;
+   border:1px solid var(--line);border-radius:11px;padding:.5rem .65rem;height:92px;
+   overflow:auto;white-space:pre-wrap;margin:0}
+ .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+ button{font:600 13.5px system-ui;border:1px solid var(--line);border-radius:999px;
+   background:#221d30;color:var(--ink);padding:.5rem 1.05rem;cursor:pointer}
+ button:hover:not(:disabled){border-color:var(--peach);color:var(--peach)}
+ button:disabled{opacity:.35;cursor:default}
+ #go{background:var(--peach);color:#1a1118;border-color:var(--peach);font-size:15px;padding:.6rem 1.6rem}
+ .seg{margin-left:auto;display:flex;gap:6px;align-items:center;font:11.5px ui-monospace,Consolas,monospace;color:var(--mut)}
+ .seg button{padding:.34rem .8rem;font-size:11.5px}
+ .seg button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#06121a}
+ a{color:var(--peach);text-decoration:none}
+</style></head><body>
+<div class="shell"><div class="cap"></div><div class="pad">
+ <div class="meta"><span>MISSY &nbsp;/&nbsp; OFFLINE INSTALL</span>
+   <span><b id="prof">RUNTIME</b> &nbsp;·&nbsp; <b id="elapsed">0.0 s</b></span></div>
+ <h1>Install MISSY offline</h1>
+ <div class="bar"><div class="fill" id="fill"></div></div>
+ <div class="pctrow"><span class="pct" id="pct">0.0%</span><span class="now" id="now">ready</span></div>
+ <div class="cells">
+  <div class="cell"><div class="k">DOWNLOADED</div><div class="v" id="mb">—</div></div>
+  <div class="cell"><div class="k">SPEED</div><div class="v" id="rate" style="color:var(--c)">—</div></div>
+  <div class="cell"><div class="k">TIME LEFT</div><div class="v" id="eta">—</div></div>
+  <div class="cell"><div class="k">FILES</div><div class="v" id="files">—</div></div>
+  <div class="cell"><div class="k">VERIFIED</div><div class="v" id="ver" style="color:var(--g)">0</div></div>
+  <div class="cell"><div class="k">RETRIES</div><div class="v" id="ret" style="color:var(--a)">0</div></div>
+ </div>
+ <div class="mid"><canvas id="chart" width="700" height="92"></canvas><ol id="log"></ol></div>
+ <div class="btns">
+  <button id="go">Install</button>
+  <button id="pause" disabled>Pause</button>
+  <button id="verify">Verify</button>
+  <button id="repair">Repair</button>
+  <button id="folder">Folder / USB</button>
+  <button id="zip">ZIP</button>
+  <button id="remove">Remove</button>
+  <span class="seg">
+    <button id="p-run" aria-pressed="true">Runtime</button>
+    <button id="p-all" aria-pressed="false">Complete</button>
+    <span id="sizes">—</span>
+  </span>
+ </div>
+</div></div>
 <script type="module">
 import { Installer } from './install.js';
+const $=i=>document.getElementById(i);
+const MB=b=>(b/1048576).toFixed(1)+' MB';
+const dur=s=>s==null?'—':s>5400?(s/3600).toFixed(1)+' h':s>90?Math.round(s/60)+' min':Math.round(s)+' s';
+const say=m=>{const l=$('log');l.textContent+=m+'\n';l.scrollTop=l.scrollHeight;
+  const L=l.textContent.split('\n');if(L.length>300)l.textContent=L.slice(-300).join('\n');};
+let job=null,man=null,profile='runtime',t0=performance.now();
+setInterval(()=>$('elapsed').textContent=((performance.now()-t0)/1000).toFixed(1)+' s',100);
 
-const $ = id => document.getElementById(id);
-const MB = b => (b / 1048576).toFixed(1) + ' MB';
-const dur = s => s == null ? '—'
-  : s > 5400 ? (s / 3600).toFixed(1) + ' h' : s > 90 ? Math.round(s / 60) + ' min' : Math.round(s) + ' s';
-const say = m => { const l = $('log'); l.textContent += m + '\n'; l.scrollTop = l.scrollHeight; };
-
-let job = null, manifest = null;
-const profile = () => document.querySelector('input[name=p]:checked').value;
-
-function wire(j) {
-  j.addEventListener('progress', e => {
-    const s = e.detail;
-    const pct = s.bytesTotal ? Math.min(100, 100 * s.bytesDone / s.bytesTotal) : 0;
-    $('fill').style.width = pct + '%';
-    $('pct').textContent = pct.toFixed(1) + '%';
-    $('mb').textContent = s.bytesTotal ? MB(s.bytesDone) + ' / ' + MB(s.bytesTotal) : '—';
-    $('rate').textContent = s.rate ? (s.rate / 1024).toFixed(1) + ' KB/s' : '—';
-    $('eta').textContent = dur(s.etaSec);
-    $('files').textContent = s.filesTotal ? s.filesDone + ' / ' + s.filesTotal : '—';
-    $('ver').textContent = s.verified; $('ret').textContent = s.retries;
-    $('phase').textContent = s.phase;
-    $('note').textContent = s.current || '';
-    if (s.note && s.note !== wire.last) { say(s.note); wire.last = s.note; }
-  });
+/* real-time speed trace — one sample a second, two minutes wide */
+const cv=$('chart'),cx=cv.getContext('2d'),hist=[];
+function plot(){
+ const w=cv.width,h=cv.height;cx.clearRect(0,0,w,h);
+ const max=Math.max(40,...hist)*1.15;
+ cx.strokeStyle='#2a2436';cx.lineWidth=1;
+ for(let i=1;i<4;i++){const y=h*i/4;cx.beginPath();cx.moveTo(0,y);cx.lineTo(w,y);cx.stroke();}
+ if(hist.length>1){
+  const step=w/119;
+  cx.beginPath();
+  hist.forEach((v,i)=>{const x=i*step,y=h-4-(v/max)*(h-12);i?cx.lineTo(x,y):cx.moveTo(x,y);});
+  cx.strokeStyle='#2e96be';cx.lineWidth=2;cx.lineJoin='round';cx.stroke();
+  cx.lineTo((hist.length-1)*step,h);cx.lineTo(0,h);cx.closePath();
+  cx.fillStyle='rgba(46,150,190,.16)';cx.fill();
+ }
+ cx.fillStyle='#8d8499';cx.font='10px ui-monospace,Consolas,monospace';
+ cx.fillText(Math.round(max)+' KB/s',6,12);
+ cx.fillText('2 min',w-34,h-5);
 }
+plot();
+let lastRate=0;
+setInterval(()=>{hist.push(lastRate/1024);while(hist.length>120)hist.shift();plot();},1000);
 
-async function sizes() {
-  manifest = await (await fetch('manifest.json')).json();
-  const tot = p => manifest.profiles[p].reduce((a, f) => a + manifest.files[f][1], 0);
-  $('sizes').textContent =
-    `Runtime ${MB(tot('runtime'))} over the connection (${manifest.profiles.runtime.length} files) · ` +
-    `Complete ${MB(tot('complete'))} (${manifest.profiles.complete.length} files). ` +
-    `Sizes are what actually crosses the link, compressed.`;
+function wire(j){j.addEventListener('progress',e=>{
+ const s=e.detail;lastRate=s.rate||0;
+ const pct=s.bytesTotal?Math.min(100,100*s.bytesDone/s.bytesTotal):0;
+ $('fill').style.width=pct+'%';$('pct').textContent=pct.toFixed(1)+'%';
+ $('mb').textContent=s.bytesTotal?MB(s.bytesDone)+' / '+MB(s.bytesTotal):'—';
+ $('rate').textContent=s.rate?(s.rate/1024).toFixed(1)+' KB/s':'—';
+ $('eta').textContent=dur(s.etaSec);
+ $('files').textContent=s.filesTotal?s.filesDone+' / '+s.filesTotal:'—';
+ $('ver').textContent=s.verified;$('ret').textContent=s.retries;
+ $('now').textContent=s.current||s.phase;
+ if(s.note&&s.note!==wire.last){say(s.note);wire.last=s.note;}
+});}
+async function sizes(){
+ man=await(await fetch('manifest.json')).json();
+ const t=p=>man.profiles[p].reduce((a,f)=>a+man.files[f][1],0);
+ $('sizes').textContent=`${MB(t('runtime'))} · ${man.profiles.runtime.length} files`;
+ $('sizes').dataset.run=`${MB(t('runtime'))} · ${man.profiles.runtime.length} files`;
+ $('sizes').dataset.all=`${MB(t('complete'))} · ${man.profiles.complete.length} files`;
 }
-
-async function boot() {
-  try { await navigator.serviceWorker.register('../sw.js', { scope: '../' }); }
-  catch (e) { say('offline serving unavailable: ' + e.message); }
-  await sizes();
-  const seen = localStorage.getItem('missy-installed-version');
-  if (seen && manifest && seen !== manifest.version)
-    say(`installed copy is ${seen}, the site is now ${manifest.version} — press Resume / update`);
-  const n = await Installer.installed();
-  $('phase').textContent = n ? `${n} files already installed` : 'nothing installed yet';
-  if (n) { $('go').textContent = 'Resume / update'; say(`found ${n} files from an earlier run`); }
+function setProfile(p){
+ profile=p;$('prof').textContent=p.toUpperCase();
+ $('p-run').setAttribute('aria-pressed',p==='runtime');$('p-all').setAttribute('aria-pressed',p==='complete');
+ $('sizes').textContent=p==='runtime'?$('sizes').dataset.run:$('sizes').dataset.all;
 }
-
-$('go').onclick = async () => {
-  $('go').disabled = true; $('pause').disabled = false;
-  job = new Installer({ base: '../', profile: profile() }); wire(job);
-  try { await job.start();
-        localStorage.setItem('missy-installed-version', manifest.version);
-        say('finished — the site now works offline'); }
-  catch (e) { say('stopped: ' + e.message); }
-  $('go').disabled = false; $('pause').disabled = true; $('go').textContent = 'Resume / update';
+$('p-run').onclick=()=>setProfile('runtime');
+$('p-all').onclick=()=>setProfile('complete');
+async function boot(){
+ try{await navigator.serviceWorker.register('../sw.js',{scope:'../'});}catch(e){say('offline serving unavailable');}
+ await sizes();setProfile('runtime');
+ const n=await Installer.installed();
+ if(n){$('go').textContent='Resume';say(n+' files already here');}
+ $('now').textContent=n?'resumable':'ready';
+}
+$('go').onclick=async()=>{
+ $('go').disabled=true;$('pause').disabled=false;t0=performance.now();
+ job=new Installer({base:'../',profile});wire(job);
+ try{await job.start();localStorage.setItem('missy-installed-version',man.version);say('done — the site now works offline');}
+ catch(e){say('stopped: '+e.message);}
+ $('go').disabled=false;$('pause').disabled=true;$('go').textContent='Resume';
 };
-$('pause').onclick = () => { job && job.pause(); say('pausing — progress is kept'); };
-$('verify').onclick = async () => {
-  const j = new Installer({ base: '../', profile: profile() }); wire(j);
-  const r = await j.verify(); say(`verified ${r.ok}, damaged ${r.bad.length}, missing ${r.missing.length}`);
-};
-$('repair').onclick = async () => {
-  job = new Installer({ base: '../', profile: profile() }); wire(job);
-  say('checking every file, then re-fetching only what is wrong'); await job.repair();
-};
-$('folder').onclick = async () => {
-  const ex = await import('./export.js');
-  if (!ex.canFolder()) { say('this browser cannot write folders — use "Save as one ZIP"'); return; }
-  say('choose a folder (a USB stick works) — files stream straight to disk');
-  try {
-    const r = await ex.toFolder(s => { $('note').textContent = s.file;
-      $('files').textContent = s.done + ' / ' + s.total;
-      $('fill').style.width = (100*s.done/s.total) + '%'; });
-    say(`wrote ${r.files} files (${MB(r.bytes)}) — that folder is a complete MISSY copy`);
-  } catch (e) { say('folder save stopped: ' + e.message); }
-};
-$('zip').onclick = async () => {
-  const ex = await import('./export.js');
-  say('streaming a ZIP straight to your downloads — nothing is held in memory');
-  try {
-    const r = await ex.toZip(s => { $('note').textContent = s.file;
-      $('files').textContent = s.done + ' / ' + s.total;
-      $('fill').style.width = (100*s.done/s.total) + '%'; });
-    say(`ZIP written: ${r.files} files, ${MB(r.bytes)}`);
-  } catch (e) { say('ZIP stopped: ' + e.message); }
-};
-$('remove').onclick = async () => {
-  await Installer.remove();
-  for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
-  say('local copy removed and offline serving switched off');
-  boot();
-};
-
+$('pause').onclick=()=>{job&&job.pause();};
+$('verify').onclick=async()=>{const j=new Installer({base:'../',profile});wire(j);
+ const r=await j.verify();say(`verified ${r.ok} · damaged ${r.bad.length} · missing ${r.missing.length}`);};
+$('repair').onclick=async()=>{job=new Installer({base:'../',profile});wire(job);await job.repair();};
+$('folder').onclick=async()=>{const ex=await import('./export.js');
+ if(!ex.canFolder()){say('this browser cannot write folders — use ZIP');return;}
+ try{const r=await ex.toFolder(s=>{$('now').textContent=s.file;});say(`wrote ${r.files} files`);}catch(e){say('stopped: '+e.message);}};
+$('zip').onclick=async()=>{const ex=await import('./export.js');
+ try{const r=await ex.toZip(s=>{$('now').textContent=s.file;});say(`zip: ${r.files} files`);}catch(e){say('stopped: '+e.message);}};
+$('remove').onclick=async()=>{await Installer.remove();
+ for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();
+ say('removed');boot();};
 boot();
-</script></main></body></html>
+</script></body></html>

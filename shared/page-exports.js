@@ -193,45 +193,17 @@ function mount(){
  if(!wheel||document.getElementById('site-download'))return;
  const note=element('output');
  note.id='site-download-status';note.setAttribute('role','status');
- const button=action('↓',async()=>{
-   button.disabled=true;
-   try{
-    note.textContent='Reading website manifest…';
-    async function read(name){
-     const path=name.split('/');
-     if(path.some(x=>!x||x==='.'||x==='..'||x.includes('\\')))throw Error('Invalid site path');
-     const r=await fetch(path.map(encodeURIComponent).join('/'),{cache:'no-store',mode:'same-origin',redirect:'error'});
-     if(!r.ok)throw Error('Missing file · '+name);
-     return new Uint8Array(await r.arrayBuffer());
-    }
-    const manifest='SHA256SUMS.json',raw=await read(manifest);
-    const files=Object.entries(JSON.parse(new TextDecoder().decode(raw)));
-    if(!files.some(([k])=>k==='console.html')||!files.some(([k])=>k==='Start-MISSY.py'))throw Error('Incomplete manifest');
-    const entries=new Array(files.length);
-    let next=0,done=0,failed=false;
-    const worker=async()=>{
-     while(!failed&&next<files.length){
-      const i=next++,[name,expected]=files[i];
-      try{
-       const data=await read(name);
-       const sum=await crypto.subtle.digest('SHA-256',data);
-       const actual=Array.from(new Uint8Array(sum),b=>b.toString(16).padStart(2,'0')).join('');
-       if(actual!==expected)throw Error('Changed file · '+name);
-       entries[i]={name,data};
-       if(!failed)note.textContent='Verified '+(++done)+' of '+files.length+' website files';
-      }catch(e){failed=true;throw e}
-     }
-    };
-    await Promise.all(Array.from({length:5},worker));
-    entries.push({name:manifest,data:raw});
-    note.textContent='Preparing offline ZIP…';
-    await new Promise(resolve=>setTimeout(resolve,60));
-    save('MISSY-website-update162-OI15.09.zip',new Blob([makeStoredZip(entries)],{type:'application/zip'}));
-    note.textContent='ZIP ready · Extract it and run Start-MISSY.py';
-   }catch(e){note.textContent='Download stopped · '+e.message+' · Use the local server and retry.'}
-   finally{button.disabled=false}
+ // The previous handler fetched all 633 files, verified them, then assembled the
+ // whole site as one Blob in memory before saving. That cannot resume after a
+ // dropped connection and risks failing outright on a large install. The
+ // installer page does the same work in verified, resumable blocks, keeps what
+ // it has across a restart, and still offers a ZIP — streamed to disk.
+ const button=action('↓',()=>{
+   const self=[...document.scripts].find(x=>/page-exports\.js/.test(x.src||''));
+   note.textContent='Opening install and repair\u2026';
+   location.href=self?new URL('../recovery/',self.src).href:'recovery/';
  });
- button.id='site-download';button.title='Download the complete offline website (ZIP)';
+ button.id='site-download';button.title='Install MISSY offline · resumable, verified';
  button.setAttribute('aria-label',button.title);
  button.innerHTML='<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
  style.textContent+='#wheel #site-download{display:grid;place-items:center;position:absolute;right:max(1vw,12px);bottom:max(1.6vh,12px);z-index:5;width:clamp(48px,3.8vw,82px);aspect-ratio:1;padding:0;border:2px solid #ffc09c;background:#ffb477;color:#170e19;border-radius:50%}#wheel #site-download svg{width:55%;height:55%;pointer-events:none}#site-download-status:not(:empty){position:absolute;bottom:calc(max(1.6vh,12px) + clamp(48px,3.8vw,82px) + 10px);right:max(1vw,12px);padding:.6em 1em;color:white;background:#211628;max-width:min(26em,85vw);overflow-wrap:anywhere;border-radius:.6em;z-index:6}#wheel #site-download:focus-visible{outline:3px solid #88eee7;outline-offset:4px}@media(max-width:740px){#wheel #tools{padding-right:60px}}';

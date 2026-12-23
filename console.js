@@ -159,7 +159,37 @@ let delayPanel=0;
 const bootDone=new Set(), bootRecords=[];
 const warmOrder=['catrina-home','r2','analysis'];
 const lowMemory=(navigator.deviceMemory||8)<=4;
-const deferred=k=>lowMemory && k==='catrina-home';
+// On a constrained link, preparing three documents nobody asked for costs far
+// more than it saves: each is several MB and competes for bandwidth with the
+// destination the visitor actually chose. Line ~736 loads a frame on demand,
+// so deferring the warm-up delays nothing except work that may never be needed.
+let slowCache=null;
+function slowLink(){
+ if(slowCache!==null)return slowCache;
+ const c=navigator.connection||{};
+ if(c.saveData===true||/^(slow-2g|2g)$/.test(c.effectiveType||''))return slowCache=true;
+ // navigator.connection.downlink is an advertised estimate and misreports badly,
+ // so the decision rests on what has actually crossed the wire.
+ const r=performance.getEntriesByType('resource');
+ const n=performance.getEntriesByType('navigation')[0];
+ const tx=r.reduce((a,x)=>a+(x.transferSize||0),0)+((n&&n.transferSize)||0);
+ const end=Math.max((n&&n.responseEnd)||0,0,...r.map(x=>x.responseEnd));
+ // only decide once enough has actually crossed the wire to mean anything
+ // Only a "slow" verdict is cached. An early burst on a warm connection can
+ // measure fast for a moment, and caching that would lock the wrong answer in
+ // for the whole session; so a fast reading simply defers the decision.
+ if(end>2500&&tx>120000&&((tx/1024)/(end/1000))<60)return slowCache=true;
+ return false;
+}
+const deferred=k=>slowLink()||(lowMemory&&k==='catrina-home');
+function refreshStartupBadges(){
+ for(const k of warmOrder){
+  const b=document.querySelector('[data-startup="'+k+'"]');
+  const small=b&&b.querySelector('small');
+  if(small&&!bootDone.has(k)&&small.textContent!=='Loading'&&small.textContent!=='Preparing')
+    small.textContent=deferred(k)?'On demand':'Queued';
+ }
+}
 let warmPending=false;
 function warmCandidate(){
  if(!bootDone.has('catrina') || document.hidden || admission || transfer)return;
@@ -171,6 +201,7 @@ function warmCandidate(){
  }
 }
 function scheduleWarmup(){
+ refreshStartupBadges();
  if(warmPending||!warmCandidate())return;
  warmPending=true;
  const start=()=>{
@@ -596,19 +627,76 @@ function sync(){
  scheduleWarmup();
 
 }
+// A browser paints HTML as it streams. Hiding the frame at opacity 0 until the
+// last byte is what turned a slow load into a black screen: the document was
+// building the whole time, behind an invisible layer. On a slow link the frame
+// stays visible so it can be watched assembling itself; it stays inert, so a
+// half-built view cannot be clicked. Every module frame passes through here.
 function gate(frame,on){
  if(!frame)return;
- frame.style.opacity=on?'0':'1';frame.inert=on;
+ const watch=on&&slowLink()&&!watchOff;
+ frame.style.opacity=on?(watch?'1':'0'):'1';
+ frame.inert=on;
  if(on)frame.dataset.pending='true';else delete frame.dataset.pending;
 }
-function step(n,text){
- const bar=$('progress');
- bar.max=4;bar.value=Math.max(Number(bar.value)||0,n);
- $('count').textContent=bar.value+' / 4';$('status').textContent=text;
- if($('log').lastElementChild?.dataset.message===text)return;
- const row=document.createElement('li');row.dataset.message=text;
+let watchOff=false;
+function maybeReveal(){
+ const slow=slowLink();
+ const w=$('watch');if(w)w.hidden=!slow;
+ if(!slow||watchOff)return;
+ for(const f of frames.values())if(f.dataset.pending)f.style.opacity='1';
+}
+function revealWhileLoading(){
+ watchOff=false;
+ for(const f of frames.values())if(f.dataset.pending)f.style.opacity='1';
+ $('loading').close();
+}
+const STEP_PCT={0:0,1:12,2:40,3:70,4:100};
+function setPct(pct){
+ const bar=$('progress');bar.max=100;
+ bar.value=Math.max(Number(bar.value)||0,Math.min(100,Math.round(pct)));
+ $('count').textContent=bar.value+' %';
+}
+function logLine(text,dedupe){
+ const log=$('log');
+ if(dedupe&&log.lastElementChild?.dataset.message===text)return;
+ const row=document.createElement('li');if(dedupe)row.dataset.message=text;
  const elapsed=Math.round(performance.now()-(admission?.start??bootStart));
- row.textContent=elapsed.toLocaleString('en-US')+' ms · '+text;$('log').append(row);
+ row.textContent=elapsed.toLocaleString('en-US')+' ms · '+text;
+ log.append(row);
+ while(log.childElementCount>400)log.firstElementChild.remove();
+ log.parentElement&&(log.parentElement.scrollTop=log.parentElement.scrollHeight);
+}
+document.addEventListener('DOMContentLoaded',()=>{
+ const w=$('watch');if(w)w.addEventListener('click',revealWhileLoading);
+},{once:true});
+function step(n,text){
+ setPct(STEP_PCT[n]??0);
+ $('status').textContent=text;
+ logLine(text,true);
+}
+// Each module is a separate same-origin document, so its own resource timeline is
+// readable from here. That is where file-by-file detail and a bar with real
+// resolution come from: the shell cannot see inside the fetch, but it can see
+// every file the module pulls once the document itself has arrived.
+function trackInner(k,f){
+ const seen=new Set();let bytes=0;
+ const timer=setInterval(()=>{
+  if(frames.get(k)!==f||!$('loading').open){clearInterval(timer);return;}
+  let perf;try{perf=f.contentWindow&&f.contentWindow.performance;}catch(e){clearInterval(timer);return;}
+  if(!perf||!perf.getEntriesByType)return;
+  const rows=perf.getEntriesByType('resource');
+  for(const x of rows){
+   if(seen.has(x.name))continue;seen.add(x.name);
+   const kb=(x.transferSize||x.decodedBodySize||0)/1024;
+   const name=decodeURIComponent(x.name.split('/').pop().split('?')[0]).slice(0,44)||'document';
+   bytes+=kb;
+   logLine(name+' · '+(kb>=1?Math.round(kb).toLocaleString('en-US')+' KB':'from cache')
+           +' · '+Math.round(x.duration)+' ms');
+  }
+  if(seen.size)setPct(40+Math.min(55,seen.size*1.6));
+ },250);
+ return timer;
 }
 function bootEvent(key,label,failed=false,cause=''){
  if(!failed && bootRecords.some(row=>row.includes('[OK] '+label)))return;
@@ -621,6 +709,9 @@ function bootEvent(key,label,failed=false,cause=''){
 let panelTimer=0;
 function refreshPanel(){
  if(!$('loading').open){clearInterval(panelTimer);panelTimer=0;return;}
+ // slowLink() cannot decide at frame-creation time, before anything has crossed
+ // the wire, so the decision is revisited here while the panel polls.
+ maybeReveal();
  const data=frames.get(active)?.dataset;
  $('load-time').textContent=((performance.now()-(admission?.start??bootStart))/1000).toFixed(1)+' s';
  $('load-size').textContent=innerWidth+' × '+innerHeight+' px';
@@ -630,6 +721,7 @@ function refreshPanel(){
 }
 function showPanel(){
  if(!$('wheel').open && !$('loading').open)openModal('loading');
+
  if($('loading').open){refreshPanel();if(!panelTimer)panelTimer=setInterval(refreshPanel,125);}
 }
 function complete(k,id){
@@ -658,6 +750,7 @@ function makeFrame(k,prepare=false){
  f.addEventListener('load',()=>{
    if(frames.get(k)!==f)return;
    f.dataset.document='yes';
+   try{trackInner(k,f);}catch(e){}
    if(badge && badge.dataset.state==='loading')badge.querySelector('small').textContent=k==='analysis'?'Verifying':'Initializing';
    if(active===k && admission?.k===k)step(2,'Loaded the local '+routes[k][0]+' document');
    if(k==='analysis' && active===k)sendTo(k,{type:'shell-activate'});
@@ -726,7 +819,7 @@ function visit(k,id,push=true,popped=null){
  let f=existing;
  gate(f,true);$('stage').setAttribute('aria-busy','true');
  $('load-title').textContent=destinationName(k,id)||routes[k][0];
- $('progress').value=0;$('retry').hidden=true;$('log').replaceChildren();
+ $('progress').max=100;$('progress').value=0;$('count').textContent='0 %';$('retry').hidden=true;$('log').replaceChildren();
  step(1,'Selected '+routes[k][0]+' / '+destinationName(k,id));
  if(!f?.dataset.ready || f.dataset.failure)showPanel();
  else{
