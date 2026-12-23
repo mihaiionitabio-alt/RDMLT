@@ -1,18 +1,191 @@
-<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Install and repair MISSY offline</title>
-<style>body{background:#100c15;color:#efe9f4;font:1.04rem/1.55 system-ui;margin:6vh auto;padding:0 6vw;max-width:48rem}h1,h2{color:#ffb477;line-height:1.2}a{color:#8fe5df}section{border:1px solid #73547b;border-top:5px solid #ffa463;background:#1f1626;padding:1.3rem 1.6rem;border-radius:20px}a[download]{display:inline-block;background:#ffb477;color:#170e19;text-decoration:none;padding:.75em 1.25em;border-radius:2rem;font-weight:bold}code{color:#98e6db;overflow-wrap:anywhere}li{margin:.65rem 0}small{display:block;margin-top:1rem}</style>
-<main><a href="../console.html">← MISSY</a>
-<h1>Install and repair MISSY offline</h1>
-<p>Keep a local copy for unreliable connections. The small installer checks existing files and resumes interrupted transfers.</p>
-<section><h2>Update 162 · OI15.09</h2>
-<p><strong>Runtime</strong> · 313 MB · All four workspaces<br><strong>Complete</strong> · 396 MB · Adds source files, tests and dependencies</p>
-<a href="MISSY-Recovery.zip" download>Download installer kit · 529 KB</a>
-<small>Python 3.10 or newer · Tk for desktop controls · <a href="README.md">Instructions</a></small>
-</section>
-<ol><li>Extract the kit and keep all files together. Open a terminal in the extracted folder.</li>
-<li>Run <code>python missy_transfer.py</code> and choose <strong>Install / Resume</strong>. Select the same folder and profile to continue later.</li>
-<li>Choose <strong>Open installed version</strong>. Keep the installer open while working.</li></ol>
-<p>Already have a copy? Choose <strong>Repair from USB</strong> and select the folder containing <code>console.html</code>. Offline repair needs a matching backup. Keep free space for a second copy.</p>
-<p>The original one-step website ZIP remains in the navigation menu under the down arrow.</p>
-<details><summary>Installer SHA-256</summary><code>ef4fea74921dc856ba8e97909738b6df256bbffe8a23985f68a10e57a6b45c12</code></details></main></html>
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install MISSY offline</title>
+<style>
+ :root{--bg:#05070c;--panel:#0b1018;--line:#1a2430;--ink:#d8e2ec;--mut:#7a8899;
+       --g:#45a85c;--c:#2e96be;--a:#cc8a1e;--r:#d65843}
+ *{box-sizing:border-box}
+ body{margin:0;background:var(--bg);color:var(--ink);
+      font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;padding:2.2rem 1.4rem}
+ main{max-width:760px;margin:0 auto}
+ a{color:var(--a)}
+ h1{font-size:1.9rem;margin:.2rem 0 .4rem}
+ .sub{color:var(--mut);margin:0 0 1.6rem}
+ .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+       padding:1.3rem 1.4rem;margin-bottom:1.1rem}
+ button{font:inherit;border-radius:8px;border:1px solid var(--line);cursor:pointer;
+        background:#16202c;color:var(--ink);padding:.6rem 1.1rem}
+ button:hover:not(:disabled){border-color:var(--a)}
+ button:disabled{opacity:.4;cursor:default}
+ #go{background:var(--a);color:#101010;border-color:var(--a);font-weight:700;
+     font-size:1.18rem;padding:.95rem 2.1rem}
+ .bar{height:16px;background:#0e1620;border:1px solid var(--line);border-radius:9px;
+      overflow:hidden;margin:1rem 0 .5rem}
+ .fill{height:100%;width:0;background:linear-gradient(90deg,var(--c),var(--a));
+       transition:width .35s ease}
+ .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:.7rem;margin-top:.9rem}
+ .cell{background:#0e1620;border:1px solid var(--line);border-radius:7px;padding:.55rem .7rem}
+ .k{color:var(--mut);font-size:.74rem;text-transform:uppercase;letter-spacing:.05em}
+ .v{font:600 1.22rem ui-monospace,Menlo,Consolas,monospace;margin-top:.15rem}
+ #log{font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--mut);
+      background:#0a1017;border:1px solid var(--line);border-radius:7px;padding:.7rem .8rem;
+      height:140px;overflow:auto;margin-top:.9rem;white-space:pre-wrap}
+ .row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+ .muted{color:var(--mut);font-size:.9rem}
+ label{display:inline-flex;gap:.45rem;align-items:center;color:var(--mut);font-size:.93rem}
+ .ok{color:var(--g)} .warn{color:var(--a)} .bad{color:var(--r)}
+</style></head><body><main>
+
+<p class="muted"><a href="../console.html">&larr; MISSY</a></p>
+<h1>Install MISSY offline</h1>
+<p class="sub">One click. No Python, no terminal, nothing to extract. The download resumes
+by itself after a dropped connection, a closed browser or a restart.</p>
+
+<div class="card">
+  <div class="row">
+    <button id="go">Install MISSY</button>
+    <button id="pause" disabled>Pause</button>
+    <span id="phase" class="muted">checking what is already here…</span>
+  </div>
+  <div class="bar"><div class="fill" id="fill"></div></div>
+  <div class="row" style="justify-content:space-between">
+    <span id="pct" class="v" style="font-size:1.5rem">0%</span>
+    <span id="note" class="muted"></span>
+  </div>
+  <div class="grid">
+    <div class="cell"><div class="k">downloaded</div><div class="v" id="mb">—</div></div>
+    <div class="cell"><div class="k">speed</div><div class="v" id="rate">—</div></div>
+    <div class="cell"><div class="k">time left</div><div class="v" id="eta">—</div></div>
+    <div class="cell"><div class="k">files</div><div class="v" id="files">—</div></div>
+    <div class="cell"><div class="k">verified</div><div class="v ok" id="ver">0</div></div>
+    <div class="cell"><div class="k">retries</div><div class="v warn" id="ret">0</div></div>
+  </div>
+  <div id="log"></div>
+  <p class="muted" style="margin:.9rem 0 0">
+    Keep this tab open — it may sit in the background while you work. Closing it only
+    pauses; everything already downloaded is kept and it picks up where it stopped.</p>
+</div>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between">
+    <label><input type="radio" name="p" value="runtime" checked> Runtime — everything needed to run</label>
+    <label><input type="radio" name="p" value="complete"> Complete — adds sources and tests</label>
+  </div>
+  <p class="muted" id="sizes" style="margin:.7rem 0 0">reading sizes…</p>
+</div>
+
+<div class="card">
+  <div class="row">
+    <button id="verify">Verify installation</button>
+    <button id="repair">Repair damaged files</button>
+    <button id="folder">Save to a folder or USB</button>
+    <button id="zip">Save as one ZIP</button>
+    <button id="remove">Remove local copy</button>
+  </div>
+  <p class="muted" style="margin:.8rem 0 0">Prefer a command line? The original
+    <a href="MISSY-Recovery.zip">Python kit</a> still works and is unchanged
+    (<a href="README-python-kit.md">its notes</a>). The one-click route above needs nothing installed.</p>
+  <p class="muted" style="margin:.8rem 0 0">Once installed, the ordinary address
+    <a href="../console.html">…/RDMLT/console.html</a> works with no connection at all —
+    there is no folder to choose and nothing to open.</p>
+</div>
+
+<script type="module">
+import { Installer } from './install.js';
+
+const $ = id => document.getElementById(id);
+const MB = b => (b / 1048576).toFixed(1) + ' MB';
+const dur = s => s == null ? '—'
+  : s > 5400 ? (s / 3600).toFixed(1) + ' h' : s > 90 ? Math.round(s / 60) + ' min' : Math.round(s) + ' s';
+const say = m => { const l = $('log'); l.textContent += m + '\n'; l.scrollTop = l.scrollHeight; };
+
+let job = null, manifest = null;
+const profile = () => document.querySelector('input[name=p]:checked').value;
+
+function wire(j) {
+  j.addEventListener('progress', e => {
+    const s = e.detail;
+    const pct = s.bytesTotal ? Math.min(100, 100 * s.bytesDone / s.bytesTotal) : 0;
+    $('fill').style.width = pct + '%';
+    $('pct').textContent = pct.toFixed(1) + '%';
+    $('mb').textContent = s.bytesTotal ? MB(s.bytesDone) + ' / ' + MB(s.bytesTotal) : '—';
+    $('rate').textContent = s.rate ? (s.rate / 1024).toFixed(1) + ' KB/s' : '—';
+    $('eta').textContent = dur(s.etaSec);
+    $('files').textContent = s.filesTotal ? s.filesDone + ' / ' + s.filesTotal : '—';
+    $('ver').textContent = s.verified; $('ret').textContent = s.retries;
+    $('phase').textContent = s.phase;
+    $('note').textContent = s.current || '';
+    if (s.note && s.note !== wire.last) { say(s.note); wire.last = s.note; }
+  });
+}
+
+async function sizes() {
+  manifest = await (await fetch('manifest.json')).json();
+  const tot = p => manifest.profiles[p].reduce((a, f) => a + manifest.files[f][1], 0);
+  $('sizes').textContent =
+    `Runtime ${MB(tot('runtime'))} over the connection (${manifest.profiles.runtime.length} files) · ` +
+    `Complete ${MB(tot('complete'))} (${manifest.profiles.complete.length} files). ` +
+    `Sizes are what actually crosses the link, compressed.`;
+}
+
+async function boot() {
+  try { await navigator.serviceWorker.register('../sw.js', { scope: '../' }); }
+  catch (e) { say('offline serving unavailable: ' + e.message); }
+  await sizes();
+  const seen = localStorage.getItem('missy-installed-version');
+  if (seen && manifest && seen !== manifest.version)
+    say(`installed copy is ${seen}, the site is now ${manifest.version} — press Resume / update`);
+  const n = await Installer.installed();
+  $('phase').textContent = n ? `${n} files already installed` : 'nothing installed yet';
+  if (n) { $('go').textContent = 'Resume / update'; say(`found ${n} files from an earlier run`); }
+}
+
+$('go').onclick = async () => {
+  $('go').disabled = true; $('pause').disabled = false;
+  job = new Installer({ base: '../', profile: profile() }); wire(job);
+  try { await job.start();
+        localStorage.setItem('missy-installed-version', manifest.version);
+        say('finished — the site now works offline'); }
+  catch (e) { say('stopped: ' + e.message); }
+  $('go').disabled = false; $('pause').disabled = true; $('go').textContent = 'Resume / update';
+};
+$('pause').onclick = () => { job && job.pause(); say('pausing — progress is kept'); };
+$('verify').onclick = async () => {
+  const j = new Installer({ base: '../', profile: profile() }); wire(j);
+  const r = await j.verify(); say(`verified ${r.ok}, damaged ${r.bad.length}, missing ${r.missing.length}`);
+};
+$('repair').onclick = async () => {
+  job = new Installer({ base: '../', profile: profile() }); wire(job);
+  say('checking every file, then re-fetching only what is wrong'); await job.repair();
+};
+$('folder').onclick = async () => {
+  const ex = await import('./export.js');
+  if (!ex.canFolder()) { say('this browser cannot write folders — use "Save as one ZIP"'); return; }
+  say('choose a folder (a USB stick works) — files stream straight to disk');
+  try {
+    const r = await ex.toFolder(s => { $('note').textContent = s.file;
+      $('files').textContent = s.done + ' / ' + s.total;
+      $('fill').style.width = (100*s.done/s.total) + '%'; });
+    say(`wrote ${r.files} files (${MB(r.bytes)}) — that folder is a complete MISSY copy`);
+  } catch (e) { say('folder save stopped: ' + e.message); }
+};
+$('zip').onclick = async () => {
+  const ex = await import('./export.js');
+  say('streaming a ZIP straight to your downloads — nothing is held in memory');
+  try {
+    const r = await ex.toZip(s => { $('note').textContent = s.file;
+      $('files').textContent = s.done + ' / ' + s.total;
+      $('fill').style.width = (100*s.done/s.total) + '%'; });
+    say(`ZIP written: ${r.files} files, ${MB(r.bytes)}`);
+  } catch (e) { say('ZIP stopped: ' + e.message); }
+};
+$('remove').onclick = async () => {
+  await Installer.remove();
+  for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+  say('local copy removed and offline serving switched off');
+  boot();
+};
+
+boot();
+</script></main></body></html>
