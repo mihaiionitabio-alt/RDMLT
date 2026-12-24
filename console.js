@@ -706,7 +706,15 @@ function showNet(text){
 function renderNet(){
  // A file in flight has no size or rate to report yet: name it and count seconds.
  const w=net.waiting;
- if(w){showNet('receiving '+w.name+(w.more?' +'+w.more:'')+' · '+Math.round((performance.now()-w.from)/1000)+' s');return;}
+ if(w){
+  // A wait is only real while that document is still fetching. If it has
+  // finished, or the frame is gone, the line must stop counting rather than
+  // sit there naming a file that arrived long ago.
+  let live=false;
+  try{const d=w.frame&&w.frame.contentDocument;live=!!d&&d.readyState!=='complete'&&w.frame.isConnected;}catch(e){live=false;}
+  if(!live)net.waiting=null;
+  else{showNet('receiving '+w.name+(w.more?' +'+w.more:'')+' · '+Math.round((performance.now()-w.from)/1000)+' s');return;}
+ }
  if(!net.busy&&(!net.stop||performance.now()-net.stop>5000)){showNet('');return;}
  const rate=netRate(),mb=net.got/1048576,bits=[];
  // finished: report what arrived, not a rate of zero
@@ -716,7 +724,9 @@ function renderNet(){
  // only the short window in between is worth calling out as a wait
  if(net.busy&&idle>10000)netDone();
  const quiet=net.busy&&idle>6000;
- bits.push(quiet?'waiting on the network':(rate/1024).toFixed(rate<10240?1:0)+' KB/s');
+ // A rate of zero is not information. Say nothing rather than '0.0 KB/s'.
+ if(quiet)bits.push('waiting on the network');
+ else if(rate>=52)bits.push((rate/1024).toFixed(rate<10240?1:0)+' KB/s');
  bits.push(net.total?mb.toFixed(1)+' / '+(net.total/1048576).toFixed(1)+' MB':mb.toFixed(1)+' MB');
  if(net.total&&rate>0&&!quiet){const t=timeLeft((net.total-net.got)/rate);if(t)bits.push(t);}
  showNet(bits.join(' '+String.fromCharCode(183)+' '));
@@ -750,14 +760,14 @@ function step(n,text){
 // resolution come from: the shell cannot see inside the fetch, but it can see
 // every file the module pulls once the document itself has arrived.
 function trackInner(k,f){
- if(f.__tracker)clearInterval(f.__tracker);
+ if(f.__tracker){clearInterval(f.__tracker);if(net.waiting?.frame===f)net.waiting=null;}
  const seen=f.__seen||(f.__seen=new Set());let waitUrl='',waitFrom=0,waitLogged=false;
  const shortName=u=>decodeURIComponent(u.split('/').pop().split('?')[0]).slice(0,44)||'document';
  const clearWait=()=>{if(net.waiting?.frame===f)net.waiting=null;};
  const poll=()=>{
   if(frames.get(k)!==f){clearInterval(timer);netDone();return;}
   let win,perf,doc;
-  try{win=f.contentWindow;if(!win||win.location.href==='about:blank')return;perf=win.performance;doc=win.document;}catch(e){clearInterval(timer);return;}
+  try{win=f.contentWindow;if(!win||win.location.href==='about:blank')return;perf=win.performance;doc=win.document;}catch(e){clearInterval(timer);clearWait();return;}
   if(!perf||!perf.getEntriesByType)return;
   // only the module being opened writes to the panel; others still count bytes
   const shown=$('loading').open&&k===active;
@@ -772,7 +782,10 @@ function trackInner(k,f){
    seen.add(x.name);
    const fromNet=!(x.deliveryType||'');
    const kb=fromNet?(x.transferSize||x.encodedBodySize||x.decodedBodySize||0)/1024:0;
-   netAdd(kb*1024);
+   // Only the module being opened belongs in the readout. Warm-up frames load
+   // in the background and counting them left it reporting tens of megabytes
+   // long after the page the user asked for was on screen.
+   if(k===active)netAdd(kb*1024);
    if(shown)logLine(shortName(x.name)+' · '+(kb>=1?Math.round(kb).toLocaleString('en-US')+' KB':'from cache')
            +' · '+Math.round(x.duration)+' ms',false,skew+x.responseEnd);
   }
@@ -786,7 +799,7 @@ function trackInner(k,f){
   const now=performance.now(),more=pending.length-1;
   if(pending[0]!==waitUrl){waitUrl=pending[0];waitFrom=now;waitLogged=false;clearWait();}
   if(now-waitFrom<2000)return;
-  net.waiting={frame:f,name:shortName(waitUrl),more,from:waitFrom};net.busy=true;
+  if(k===active){net.waiting={frame:f,name:shortName(waitUrl),more,from:waitFrom};net.busy=true;}
   if(shown&&!waitLogged){waitLogged=true;logLine('receiving '+shortName(waitUrl)+(more?' and '+more+' more':''));}
  };
  const timer=setInterval(poll,250);
