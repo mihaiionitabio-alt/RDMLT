@@ -660,6 +660,56 @@ function maybeReveal(){
 }
 
 const STEP_PCT={0:0,1:12,2:40,3:70,4:100};
+/* A quiet readout of what is actually crossing the wire: speed, megabytes and
+   time left. It sits in the bottom corner of the footer, on its own thin line,
+   and takes no space at all when there is nothing to report. It counts only
+   bytes that really came over the network - a file served from cache arrived
+   instantly and would otherwise flatter the figure. */
+const net={got:0,total:0,busy:false,samples:[],stop:0,lastAdd:0};
+function netStart(){net.got=0;net.total=0;net.busy=true;net.samples.length=0;net.lastAdd=performance.now();}
+function netTotal(t){if(t>0)net.total=t;}
+function netAdd(b){
+ if(!(b>0))return;
+ const now=performance.now();
+ // a load after a quiet spell starts its own count rather than adding to the last
+ if(!net.busy&&net.stop&&now-net.stop>8000){net.got=0;net.total=0;net.samples.length=0;}
+ net.got+=b;net.busy=true;net.lastAdd=now;
+}
+function netDone(){net.busy=false;net.stop=performance.now();net.total=0;}
+function netRate(){
+ const now=performance.now();
+ net.samples.push([now,net.got]);
+ while(net.samples.length>2&&now-net.samples[0][0]>6000)net.samples.shift();
+ const a=net.samples[0],b=net.samples[net.samples.length-1];
+ const dt=(b[0]-a[0])/1000;
+ return dt>0.5?Math.max(0,(b[1]-a[1])/dt):0;
+}
+function timeLeft(sec){
+ if(!isFinite(sec)||sec<=0)return null;
+ if(sec<1.5)return null;            // not worth announcing a second
+ if(sec<90)return Math.round(sec)+' s left';
+ const m=sec/60;
+ return m<90?Math.round(m)+' min left':(Math.round(m/6)/10)+' h left';
+}
+function renderNet(){
+ const el=$('netstat');
+ if(!el)return;
+ if(!net.busy&&(!net.stop||performance.now()-net.stop>5000)){el.hidden=true;return;}
+ const rate=netRate(),mb=net.got/1048576,bits=[];
+ // finished: report what arrived, not a rate of zero
+ if(!net.busy){el.textContent=mb.toFixed(1)+' MB loaded';el.hidden=false;return;}
+ const idle=net.lastAdd?performance.now()-net.lastAdd:0;
+ // nothing for ten seconds means the load is over, not that it is stalling;
+ // only the short window in between is worth calling out as a wait
+ if(net.busy&&idle>10000)netDone();
+ const quiet=net.busy&&idle>6000;
+ bits.push(quiet?'waiting on the network':(rate/1024).toFixed(rate<10240?1:0)+' KB/s');
+ bits.push(net.total?mb.toFixed(1)+' / '+(net.total/1048576).toFixed(1)+' MB':mb.toFixed(1)+' MB');
+ if(net.total&&rate>0&&!quiet){const t=timeLeft((net.total-net.got)/rate);if(t)bits.push(t);}
+ el.textContent=bits.join(' '+String.fromCharCode(183)+' ');
+ el.hidden=false;
+}
+setInterval(renderNet,500);
 function setPct(pct){
  const bar=$('progress');bar.max=100;
  bar.value=Math.max(Number(bar.value)||0,Math.min(100,Math.round(pct)));
@@ -687,13 +737,15 @@ function step(n,text){
 function trackInner(k,f){
  const seen=new Set();let bytes=0;
  const timer=setInterval(()=>{
-  if(frames.get(k)!==f||!$('loading').open){clearInterval(timer);return;}
+  if(frames.get(k)!==f||!$('loading').open){clearInterval(timer);netDone();return;}
   let perf;try{perf=f.contentWindow&&f.contentWindow.performance;}catch(e){clearInterval(timer);return;}
   if(!perf||!perf.getEntriesByType)return;
   const rows=perf.getEntriesByType('resource');
   for(const x of rows){
    if(seen.has(x.name))continue;seen.add(x.name);
-   const kb=(x.transferSize||x.decodedBodySize||0)/1024;
+   const fromNet=!(x.deliveryType||'');
+   const kb=fromNet?(x.transferSize||x.encodedBodySize||x.decodedBodySize||0)/1024:0;
+   netAdd(kb*1024);
    const name=decodeURIComponent(x.name.split('/').pop().split('?')[0]).slice(0,44)||'document';
    bytes+=kb;
    logLine(name+' · '+(kb>=1?Math.round(kb).toLocaleString('en-US')+' KB':'from cache')
@@ -751,16 +803,18 @@ async function streamFrame(f,k,url){
  const abs=new URL(url,location.href);
  const label=abs.pathname.split('/').pop()||'document';
  logLine('requesting '+label);
+ netStart();
  const r=await fetch(abs.href,{cache:'force-cache'});
  if(!r.ok||!r.body)throw new Error('HTTP '+r.status);
  const total=Number(r.headers.get('Content-Length'))||0;
+ netTotal(total);
  const reader=r.body.getReader(),parts=[];
  let got=0,markT=performance.now(),markB=0,rate=0;
  for(;;){
   const {done,value}=await reader.read();
   if(done)break;
   if(frames.get(k)!==f){try{reader.cancel();}catch(e){}return;}
-  parts.push(value);got+=value.length;
+  parts.push(value);got+=value.length;netAdd(value.length);
   const now=performance.now();
   if(now-markT>1200){
    rate=(got-markB)/((now-markT)/1000);markT=now;markB=got;
@@ -777,6 +831,7 @@ async function streamFrame(f,k,url){
  if(frames.get(k)!==f)return;
  const blob=new Blob(parts,{type:'text/html'});
  logLine(label+' · '+(got/1048576).toFixed(1)+' MB received · building the view');
+ netDone();
  setPct(70);
  const head=await blob.slice(0,4096).text();
  const tag='<base href="'+new URL('.',abs).href+'">';
