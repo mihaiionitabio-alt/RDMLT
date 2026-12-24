@@ -110,4 +110,61 @@ dialog.wheeling .new{display:inline-block}
 .wheel-hub text{font:600 8px system-ui;fill:var(--ink);pointer-events:none}
 .wheel-hub:focus{outline:none}
 .wheel-hub:is(:hover,:focus-visible) circle{stroke:var(--focus);stroke-width:2.4}
+/* Severity toggles in the header. */
+button.count{display:flex;align-items:center;gap:.4em;min-width:44px;padding:.3em .7em;border-radius:2em}
+button.count[aria-pressed=true]{border-width:2px;border-color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+
+/* Alarm off or below sensitivity: outlined and lettered, never the dashed "empty" look. */
+.sector[data-state] .face{fill:var(--control);stroke:var(--a);stroke-width:2.6;stroke-dasharray:none}
+.sector[data-state][data-level=C] .face{stroke:var(--c)}
+.sector[data-state][data-level=W] .face{stroke:var(--w)}
+.sector[data-state][data-level=""] .face{fill:var(--control);stroke:var(--muted);stroke-width:2.6;stroke-dasharray:none}
+.sector[data-state] text,.sector[data-state][data-level=""] text{fill:var(--ink)}
+.sector[data-state][aria-pressed=true] .face{stroke:var(--ink)}
+.sector[data-state]:focus-visible .face{stroke:var(--focus);stroke-width:3.4}
+
+.sector[data-nav] .face{fill:var(--control);stroke:var(--line);stroke-width:1.6;stroke-dasharray:none}
+.sector[data-nav] text{fill:var(--ink)}
+.sector[data-nav]:focus-visible .face{stroke:var(--focus);stroke-width:3.4}
+.sector[data-secondary] .face{fill:var(--bg);stroke:var(--line);stroke-width:1;stroke-dasharray:none}
+.sector[data-secondary] text{fill:var(--muted)}
+.sector[data-secondary]:focus-visible .face{stroke:var(--focus);stroke-width:3.4}
+/* A changed chart rule: a solid band and the word RULE, unlike OFF, QUIET or empty. */
+.sector .rule-band{fill:var(--ink);stroke:none;pointer-events:none}
+.alert-wheel{grid-template-rows:minmax(0,1fr) auto auto}
+.rule-note{border:1px solid var(--ink);border-inline-start-width:.4em;border-radius:.4em;padding:.25em .8em;font-size:.88em;max-width:80em}
+.rule-text{grid-column:1/-1;font-size:.85em;font-weight:700;border-inline-start:.4em solid var(--ink);padding-inline-start:.6em}
+.chart-group.secondary>summary{color:var(--muted)}
+.chart-group.secondary .series-row strong{color:var(--muted)}
+.chart-group{border-top:1px solid var(--line);padding-inline-start:.6em}
+.chart-group summary{cursor:pointer;min-height:44px;display:list-item;padding:.6em .2em;color:var(--accent)}
+.chart-group summary:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.series-row.firing{border-inline-start:.3em solid var(--accent)}
+.series-row.firing .setting-count{color:var(--ink);font-weight:700}
+/* Advanced settings: alarm categories and sensitivity, nothing else. */
+dialog[data-page=hub][open]{grid-template-rows:auto minmax(0,1fr)}
+dialog[data-page=hub]>.tabs,dialog[data-page=hub]>.tools,dialog[data-page=hub]>.grid,dialog[data-page=hub]>.foot{display:none}
+.alarm-settings{width:min(100%,60em);justify-self:center;margin-bottom:.8em}
+.floor-choices{display:flex;flex-wrap:wrap;gap:.55em}
+.category-choices{display:grid;gap:.55em}
+.category-block{border:1px solid var(--line);border-radius:.6em;padding:.45em .8em}
+.setting-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:.3em .8em;align-items:center;padding:.2em 0}
+.setting-row strong{overflow-wrap:anywhere}
+.setting-count{font-size:.85em;color:var(--muted)}
+.series-row{border-top:1px solid var(--line);padding-inline-start:1.6em}
+.series-row strong{font-weight:500}
+.category-choices button[aria-pressed=false]{border-style:double;border-width:4px;border-color:var(--muted)}
+@media(max-width:600px){.setting-row{grid-template-columns:1fr 1fr}.setting-row strong,.setting-count{grid-column:1/-1}}
+.floor-choices button[aria-pressed=true]{border-width:2px;box-shadow:inset 0 -3px var(--accent)}
+
+/* A category is one list; filtering already happened on the wheel. */
+dialog[data-page=category][open]{grid-template-rows:auto minmax(0,1fr) auto}
+dialog[data-page=category]>.tabs,dialog[data-page=category]>.tools{display:none}
+
+/* One alert alone: the existing detail card with the surrounding controls put away. */
+dialog[data-page=alert][open]{grid-template-rows:auto minmax(0,1fr)}
+dialog[data-page=alert]>.tabs,dialog[data-page=alert]>.tools,dialog[data-page=alert]>.foot,dialog[data-page=alert] .list,dialog[data-page=alert] .top h1,dialog[data-page=alert] .top .count{display:none}
+dialog[data-page=alert] .grid{grid-template-columns:minmax(0,78em);justify-content:center;padding-bottom:.8em}
+dialog[data-page=alert] .new{display:inline-block}
+
 @media(max-width:850px),(max-height:590px){dialog.wheeling[open]{display:block}.alert-wheel svg{height:min(96vw,78dvh)}}

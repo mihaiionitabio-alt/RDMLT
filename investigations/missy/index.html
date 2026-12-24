@@ -1290,6 +1290,7 @@ html.missy-configuring body>:not(#missy-setup){visibility:hidden!important}html.
 
     <div class="review-sheet on" data-review-sheet="overview">
       <h2>Review overview</h2>
+      <div id="cc-rules-overview"></div>
       
       <div id="review-overview"></div>
       <div class="issue-overview card" id="issue-overview-card">
@@ -1342,6 +1343,7 @@ html.missy-configuring body>:not(#missy-setup){visibility:hidden!important}html.
 
     <div class="review-sheet" data-review-sheet="controls">
       <h2>Control charts</h2>
+      <div id="cc-rules-review"></div>
       
       <div class="toolbar">
         <label>Control identity<select id="lj-series"></select></label>
@@ -6537,6 +6539,7 @@ function inspectIxoMismatch(run){
   if(el){el.tabIndex=-1;el.focus();el.scrollIntoView({block:'center'});}
 }
 function publishMonitoring(all){
+  ccPublishCatalogue();
   if(!RUNS.length||SAMPLE_SELECTION.pending){clearMonitoring();return}
   const hash=sopHash(),sig=JSON.stringify([hash,RUNS.length,Array.from(SAMPLE_SELECTION.excluded).sort()]);
   const key=JSON.stringify([sig,CC_STATE.instrument,CC_STATE.protocol,CC_STATE.imported.length]);
@@ -6632,13 +6635,13 @@ function publishMonitoring(all){
         const direction=spread?'':Number.isFinite(x.lcl)&&x.value<x.lcl?
           (x.id==='rep_sd'?'Below lower limit (unusually tight replicates)':'Below lower limit'):
           Number.isFinite(x.ucl)&&x.value>x.ucl?'Above upper limit':'';
-        return {label:chartName(x),detail:[x.run,point,direction,limits,flag].filter(Boolean).join(' · '),evidenceKey:JSON.stringify(x),chart:()=>alarmSeries(data,x)};
+        return {label:chartName(x),detail:[x.run,point,direction,limits,flag,x.rule].filter(Boolean).join(' · '),evidenceKey:JSON.stringify(x),chart:()=>alarmSeries(data,x)};
       }),{series:items.length,runs:data.runCount,...data.frequency[items[0].code]},bound);
     }
-    send('AN-330',data.historyByChart.map(x=>({label:chartName(x),detail:x.count+' flagged point(s) · '+data.instrument,evidenceKey:JSON.stringify(x),chart:()=>alarmSeries(data,x)})),
+    send('AN-330',data.historyByChart.map(x=>({label:chartName(x),detail:x.count+' flagged point(s) · '+data.instrument+(x.rule?' · '+x.rule:''),evidenceKey:JSON.stringify(x),chart:()=>alarmSeries(data,x)})),
       {points:data.historySignalCount,series:data.historyByChart.length,runs:data.runCount},bound);
     send('AN-231',data.coverageIssues.map(x=>({label:chartName(x),
-      detail:x.available+' of '+x.expected+' runs · '+x.reason+' · Missing in '+x.missingRuns.join(', '),evidenceKey:JSON.stringify(x),chart:()=>alarmSeries(data,x)})),
+      detail:x.available+' of '+x.expected+' runs · '+x.reason+' · Missing in '+x.missingRuns.join(', ')+(x.rule?' · '+x.rule:''),evidenceKey:JSON.stringify(x),chart:()=>alarmSeries(data,x)})),
       {series:data.coverageIssues.length,runs:data.runCount},bound);
     // The panel does not virtualise, so a forensic alert lists at most 200 lines. "total" keeps the figure.
     const listed=(id,lines,facts)=>{
@@ -7256,9 +7259,17 @@ function svgClipKey(o){
   for(let i=0;i<text.length;i++){a=Math.imul(a^text.charCodeAt(i),16777619);b=((b<<5)+b)^text.charCodeAt(i);}
   return (a>>>0).toString(16)+(b>>>0).toString(16);
 }
+/* o.note (optional): a warning drawn under the title, wrapped to the figure width. Figures without it are unchanged. */
+function svgNoteLines(o){
+  if(!o.note)return [];
+  const max=Math.max(30,Math.floor(((o.width||880)-(o.left||70)-10)/6.6)),out=[""];
+  String(o.note).split(" ").forEach(w=>{const i=out.length-1;if(out[i]&&(out[i]+" "+w).length>max)out.push(w);else out[i]+=(out[i]?" ":"")+w;});
+  return out;
+}
 function svgPlot(o){
   if(PLOT_CAPTURE)PLOT_CAPTURE.push(o);   /* interactive view only; see ixMount */
-  const W=o.width||880,H=o.height||440,L=o.left||70,Rm=o.right||(o.legend&&o.legend.length?170:20),T=o.top||30,B=o.bottom||50;
+  const noteLines=svgNoteLines(o),noteH=noteLines.length*14;
+  const W=o.width||880,H=(o.height||440)+noteH,L=o.left||70,Rm=o.right||(o.legend&&o.legend.length?170:20),T=(o.top||30)+noteH,B=o.bottom||50;
   const pw=W-L-Rm,ph=H-T-B;
   const ylog=!!o.ylog;
   const fy=v=>ylog?Math.log10(v):v;
@@ -7268,6 +7279,7 @@ function svgPlot(o){
   const X=v=>L+(v-x0)/(x1-x0)*pw,Y=v=>T+(1-(fy(v)-y0)/(y1-y0))*ph;
   let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="11"><rect width="${W}" height="${H}" fill="#fff"/>`;
   if(o.title)s+=`<text x="${L}" y="18" font-size="13" font-weight="600" fill="#111827">${svgEsc(o.title)}</text>`;
+  noteLines.forEach((t,i)=>{s+=`<text class="cc-rule-note" x="${L}" y="${33+i*14}" font-size="11" font-weight="600" fill="#b45309">${svgEsc(t)}</text>`;});
   (o.bands||[]).forEach(b=>{const ya=Y(b.y1),yb=Y(b.y0);if(b.x0!=null){s+=`<rect x="${X(b.x0)}" y="${T}" width="${Math.max(0,X(b.x1)-X(b.x0))}" height="${ph}" fill="${b.colour}" opacity="${b.opacity||0.12}"/>`;}
     else s+=`<rect x="${L}" y="${Math.min(ya,yb)}" width="${pw}" height="${Math.abs(yb-ya)}" fill="${b.colour}" opacity="${b.opacity||0.12}"/>`;});
   let yt=o.yticks===false?[]:ylog?niceTicks(y0,y1,5).filter(v=>Number.isInteger(v)):niceTicks(y0,y1,6);
@@ -7372,7 +7384,7 @@ function ixLayout(o){
       text:String(t.text),showarrow:false,font:{size:t.size||11,color:t.colour||"#374151"}});});
   const yr=ylog?[Math.log10(Math.max(o.y[0],1e-9)),Math.log10(Math.max(o.y[1],1e-9))]:[o.y[0],o.y[1]];
   const xt=o.xticks,rot=xt&&xt.length?(xt.find(t=>t.rotate)||{}).rotate:undefined;
-  return {
+  const layout={
     title:o.title?{text:String(o.title),x:0,xref:"paper",xanchor:"left",font:{size:13,color:"#111827"}}:undefined,
     height:o.height||440,
     /* autoexpand off: the margins are the ones svgPlot reserves for the same
@@ -7390,6 +7402,14 @@ function ixLayout(o){
     shapes:sh,annotations:an,hovermode:"closest",plot_bgcolor:"#fff",paper_bgcolor:"#fff",
     font:{family:"system-ui,Segoe UI,Arial,sans-serif",size:11}
   };
+  const noteLines=svgNoteLines(o);
+  if(noteLines.length){   /* the title stays at the top; the warning sits in the added margin just above the plot */
+    if(layout.title)Object.assign(layout.title,{y:1,yref:"container",yanchor:"top",pad:{t:8}});
+    layout.margin.t+=noteLines.length*14;layout.height+=noteLines.length*14;
+    layout.annotations=layout.annotations.concat({xref:"paper",yref:"paper",x:0,y:1,xanchor:"left",yanchor:"bottom",align:"left",
+      text:noteLines.map(t=>`<b>${svgEsc(t)}</b>`).join("<br>"),showarrow:false,font:{size:11,color:"#b45309"}});
+  }
+  return layout;
 }
 const IX_MOUNTED=[];
 function ixPurge(){while(IX_MOUNTED.length){const el=IX_MOUNTED.pop();try{Plotly.purge(el);}catch(e){}}}
@@ -8771,13 +8791,69 @@ const CC_CHARTS=[
   title:"Copied-data events",source:"forensic log (identical curves / Cq)",idea:"Must be zero.",reading:"Any event is a forensic finding."},
 ];
 const CC_BY_ID=Object.fromEntries(CC_CHARTS.map(c=>[c.id,c]));
-const CC_DEFAULT_CFG={enabled:true,type:"",phase1:20,lambda:0.2,L:2.7,k:0.5,h:4,specLo:"",specHi:"",x:"",warnAhead:10,baseFrom:"",trendFit:"phase1",
+const CC_DEFAULT_CFG={enabled:true,type:"",sigmaK:3,phase1:20,lambda:0.2,L:2.7,k:0.5,h:4,specLo:"",specHi:"",x:"",warnAhead:10,baseFrom:"",trendFit:"phase1",
   rules:{r2:true,r3:true,r4:true,r5:true},action:"review"};
 /* For plate-content-dependent series (background, plateau, exposure, run length, edit delay, lamp drift, cycle timing)
    sustained shifts follow the assay mix, not the instrument: only the 3σ rule is on by default; rules 2–5 can be switched on. */
 const CC_RULES_OFF=new Set(["bg_median","plateau_median","exposure","run_minutes","temperature_log_minutes","run_log_gap_seconds","edit_delay","lamp_drift","cycle_sd"]);
 function ccCfg(id){const c=((SOP.controlCharts||{})[id])||{},base=CC_RULES_OFF.has(id)?{r2:false,r3:false,r4:false,r5:false}:{};
   return Object.assign({},CC_DEFAULT_CFG,c,{rules:Object.assign({},CC_DEFAULT_CFG.rules,base,c.rules||{})});}
+/* ---------- chart rule: what may be moved, and the record of what was moved ----------
+   sigmaK is the width of the 3-sigma rule. It is offered only where the limits are cl ± k·σ of a continuous value
+   (individuals and trend charts). Westgard control charts keep their named rules (1-3s ...), attribute (p/u/c),
+   X-bar/S and funnel charts keep their fixed limits, and EWMA / CUSUM already have their own L and h.
+   Nothing here is read by the SOP evaluation. */
+const CC_SIGMA_DEFAULT=3,CC_SIGMA_MIN=2,CC_SIGMA_MAX=6;
+const CC_RULE_NAMES={r2:"2 of 3 beyond 2σ",r3:"4 of 5 beyond 1σ",r4:"8 on one side",r5:"6 rising/falling"};
+function ccSigmaAdjustable(def,type){return !!def&&!def.westgard&&(type==="i"||type==="trend");}
+function ccSigmaK(def,type,cfg){const k=Number(cfg.sigmaK);return ccSigmaAdjustable(def,type)&&k>=CC_SIGMA_MIN&&k<=CC_SIGMA_MAX?k:CC_SIGMA_DEFAULT;}
+/* every setting of this chart that differs from the built-in default and changes a limit, a flag or an alarm */
+function ccRuleChanges(def){
+  const c=ccCfg(def.id),type=c.type||def.type,out=[],d=CC_DEFAULT_CFG,off=CC_RULES_OFF.has(def.id),set=v=>v!==""&&v!=null;
+  if(type!==def.type)out.push(`chart type ${type} (default ${def.type})`);
+  const k=ccSigmaK(def,type,c);
+  if(k!==CC_SIGMA_DEFAULT)out.push(`limits ±${k}σ (default ±3σ)`);
+  else if(set(c.sigmaK)&&Number(c.sigmaK)!==CC_SIGMA_DEFAULT)out.push(`stored limit width ${c.sigmaK}σ not applied to this chart (±3σ or the chart's own rule used)`);
+  if(type==="i"&&!def.westgard)for(const r of Object.keys(CC_RULE_NAMES))if(!!c.rules[r]!==!off)out.push(`run rule "${CC_RULE_NAMES[r]}" ${c.rules[r]?"on":"off"} (default ${off?"off":"on"})`);
+  if(def.type!=="funnel"){
+    if(Number(c.phase1)!==d.phase1)out.push(`baseline ${c.phase1} runs (default ${d.phase1})`);
+    if(c.baseFrom)out.push(`baseline restarted on ${c.baseFrom}`);
+    if(set(c.specLo))out.push(`lower specification ${c.specLo}`);
+    if(set(c.specHi))out.push(`upper specification ${c.specHi}`);
+  }
+  const num=(key,name)=>{if(Number(c[key])!==d[key])out.push(`${name} ${c[key]} (default ${d[key]})`);};
+  if(type==="ewma"){num("lambda","EWMA λ");num("L","EWMA L");}
+  if(type==="cusum"){num("k","CUSUM k");num("h","CUSUM h");}
+  if(type==="trend"){num("warnAhead","warn-ahead runs");
+    if(c.trendFit!==d.trendFit)out.push(`trend fitted on ${c.trendFit} (default ${d.trendFit})`);
+    if(c.x&&c.x!==(def.x||"order"))out.push(`trend fitted against ${c.x} (default ${def.x||"order"})`);}
+  if(c.enabled===false||c.action==="off")out.push("alarms switched off");
+  else if(c.action!==d.action)out.push(`alarm action ${c.action} (default ${d.action})`);
+  return out;
+}
+/* The chart catalogue for the alerts panel: what can be monitored, not what has fired. Five descriptive fields only;
+   no run data, measurements or file names. Older alerts.js files have no charts() and ignore it. */
+let ccCatalogueSent="";
+function ccPublishCatalogue(){
+  const list=CC_CHARTS.map(d=>({code:d.code,title:d.title,group:d.group,inst:(d.inst||[]).slice(),category:"Control charts"}));
+  const key=JSON.stringify(list);if(key===ccCatalogueSent||!window.MissyAlerts?.charts)return;
+  window.MissyAlerts.charts?.(list);ccCatalogueSent=key;
+}
+function ccRuleNote(x){const list=Array.isArray(x)?x:(x&&x.ruleChanges)||[];return list.length?"NON-DEFAULT CHART RULE: "+list.join("; "):"";}
+function ccNoteOpt(res){const note=ccRuleNote(res);return note?{note}:{};}
+function ccNonDefault(){return CC_CHARTS.map(d=>({id:d.id,code:d.code,title:d.title,changes:ccRuleChanges(d)})).filter(x=>x.changes.length);}
+function ccNonDefaultHtml(extra){
+  const list=ccNonDefault();if(!list.length)return "";
+  return `<div class="notice warn cc-nondefault"><b>${esc(ui("Non-default control-chart settings are in effect."))}</b>${extra?" "+esc(ui(extra)):""}<ul>${list.map(x=>`<li><b>${esc(x.code)}</b> ${esc(ui(x.title))}: ${esc(x.changes.join("; "))}</li>`).join("")}</ul></div>`;
+}
+function ccSetSigma(id,k){
+  if(SOP.locked||!(k>=CC_SIGMA_MIN&&k<=CC_SIGMA_MAX))return false;
+  SOP.controlCharts=SOP.controlCharts||{};const c=Object.assign({},SOP.controlCharts[id]||{});
+  if(k===CC_SIGMA_DEFAULT)delete c.sigmaK;else c.sigmaK=k;      /* the default is not stored, so the profile returns to its old checksum */
+  if(Object.keys(c).length)SOP.controlCharts[id]=c;else delete SOP.controlCharts[id];
+  if(!Object.keys(SOP.controlCharts).length)delete SOP.controlCharts;
+  sopChanged();return true;
+}
 function ccSetCfg(id,patch){if(SOP.locked)return;SOP.controlCharts=SOP.controlCharts||{};
   SOP.controlCharts[id]=Object.assign({},SOP.controlCharts[id]||{},patch);sopChanged();}
 
@@ -8787,16 +8863,16 @@ function ccPhase(v,n){const f=v.filter(Number.isFinite);return f.slice(0,Math.ma
 /* individuals chart; Western Electric rules 2–5 on top of the 3-sigma rule */
 function ccI(y,cfg){
   const base=ccPhase(y,cfg.phase1),cl=mean(base),mr=base.slice(1).map((v,i)=>Math.abs(v-base[i])),
-    sig=Math.max(mr.length?mean(mr)/1.128:(sd(base)||Math.abs(cl)*0.05||1),(cfg.res||0)/2)||1;
+    sig=Math.max(mr.length?mean(mr)/1.128:(sd(base)||Math.abs(cl)*0.05||1),(cfg.res||0)/2)||1,K=cfg.z||3;
   const dead=(cfg.res||0)/2/sig,z=y.map(v=>{const q=(v-cl)/sig;return Math.abs(q)<dead?0:q;});
-  return {cl,sigma:sig,pts:y.map((v,i)=>{const f=[];if(!Number.isFinite(v))return {y:v,cl,ucl:cl+3*sig,lcl:cl-3*sig,flags:f};
-    if(Math.abs(z[i])>3)f.push("beyond 3σ");
+  return {cl,sigma:sig,pts:y.map((v,i)=>{const f=[];if(!Number.isFinite(v))return {y:v,cl,ucl:cl+K*sig,lcl:cl-K*sig,flags:f};
+    if(Math.abs(z[i])>K)f.push("beyond "+K+"σ");
     const win=(n,k,lim)=>{if(i<n-1)return false;const w=z.slice(i-n+1,i+1).filter(Number.isFinite);return Math.sign(z[i])!==0&&w.filter(q=>Math.sign(q)===Math.sign(z[i])&&Math.abs(q)>lim).length>=k;};
     if(cfg.rules.r2&&win(3,2,2))f.push("2 of 3 beyond 2σ");
     if(cfg.rules.r3&&win(5,4,1))f.push("4 of 5 beyond 1σ");
     if(cfg.rules.r4&&i>=7&&Math.sign(z[i])!==0&&z.slice(i-7,i+1).every(q=>Number.isFinite(q)&&Math.sign(q)===Math.sign(z[i])))f.push("8 on one side");
     if(cfg.rules.r5&&i>=5){const d=y.slice(i-5,i+1).map((q,j,a)=>j?Math.sign(q-a[j-1]):0).slice(1);if(d.every(s=>s===d[0]&&s!==0))f.push("6 rising/falling");}
-    return {y:v,cl,ucl:cl+3*sig,lcl:cl-3*sig,flags:f};})};
+    return {y:v,cl,ucl:cl+K*sig,lcl:cl-K*sig,flags:f};})};
 }
 /* Westgard multirule for control materials (applied to the individuals chart) */
 function ccWestgard(res){
@@ -8842,9 +8918,9 @@ function ccTrend(x,y,cfg,spec){
      would put every later run "off the trend". Below |t| = 2 the fitted line is flat (the baseline mean). */
   {const r0=ys.map((v,j)=>v-(a+b*xs[j])),se=sxx?Math.sqrt(r0.reduce((q,e)=>q+e*e,0)/Math.max(1,ph.length-2)/sxx):Infinity,t=se>0?b/se:0;
    if(!(Math.abs(t)>=2)){b=0;a=my;}}
-  const r=ys.map((v,j)=>v-(a+b*xs[j])),s=Math.max(Math.sqrt(r.reduce((q,e)=>q+e*e,0)/Math.max(1,ph.length-2))||sd(ys)||1,(cfg.res||0)/2);
+  const r=ys.map((v,j)=>v-(a+b*xs[j])),s=Math.max(Math.sqrt(r.reduce((q,e)=>q+e*e,0)/Math.max(1,ph.length-2))||sd(ys)||1,(cfg.res||0)/2),K=cfg.z||3;
   const res={cl:NaN,slope:b,intercept:a,sigma:s,pts:y.map((v,i)=>{const fit=a+b*x[i];
-    return {y:v,cl:fit,ucl:fit+3*s,lcl:fit-3*s,flags:Number.isFinite(v)&&Math.abs(v-fit)>3*s?["off the trend line (3σ)"]:[]};})};
+    return {y:v,cl:fit,ucl:fit+K*s,lcl:fit-K*s,flags:Number.isFinite(v)&&Math.abs(v-fit)>K*s?["off the trend line ("+K+"σ)"]:[]};})};
   const lastX=Math.max(...idx.map(i=>x[i]));
   for(const lim of [spec.lo,spec.hi])if(Number.isFinite(lim)&&b!==0){const at=(lim-a)/b;if(at>lastX)res.reach={limit:lim,at,ahead:at-lastX};}
   return res;
@@ -8966,7 +9042,7 @@ const CC_COL={ok:"#16a34a",warn:"#d97706",bad:"#dc2626",none:"#94a3b8",pt:"#2563
    point is inside the limits but belongs to a suspicious pattern (Western Electric 2–5, Westgard 2-2s/4-1s/10-x). Both are
    kept; they are drawn and reported differently so that a red point always means "outside". */
 const CC_SEG_PALETTE=["#2563eb","#7c3aed","#0891b2","#16a34a","#db2777","#4b5563","#65a30d","#0e7490"];
-const CC_LIMIT_FLAG=/beyond 3σ|beyond limit|specification|^1-3s$|off the trend|CUSUM|EWMA|above [puc] limit|mean beyond|spread \(S\)|99\.8/;
+const CC_LIMIT_FLAG=/^beyond [\d.]+σ$|beyond limit|specification|^1-3s$|off the trend|CUSUM|EWMA|above [puc] limit|mean beyond|spread \(S\)|99\.8/;
 function ccSignal(p){const f=(p&&p.flags)||[];if(!f.length)return "";return f.some(x=>CC_LIMIT_FLAG.test(x))?"limit":"rule";}
 function ccPlatformBase(run){return run.platform==="QuantStudio"?"QS":"LC";}
 function ccPlatform(...args){return MISSY_HOOKS.invoke("ccPlatform",this,args,ccPlatformBase);}
@@ -9035,6 +9111,7 @@ function ccCompute(def,rows,variant){
   if(Number.isFinite(t0)){s0=all.findIndex(r=>(r.date||0)>=t0);if(s0<0)s0=all.length;}
   const keep=all.slice(s0),X={kind:Xall.kind,label:Xall.label,x:Xall.x.slice(s0)};
   cfg.res=def.res?(def.res[platform]||0):0;
+  cfg.z=ccSigmaK(def,type,cfg);
   let res;
   if(type==="funnel"){const fr=rows.map(r=>({...r,m:{...r.m,[def.metric||def.id]:ccValue(def,r,variant)}}));res=ccFunnel(fr,def.metric||def.id);res.nRows=fr.filter(r=>r.m[def.metric||def.id]&&r.m[def.metric||def.id].n>0).length;}
   else if(type==="p"){const v=keep.map(r=>ccValue(def,r,variant));res=ccP(v.map(o=>o.bad),v.map(o=>o.n),cfg);}
@@ -9074,7 +9151,7 @@ function ccCompute(def,rows,variant){
       return {y,s,raw:y,cl:NaN,ucl:NaN,lcl:NaN,flags:[],pre:true,row:r,x:Xall.x[i]};});
     res.pts=pre.concat(res.pts);res.baseX=Xall.x[s0];
   }
-  Object.assign(res,{type,cfg,X:Xall,spec,n:all.length,nBase:keep.length,s0,def,variant,latestRowKey:rows.at(-1)?.key});
+  Object.assign(res,{type,cfg,ruleChanges:ccRuleChanges(def),X:Xall,spec,n:all.length,nBase:keep.length,s0,def,variant,latestRowKey:rows.at(-1)?.key});
   res.shift=ccShift(res);return res;
 }
 /* sustained shift: the first run from which 8 consecutive runs are outside the limits on the same side and at least
@@ -9092,7 +9169,9 @@ function ccShift(res){
       before:ccMedian(pts.slice(0,k).map(raw)),after:ccMedian(after.map(raw)),inSpec,hasSpec:Number.isFinite(sp.lo)||Number.isFinite(sp.hi)};}
   return null;
 }
-function ccStatus(res){
+/* the status sentence is read in the tiles, the chart page, the console and the summary table: a moved rule is named there */
+function ccStatus(res){const st=ccStatusBase(res),note=ccRuleNote(res);if(note)st.text+=" · "+note;return st;}
+function ccStatusBase(res){
   if(res.type==="funnel"){
     if(res.pts.length<2||res.nRows<5)return {level:"none",text:res.pts.length<2?"needs two or more operators":"needs five or more runs"};
     const bad=res.pts.filter(p=>p.flags.some(f=>/99.8/.test(f))).length,warn=res.pts.filter(p=>p.flags.length).length;
@@ -9143,7 +9222,7 @@ function ccChartSvg(res,title){
     if(!res.pts.length)return svgMessage("No operator data for this chart.");
     const nmax=Math.max(...res.pts.map(p=>p.n))*1.1,grid=Array.from({length:60},(_,i)=>1+i*(nmax-1)/59),p0=res.p0;
     const curve=z=>grid.map(n=>[n,Math.min(1,p0+z*Math.sqrt(p0*(1-p0)/n))]);
-    return svgPlot({title,x:[0,nmax],y:[0,Math.max(0.05,...res.pts.map(p=>p.y),...curve(3.09).map(c=>c[1]))*1.1],xlab:"Number of items (workload)",ylab:unit,
+    return svgPlot({title,...ccNoteOpt(res),x:[0,nmax],y:[0,Math.max(0.05,...res.pts.map(p=>p.y),...curve(3.09).map(c=>c[1]))*1.1],xlab:"Number of items (workload)",ylab:unit,
       series:[{type:"line",colour:"#f59e0b",dash:"5 4",data:curve(1.96),tip:"95 %"},{type:"line",colour:"#dc2626",dash:"5 4",data:curve(3.09),tip:"99.8 %"},
         {type:"points",r:5.5,data:res.pts.map(p=>[p.n,p.y,`${p.operator}: ${p.bad}/${p.n} = ${(100*p.y).toFixed(1)} %`,p.flags.length?CC_COL.bad:CC_COL.pt])}],
       hlines:[{y:p0,label:`overall ${(100*p0).toFixed(1)} %`,colour:"#374151",dash:"1 0"}],
@@ -9195,11 +9274,11 @@ function ccChartSvg(res,title){
   hlFar.forEach((h,i)=>tx.push({px:null,x:pts[0].x,y:(h.y<cLo?cLo:cHi),
     text:`${h.label} — ${h.y<cLo?"below":"above"} this scale`,anchor:"start",size:11,colour:"#7f1d1d"}));
   if(res.reach&&clipped)tx.push({px:null,x:atShow,y:res.intercept+res.slope*atShow,text:`→ limit ${fmtTick(+res.reach.limit.toPrecision(3))} beyond this chart`,anchor:"end",size:10,colour:"#7c3aed"});
-  return svgPlot({title,x:[xa,xb],y:extent(ys,0.08),xticks,xlab:res.X.label,ylab,series,hlines:hlNear,vlines:vl,legend,texts:tx});
+  return svgPlot({title,...ccNoteOpt(res),x:[xa,xb],y:extent(ys,0.08),xticks,xlab:res.X.label,ylab,series,hlines:hlNear,vlines:vl,legend,texts:tx});
 }
 function ccSChartSvg(res){
   const pts=res.pts.filter(p=>Number.isFinite(p.s)&&!p.pre);if(!pts.length)return "";
-  return svgPlot({title:"S chart (within-run spread)",height:230,x:extent(pts.map(p=>p.x),0.03),y:[0,Math.max(...pts.map(p=>Math.max(p.s,p.sUcl||0)))*1.15],xlab:res.X.label,ylab:"S",
+  return svgPlot({title:"S chart (within-run spread)",...ccNoteOpt(res),height:230,x:extent(pts.map(p=>p.x),0.03),y:[0,Math.max(...pts.map(p=>Math.max(p.s,p.sUcl||0)))*1.15],xlab:res.X.label,ylab:"S",
     series:[{type:"line",colour:"#94a3b8",width:1,data:pts.map(p=>[p.x,p.s])},{type:"line",colour:"#475569",dash:"6 4",data:pts.map(p=>[p.x,p.sUcl])},
       {type:"points",r:3.5,data:pts.map(p=>[p.x,p.s,`${p.row.run}: S = ${fmtTick(+p.s.toPrecision(3))}`,p.flags.some(f=>/spread/.test(f))?CC_COL.bad:CC_COL.pt])}],
     hlines:[{y:res.sbar,label:"S̄",colour:"#16a34a",dash:"1 0"}]});
@@ -9242,6 +9321,7 @@ function renderPanelBase(){
   panelEvents.forEach(e=>alarmCounts.set(e.area,(alarmCounts.get(e.area)||0)+1));
   const alarmSummary=[...alarmCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,12);
   $("#cc-summary").insertAdjacentHTML("beforeend",panelEvents.length?`<details class="cc-alarm-summary" open><summary><b>${panelEvents.length}</b> control-chart alarm point(s) in the Control panel</summary><p class="hint">These monitoring alarms are kept in the Control panel and are not duplicated in Quality & forensic review. File-integrity, timeline, analysis-membership and interpretation findings remain in Quality &amp; forensic review.</p><div class="scroll" style="max-height:160px"><table><thead><tr><th>Chart</th><th>Alarm points</th></tr></thead><tbody>${alarmSummary.map(([a,n])=>`<tr><td>${esc(a)}</td><td>${n}</td></tr>`).join("")}</tbody></table></div></details>`:`<div class="notice ok">No control-chart alarm points for this instrument.</div>`);
+  $("#cc-summary").insertAdjacentHTML("beforeend",ccNonDefaultHtml("Flags and limits below were computed with these settings. SOP run decisions do not use them."));
   const onlyAttention=$("#cc-filter").value==="attention";
   box.innerHTML=CC_GROUPS.map(g=>{
     const mine=shown.filter(r=>r.d.group===g.id&&(!onlyAttention||r.st.level==="warn"||r.st.level==="bad"));
@@ -9251,7 +9331,7 @@ function renderPanelBase(){
         <span class="cc-top"><i style="background:${CC_COL[r.enabled?r.st.level:"none"]}"></i><b>${esc(r.d.code)}</b><span>${esc(ui(r.d.type==="funnel"?"funnel":(ccCfg(r.d.id).type||r.d.type).toUpperCase()))}</span></span>
         <span class="cc-title">${esc(ui(r.d.title))}${r.variant?` · ${esc(r.variant)}`:""}</span>
         ${r.d.type==="funnel"?`<span class="cc-fun">${esc(ui("by operator"))}</span>`:ccSpark(r.res,r.st)}
-        <span class="cc-foot">${r.st.last!=null&&Number.isFinite(r.st.last)?`<b>${fmtTick(+Number(r.st.last).toPrecision(4))}</b> <span>${esc(r.d.unit)}</span> · `:""}<span>${esc(r.enabled?r.st.text:"alarms switched off")}</span></span></button>`).join("")
+        <span class="cc-foot">${r.st.last!=null&&Number.isFinite(r.st.last)?`<b>${fmtTick(+Number(r.st.last).toPrecision(4))}</b> <span>${esc(r.d.unit)}</span> · `:""}<span>${esc(r.enabled?r.st.text:["alarms switched off",ccRuleNote(r.res)].filter(Boolean).join(" · "))}</span></span></button>`).join("")
         ||`<p class="hint">${esc(ui(onlyAttention?"Nothing needs attention in this group.":"No chart in this group has data in these files."))}</p>`}</div>
       ${missing.length||notHere.length?`<details class="cc-missing"><summary>${missing.length+notHere.length} chart(s) not shown</summary>
         ${missing.length?`<p class="hint">${esc(ui("No data in these files:"))} ${missing.map(r=>esc(r.d.code+" "+r.d.title)).join(" · ")}</p>`:""}
@@ -9290,6 +9370,7 @@ function renderCcDetail(){
       ${res.type!=="funnel"?`<label>${esc(ui("X axis"))}<select id="cc-x">${[["order","Run order"],["date","Date"],["hours","Cumulative run hours"],["cycles","Block cycles (QuantStudio)"]].map(([v,l])=>`<option value="${v}"${(cfg.x||def.x||"order")===v?" selected":""}>${esc(ui(l))}</option>`).join("")}</select></label>`:""}
       <label style="min-width:130px"><span><input type="checkbox" id="cc-ix"${CC_STATE.ix===false?"":" checked"} style="width:auto"> Interactive</span></label><button class="ghost" id="cc-svg" type="button">SVG</button><button class="ghost" id="cc-png" type="button">PNG</button><button class="ghost" id="cc-csv" type="button">${esc(ui("Data (CSV)"))}</button>
     </div>
+    ${res.ruleChanges.length?`<div class="notice warn cc-nondefault"><b>${esc(ccRuleNote(res))}</b></div>`:""}
     <div id="cc-chart" class="chart-wrap">${ccMainSvg}${ccSSvg}</div>
     <div class="notice ${st.level==="bad"?"bad":st.level==="warn"?"warn":"ok"}"><b>${esc(st.text)}</b>${res.shift&&res.shift.date&&!SOP.locked&&/sustained shift/.test(st.text)?` <button class="ghost" id="cc-rebase" data-date="${esc(new Date(res.shift.date).toISOString().slice(0,10))}">${esc(ui("Start a new baseline on"))} ${esc(new Date(res.shift.date).toISOString().slice(0,10))}</button>`:""}${res.reach?` — ${esc(ui("the fitted line reaches"))} ${fmtTick(+res.reach.limit.toPrecision(3))} ${esc(def.unit)} ${res.X.kind==="date"?`${esc(ui("around"))} ${esc(sopFmtTime(res.reach.at*864e5).slice(0,10))}`:`${esc(ui("at"))} ${esc(res.X.label.toLowerCase())} ≈ ${fmtTick(+res.reach.at.toPrecision(4))}`}.`:""}</div>
     <h3>${esc(ui("How to read it"))}</h3><p class="sub">${esc(ui(def.reading))}</p>
@@ -9303,6 +9384,12 @@ function renderCcDetail(){
         :{run:p.row.run,date:sopFmtTime(p.row.date),operator:p.row.operator,value:fmtTick(+Number(p.raw!==undefined?p.raw:p.y).toPrecision(4)),dir:ui(ccAlarmDir(p,res)==="lo"?"▼ below":"▲ above"),flags:p.flags.join(", ")}))}</div>`:""}
     ${mlAdvisoryHtml(res)}
     <details class="sop-sec" ${SOP.locked?"":"open"}><summary>${esc(ui("Settings for this chart (saved in the SOP profile)"))}</summary>
+      <div class="notice warn cc-rulebox"><b>${esc(ui("Chart rule — changes what is computed."))}</b> <span>${esc(ui("These decide which points are flagged. A change from the default is written on the chart, the alarm lines and the chart exports."))} ${esc(ui("Changing a rule changes the profile identity; on training or simulated runs this removes their SOP decision (Profile not applicable) until the setting is restored."))}</span>
+      <div class="sop-grid">
+        ${ccSigmaAdjustable(def,res.type)?`<label class="sop-field"><span>${esc(ui("Control limit width, ± σ (default 3; allowed 2 to 6)"))}</span><input type="number" id="cc-sigma" min="${CC_SIGMA_MIN}" max="${CC_SIGMA_MAX}" step="0.1" value="${cfg.z}"><span class="hint" id="cc-sigma-msg"></span></label>`
+          :`<div class="sop-field"><span>${esc(ui("Control limit width"))}</span><span class="hint">${esc(ui(def.westgard&&res.type==="i"?"Fixed: Westgard rules are defined at these multiples of σ.":res.type==="ewma"?"Set by EWMA L below.":res.type==="cusum"?"Set by CUSUM k and h below.":"Fixed for this chart type."))}</span></div>`}
+        ${res.type==="i"&&!def.westgard?`<div class="sop-field"><span>${esc(ui("Run rules (Western Electric)"))}</span>${[["r2","2 of 3 beyond 2σ"],["r3","4 of 5 beyond 1σ"],["r4","8 on one side"],["r5","6 rising/falling"]].map(([k,l])=>`<label style="margin:0"><span><input type="checkbox" data-cc-rule="${k}" style="width:auto"${cfg.rules[k]?" checked":""}> ${esc(ui(l))}</span></label>`).join("")}</div>`:""}
+      </div></div>
       <div class="sop-grid">
         <label class="sop-field"><span>${esc(ui("Alarm action"))}</span><select data-cc-cfg="action">${["review","reject","off"].map(a=>`<option value="${a}"${cfg.action===a?" selected":""}>${esc(ui(a==="review"?"Flag for review in the forensic log":a==="reject"?"Error in the forensic log":"No alarm (chart only)"))}</option>`).join("")}</select></label>
         <label class="sop-field"><span>${esc(ui("Baseline runs (Phase I)"))}</span><input type="number" min="5" step="1" data-cc-cfg="phase1" value="${n(cfg.phase1)}"></label>
@@ -9315,7 +9402,6 @@ function renderCcDetail(){
           <label class="sop-field"><span>CUSUM h (σ)</span><input type="number" step="0.5" data-cc-cfg="h" value="${n(cfg.h)}"></label>`:""}
         ${res.type==="trend"?`<label class="sop-field"><span>${esc(ui("Warn when the limit is closer than (runs)"))}</span><input type="number" step="1" data-cc-cfg="warnAhead" value="${n(cfg.warnAhead)}"></label>
           <label class="sop-field"><span>${esc(ui("Fit the wear line on"))}</span><select data-cc-cfg="trendFit">${[["all","All runs since the baseline (updates with every run)"],["phase1","Only the baseline runs (Phase I, fixed)"]].map(([v,l])=>`<option value="${v}"${cfg.trendFit===v?" selected":""}>${esc(ui(l))}</option>`).join("")}</select></label>`:""}
-        ${res.type==="i"&&!def.westgard?`<div class="sop-field"><span>${esc(ui("Run rules (Western Electric)"))}</span>${[["r2","2 of 3 beyond 2σ"],["r3","4 of 5 beyond 1σ"],["r4","8 on one side"],["r5","6 rising/falling"]].map(([k,l])=>`<label style="margin:0"><span><input type="checkbox" data-cc-rule="${k}" style="width:auto"${cfg.rules[k]?" checked":""}> ${esc(ui(l))}</span></label>`).join("")}</div>`:""}
       </div>
       <div class="toolbar"><button class="ghost" id="cc-reset" type="button">${esc(ui("Reset this chart to defaults"))}</button>
         <span class="hint">${esc(ui("Changes update the profile SHA-256 like any other SOP rule; save the profile on the SOP page to keep them."))}</span></div>
@@ -9329,6 +9415,10 @@ function renderCcDetail(){
   }
   $("#cc-type").onchange=e=>{ccSetCfg(def.id,{type:e.target.value===def.type?"":e.target.value});re();};
   if($("#cc-x"))$("#cc-x").onchange=e=>{ccSetCfg(def.id,{x:e.target.value});re();};
+  const sg=$("#cc-sigma");
+  if(sg){if(SOP.locked){sg.disabled=true;sg.title="Unlock a working copy in SOP to change chart settings.";}
+    sg.onchange=()=>{const k=sg.value===""?CC_SIGMA_DEFAULT:Number(sg.value);
+      if(ccSetSigma(def.id,k))re();else{sg.value=cfg.z;$("#cc-sigma-msg").textContent=ui("Enter a number from 2 to 6.");}};}
   card.querySelectorAll("[data-cc-cfg]").forEach(el=>{if(SOP.locked)el.disabled=true;el.onchange=()=>{
     const k=el.dataset.ccCfg;ccSetCfg(def.id,{[k]:el.type==="number"?(el.value===""?"":Number(el.value)):el.value});re();};});
   card.querySelectorAll("[data-cc-rule]").forEach(el=>{if(SOP.locked)el.disabled=true;el.onchange=()=>{
@@ -9351,12 +9441,13 @@ function ccPng(svgText,name){
   img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svgText);
 }
 function ccChartRows(def,res,variant){
-  if(res.type==="funnel")return res.pts.map(p=>({operator:p.operator,n:p.n,bad:p.bad,rate:p.y,limit95:p.u95,limit998:p.u998,flags:p.flags.join("; ")}));
+  const rule=res.ruleChanges&&res.ruleChanges.length?{chart_rule_settings:res.ruleChanges.join("; ")}:{};
+  if(res.type==="funnel")return res.pts.map(p=>({operator:p.operator,n:p.n,bad:p.bad,rate:p.y,limit95:p.u95,limit998:p.u998,flags:p.flags.join("; "),...rule}));
   return res.pts.map(p=>({experiment:p.row.run,date:sopFmtTime(p.row.date),operator:pseudoOn()?"":p.row.operator,x:p.x,value:p.raw!==undefined?p.raw:p.y,plotted:p.y,
     centre:p.cl,ucl:p.ucl,lcl:p.lcl,s:p.s??"",direction:p.flags.length?ccAlarmDir(p,res):"",signal:ccSignal(p),
       plotted_lower:res.type==="cusum"?p.y2:"",signal_side:res.type==="cusum"?(p.sigHi?"upper":p.sigLo?"lower":""):"",
       extract:p.segment||"",flags:p.flags.join("; "),baseline:p.pre?"before baseline":"",
-    chart:def.code,type:res.type,variant:variant||"",sop_sha256:sopHash()}));
+    chart:def.code,type:res.type,variant:variant||"",sop_sha256:sopHash(),...rule}));
 }
 function ccSvgToPng(svgText){
   return new Promise(res=>{const m=svgText.match(/viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/),W=m?+m[1]:900,H=m?+m[2]:450,img=new Image();
@@ -9379,6 +9470,8 @@ async function ccZipAll(withPng,onProgress){
     withPng?"  ... .png                the same chart as an image (2x)":"",
     "  history.json / .csv     the instrument history (one row per run); import the JSON on the Control panel next time","",
     "Instruments:"];
+  const moved=ccNonDefault();
+  if(moved.length)readme.splice(readme.length-1,0,"Non-default chart settings in effect (flags and limits were computed with them):",...moved.map(x=>`  ${x.code} ${x.title}: ${x.changes.join("; ")}`));
   let done=0;const total=insts.reduce((n,i)=>n+CC_CHARTS.filter(d=>d.inst.includes(i.platform)).length,0);
   for(const inst of insts){
     const folder=safeName(inst.key.replace(/\s*·\s*/,"_"))+"/";
@@ -9393,7 +9486,7 @@ async function ccZipAll(withPng,onProgress){
       for(const v of (vs.length?vs:[""])){
         try{const res=ccCompute(def,rows,v),st=ccStatus(res);
           summary.push({code:def.code,chart:def.title,group:def.group,variant:v,runs:res.type==="funnel"?res.nRows:res.n,status:st.level==="ok"?"in control":st.level==="warn"?"watch":st.level==="bad"?"alarm":"not enough data",
-            detail:st.text,latest:Number.isFinite(st.last)?st.last:"",unit:def.unit,alarms:res.pts.filter(p=>p.flags.length).length,chart_type:res.type,file:fname(def,v,".svg")});
+            detail:st.text,latest:Number.isFinite(st.last)?st.last:"",unit:def.unit,alarms:res.pts.filter(p=>p.flags.length).length,chart_type:res.type,file:fname(def,v,".svg"),...(moved.length?{non_default_settings:res.ruleChanges.join("; ")}:{})});
           if(!res.pts.some(p=>Number.isFinite(p.y)))continue;
           let svg=ccChartSvg(res,`${inst.key} · ${def.code} ${def.title}${v?" · "+v:""}`)+(res.type==="xbars"?ccSChartSvg(res):"");
           if(res.type==="xbars"){const a=ccChartSvg(res,`${inst.key} · ${def.code} ${def.title}${v?" · "+v:""}`),b=ccSChartSvg(res);svg=a;
@@ -9476,7 +9569,7 @@ function ccEvents(instrumentFilter="",protocolFilter=""){
       (ccVariants(d,rows).length?ccVariants(d,rows):[""]).forEach(v=>{const res=ccCompute(d,rows,v);
         res.pts.forEach(p=>{if(p.row&&loadedKeys.has(p.row.key)&&p.flags.length&&Number.isFinite(p.y)&&rows.length>=5)
           out.push({chartId:d.id,variant:v,experiment:p.row.run,severity:cfg.action==="reject"?"error":"review",area:`Control chart ${d.code}`,
-            finding:`${d.title}${v?" · "+v:""}: ${p.flags.join(", ")}`,evidence:`value ${fmtTick(+Number(p.raw!==undefined?p.raw:p.y).toPrecision(4))} ${d.unit}; centre ${fmtTick(+Number(p.cl).toPrecision(4))}; limits ${fmtTick(+Number(p.lcl).toPrecision(4))} – ${fmtTick(+Number(p.ucl).toPrecision(4))}${CC_LIMIT_TEXT[d.id]?` — ${ccAlarmDir(p,res)==="lo"?"below":"above"}: ${CC_LIMIT_TEXT[d.id][ccAlarmDir(p,res)]}`:""}`});});});});});}finally{CC_STATE.protocol=keepProto;}
+            finding:`${d.title}${v?" · "+v:""}: ${p.flags.join(", ")}`,evidence:`value ${fmtTick(+Number(p.raw!==undefined?p.raw:p.y).toPrecision(4))} ${d.unit}; centre ${fmtTick(+Number(p.cl).toPrecision(4))}; limits ${fmtTick(+Number(p.lcl).toPrecision(4))} – ${fmtTick(+Number(p.ucl).toPrecision(4))}${CC_LIMIT_TEXT[d.id]?` — ${ccAlarmDir(p,res)==="lo"?"below":"above"}: ${CC_LIMIT_TEXT[d.id][ccAlarmDir(p,res)]}`:""}${res.ruleChanges.length?" · "+ccRuleNote(res):""}`});});});});});}finally{CC_STATE.protocol=keepProto;}
   return out;
 }
 
@@ -9503,7 +9596,7 @@ function missyChartEvidence(){
   for(const event of ccEvents(instrument,protocol)){
     const id=event.chartId,v=event.variant||"",d=CC_BY_ID[id];if(!d)continue;
     const k=JSON.stringify([id,v]);
-    if(!counts.has(k))counts.set(k,{id,code:d.code,title:d.title,variant:v,count:0});
+    if(!counts.has(k)){const rule=ccRuleNote(ccRuleChanges(d));counts.set(k,{id,code:d.code,title:d.title,variant:v,count:0,...(rule?{rule}:{})});}
     counts.get(k).count++;out.historySignalCount++;
   }
   out.historyByChart=[...counts.values()].sort((a,b)=>b.count-a.count);
@@ -9535,14 +9628,15 @@ function missyChartEvidence(){
       if(!d.variants&&valid.size&&missing.length)
         reason="A series observation is absent on some runs.";
       if(reason)out.coverageIssues.push({id:d.id,code:d.code,title:d.title,variant,available:valid.size,
-        expected:rows.length,missingRuns:missing.map(r=>r.run),reason});
+        expected:rows.length,missingRuns:missing.map(r=>r.run),reason,...(res.ruleChanges.length?{rule:ccRuleNote(res)}:{})});
       const p=res.pts.find(pt=>pt.row?.key===last.key&&Number.isFinite(pt.y)&&pt.flags?.length);
       if(!p)continue;
       const st=ccStatus(res);
       out.latestAlarms.push({id:d.id,code:d.code,title:d.title,variant,run:last.run,
         date:Number.isFinite(last.date)?new Date(last.date).toISOString():null,value:res.type==='cusum'&&p.sigLo?p.y2:p.y,raw:p.raw,chartType:res.type,unit:res.type==='cusum'?'CUSUM':d.unit||"",
         flags:p.flags.slice(),signal:ccSignal(p),level:st.level,lcl:Number.isFinite(p.lcl)?p.lcl:null,
-        ucl:Number.isFinite(p.ucl)?p.ucl:null,center:Number.isFinite(p.cl)?p.cl:null,direction:ccAlarmDir(p,res)});
+        ucl:Number.isFinite(p.ucl)?p.ucl:null,center:Number.isFinite(p.cl)?p.cl:null,direction:ccAlarmDir(p,res),
+        ...(res.ruleChanges.length?{rule:ccRuleNote(res)}:{})});
     }
     out.frequency[d.code]={flaggedruns:signalled.size,chartedruns:observed.size};
     for(const k of observed)allObserved.add(k);
@@ -9790,7 +9884,7 @@ function mgBuildQueue(){
             if(!last)return;
             const lim=Number.isFinite(last.lcl)&&Number.isFinite(last.ucl)?`limits ${fmtTick(+last.lcl.toPrecision(4))} – ${fmtTick(+last.ucl.toPrecision(4))}`:"no limits yet";
             gallery.push({kind:"chart",sev:st.level==="ok"?"ok":"none",code:d.code,title:d.title+(v?" · "+v:""),
-              value:fmtTick(+Number(st.last!==undefined?st.last:last.y).toPrecision(4)),unit:d.unit||"",limits:lim,state:st.level==="ok"?"In control. Select Show chart to inspect the trend and limits.":"Data available; this chart is still building its baseline.",
+              value:fmtTick(+Number(st.last!==undefined?st.last:last.y).toPrecision(4)),unit:d.unit||"",limits:lim,state:(st.level==="ok"?"In control. Select Show chart to inspect the trend and limits.":"Data available; this chart is still building its baseline.")+(res.ruleChanges.length?" · "+ccRuleNote(res):""),
               evidence:`${key} · ${pts.length} run(s) · chart gallery`,chartId:d.id,variant:v,instrument:key,
               actions:[{key:"3",label:"Show chart",cmd:"chart"}]});
             seen.add(id);
@@ -12552,8 +12646,14 @@ function renderReviewStatistics(){
   if(orph.length)h+=`<p class="hint">${orph.length} rising curve(s) need their own evidence view. Open the <b>Rising curves without result</b> sheet for the combined plot, plate locations, channel context and Cq/Ct evidence.</p>`;
   box.innerHTML=h;
 }
+function ccShowRuleBanners(){
+  for(const [id,text] of [["cc-rules-overview","They apply to the Control panel charts and their alerts, not to SOP run decisions."],
+    ["cc-rules-review","They apply to the Control panel charts. The Levey-Jennings view on this sheet uses its own fixed rules."]]){
+    const el=document.getElementById(id);if(el)el.innerHTML=ccNonDefaultHtml(text);}
+}
 function renderReviewControls(){
   const box=$("#review-controls"),sel=$("#lj-series");if(!box)return;
+  ccShowRuleBanners();
   renderControlCategoryEditor();
   if(!RUNS.length){setSelectItems(sel,[],null);box.innerHTML=emptyReview();return;}
   const grouping=$("#lj-grouping").value,series=reviewControlSeries(grouping),old=sel.value;
@@ -14870,6 +14970,7 @@ function selReadme(chosen){
   L.push("Laboratory: "+(sopLabName()||ui("not stated")));
   L.push("Analysis by: "+(sopAnalystName()||ui("not stated")));
   L.push("Profile: "+SOP.name+" v"+SOP.version+" sha256:"+sopHash());
+  ccNonDefault().forEach(x=>L.push("Non-default chart rule: "+x.code+" "+x.title+": "+x.changes.join("; ")));
   L.push("Built: "+new Date().toISOString());
   L.push("Runs loaded: "+RUNS.length+(RUNS.length?" ("+RUNS.map(runName).join(", ")+")":""));
   L.push("");
@@ -14970,6 +15071,7 @@ async function selBuildReportBase(){
     ["Analysis by",sopAnalystName()||ui("not stated")],
     ["Profile",SOP.name+"  v"+SOP.version],
     ["Profile checksum","sha256:"+sopHash()],
+    ...(ccNonDefault().length?[["Chart rules",ccNonDefault().map(x=>"Non-default, "+x.code+" "+x.title+": "+x.changes.join("; "))]]:[]),
     ["Built",new Date().toISOString().replace("T"," ").slice(0,19)+" UTC"],
     ["Runs loaded",RUNS.length?RUNS.map(runName):["none"]],
     ["Figure coverage",SEL_STATE.figureScope==="all"?"All loaded runs; separate figures for each compatible run":"Standard figures: "+(RUNS[selRunIndex()]?.file||"none")],
@@ -19716,7 +19818,7 @@ const MISSY_CONSOLE_VOICE=(()=>{
  const points=res.pts||[],valid=points.filter(p=>!p.pre&&Number.isFinite(p.raw??p.y)),flagged=valid.filter(p=>p.flags?.length),missing=points.filter(p=>!Number.isFinite(p.raw??p.y)).length,pre=points.filter(p=>p.pre).length;
  const limits=valid.filter(p=>Number.isFinite(p.ucl)||Number.isFinite(p.lcl)||Number.isFinite(p.u95)||Number.isFinite(p.u998)||Number.isFinite(res.spec?.lo)||Number.isFinite(res.spec?.hi));
  const reasons=[...new Set(flagged.flatMap(p=>p.flags))].join('; '),outside=valid.filter(p=>{const raw=p.raw??p.y;return Number.isFinite(p.ucl)&&p.y>p.ucl||Number.isFinite(p.lcl)&&p.y<p.lcl||Number.isFinite(p.u998)&&p.y>p.u998||Number.isFinite(res.spec?.lo)&&raw<res.spec.lo||Number.isFinite(res.spec?.hi)&&raw>res.spec.hi;}).length;
- return {en:title+'. '+valid.length+' assessed points; '+outside+' beyond available limits; '+flagged.length+' points with recorded flags. '+missing+' missing or non-finite points; '+pre+' before baseline. '+(limits.length?limits.length+' points have available limits. ':'No limits are available; nominal status cannot be established. ')+(res.baselineReady===false?'Control baseline is not ready. ':'')+(reasons?'Recorded flags: '+reasons+'.':'No recorded flags. This is not proof that all data are nominal.'),zh:title+'。评估点 '+valid.length+' 个；超出可用限值 '+outside+' 个；有记录标记 '+flagged.length+' 个。缺失或非有限值 '+missing+' 个；基线之前 '+pre+' 个。'+(limits.length?'有可用限值的点 '+limits.length+' 个。':'没有可用限值，无法确定全部正常。')+(res.baselineReady===false?'控制基线尚未就绪。':'')+(reasons?'记录标记：'+reasons+'。':'没有记录标记，但不代表所有数据均正常。')};
+ return {en:title+'. '+(res.ruleChanges?.length?ccRuleNote(res)+'. ':'')+valid.length+' assessed points; '+outside+' beyond available limits; '+flagged.length+' points with recorded flags. '+missing+' missing or non-finite points; '+pre+' before baseline. '+(limits.length?limits.length+' points have available limits. ':'No limits are available; nominal status cannot be established. ')+(res.baselineReady===false?'Control baseline is not ready. ':'')+(reasons?'Recorded flags: '+reasons+'.':'No recorded flags. This is not proof that all data are nominal.'),zh:title+'。评估点 '+valid.length+' 个；超出可用限值 '+outside+' 个；有记录标记 '+flagged.length+' 个。缺失或非有限值 '+missing+' 个；基线之前 '+pre+' 个。'+(limits.length?'有可用限值的点 '+limits.length+' 个。':'没有可用限值，无法确定全部正常。')+(res.baselineReady===false?'控制基线尚未就绪。':'')+(reasons?'记录标记：'+reasons+'。':'没有记录标记，但不代表所有数据均正常。')};
  }
 
  function statusFindings(){const rowCount=RUNS.reduce((n,r)=>n+(r.wells||[]).length,0),faults=APP_STATE.errorLog.length,chart=chartSummary();return [
@@ -21238,6 +21340,7 @@ registerReader({id:'zpcr',version:'2026-10-21',extensions:['.zpcr'],probe:s=>s.z
 registerReader({id:'pcrd',version:'2026-10-21',extensions:['.pcrd','.pcrd.xml'],probe:s=>!s.zipNames&&/<experimentalData2\b/.test(new TextDecoder().decode(s.bytes.subarray(0,2048))),decode:decodePcrd});
 document.addEventListener('DOMContentLoaded',()=>{document.getElementById('file').accept=readerAccept();});
 
+ccPublishCatalogue();
 MISSY_HOOKS.seal();
 </script>
 <style>.missy-license-zh{display:none}body.lang-zh .missy-license-zh{display:block}body.lang-zh .missy-license-en{display:none}.missy-gpl-translation{line-height:1.6;overflow-wrap:anywhere;max-width:100%}.missy-gpl-translation h1{font-size:20px}.missy-gpl-translation h2{font-size:17px}</style>

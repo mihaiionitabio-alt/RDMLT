@@ -96,7 +96,62 @@ try{if(top!==self&&top.MissyAlerts?.connect){
  window.MissyAlerts=top.MissyAlerts.connect(document,owner);return;
 }}catch{}
 const sources=new Map(),records=[],active=new Map(),rank='EWCA';
-let detailRefresh=()=>{},serial=0,paint=()=>{},refresh=()=>{},view='',picked=null,filter='',category='',history=false,query='',sort='priority',timer=0;
+let detailRefresh=()=>{},serial=0,paint=()=>{},refresh=()=>{},view='',picked=null,filter='',category='',history=false,query='',sort='priority',timer=0,onlyNew=false;
+const severities=new Set(),severityShown=r=>!severities.size||severities.has(r.level);
+// Alarm settings decide what announces itself, never what is recorded or counted.
+// Emergency ignores both. Session only, so no later session starts muted.
+// Three scopes: everything, a category, one monitored series (the id suffix, such
+// as B-H9). An alert announces only if every scope that covers it allows it.
+const categoriesOff=new Set(),categoryFloor=new Map(),seriesOff=new Set(),seriesFloor=new Map(),series=new Map();let floor='A';
+const seriesOf=r=>r.id.split('/')[1]||'';
+// Chart catalogue, when a workspace sends one. Optional: without it the series
+// seen this session are all there is.
+const catalogue=new Map();let catalogueRevision=0;
+function takeCatalogue(list){
+ if(!Array.isArray(list))return;
+ const next=new Map(),known=Object.values(categories),word=/^[a-z]{1,20}$/;
+ for(const e of list.slice(0,200)){
+  if(!e||typeof e.code!=='string'||!/^[A-Za-z0-9-]{1,14}$/.test(e.code)||typeof e.title!=='string'||!e.title.trim()||typeof e.group!=='string'||!word.test(e.group)||!known.includes(e.category))continue;
+  next.set(e.code,{code:e.code,title:e.title.trim().slice(0,160),group:e.group,category:e.category,inst:Array.isArray(e.inst)?e.inst.filter(x=>typeof x==='string'&&/^[A-Z]{1,4}$/.test(x)).slice(0,8):[]});
+ }
+ if(!next.size||JSON.stringify([...next])===JSON.stringify([...catalogue]))return;
+ // A dropped chart keeps its setting, and so keeps a row.
+ for(const [code,e] of catalogue)if(!next.has(code)&&(seriesOff.has(code)||seriesFloor.has(code)))series.set(code,{category:e.category,name:e.title});
+ catalogue.clear();for(const [code,e] of next)catalogue.set(code,e);
+ catalogueRevision++;
+}
+const chartsOf=c=>{
+ const listed=[...catalogue.values()].filter(e=>e.category===c);
+ const extra=[...series].filter(([code,v])=>v.category===c&&!catalogue.has(code)).sort((a,b)=>a[0].localeCompare(b[0])).map(([code,v])=>({code,title:v.name,group:listed.length?'other':''}));
+ return [...listed,...extra];
+};
+const titled=w=>w[0].toUpperCase()+w.slice(1);
+// Moved chart rules and the instruments of the loaded runs, asked of the live
+// analysis document. A moved rule is not a muted alarm: it changes what is flagged.
+let movedRules=new Map(),rulesKnown=false,loaded=new Set();
+function readProducer(){
+ const rules=new Map(),on=new Set();let gotRules=false,gotRuns=false;
+ for(const source of sources.values()){
+  if(source.mod!=='AN'||!live(source.d))continue;
+  try{const list=source.d.defaultView.ccNonDefault?.();
+   if(Array.isArray(list)){gotRules=true;for(const e of list.slice(0,200))
+    if(e&&typeof e.code==='string'&&/^[A-Za-z0-9-]{1,14}$/.test(e.code)&&Array.isArray(e.changes)&&e.changes.length)
+     rules.set(e.code,e.changes.slice(0,12).map(x=>String(x).slice(0,200)))}
+  }catch{}
+  try{const list=source.d.defaultView.ccInstruments?.();
+   if(Array.isArray(list)){gotRuns=true;for(const e of list)if(/^[A-Z]{1,4}$/.test(e?.platform))on.add(e.platform)}
+  }catch{}
+ }
+ // With no live producer the last answer stands.
+ if(gotRules){movedRules=rules;rulesKnown=true}
+ if(gotRuns)loaded=on;
+}
+const quiet=r=>{
+ if(r.level==='E')return '';
+ const key=seriesOf(r);
+ if(categoriesOff.has(r.category)||seriesOff.has(key))return 'off';
+ return [floor,categoryFloor.get(r.category),seriesFloor.get(key)].some(f=>f&&rank.indexOf(r.level)>rank.indexOf(f))?'quiet':'';
+};
 let enabled=false,playing=null,mutedUntil=0,blocked=false;
 try{enabled=localStorage.getItem('missy.alert.audio')==='on'}catch{}
 function stop(){if(playing){playing.pause();playing=null}}
@@ -159,6 +214,7 @@ function connect(d,mod){
   }
   if(prior&&prior.revision===revision&&JSON.stringify(facts)===JSON.stringify(prior.facts)){
    const changed=prior.lines.length!==lines.length||lines.some((e,i)=>e.label!==prior.lines[i].label||e.detail!==prior.lines[i].detail||!!e.open!==!!prior.lines[i].open||e.evidenceId!==prior.lines[i].evidenceId);
+   if(family){readProducer();prior.rules=movedRules.get(family)}
    prior.seen=stamp;prior.lines=lines;prior.inspect=inspect;prior.check=check;
    if(changed){detailRefresh();paint()}else refresh();
    return;
@@ -168,13 +224,17 @@ function connect(d,mod){
   const title=family?family+' · '+baseTitle:baseTitle;
   const tier=baseId.endsWith('-001')||baseId==='AN-116'?'Check incomplete':'Alert only';
   const row={n:++serial,id,source,mod,revision,level,title,tier,category:categories[baseId]||"Workspace health",impact,steps,facts,lines,start:stamp,seen:stamp,done:new Set(),inspect,check};
+  // Series are learnt from the alerts themselves, so a new chart needs no table.
+  if(family){readProducer();row.rules=movedRules.get(family)}
+  if(family)series.set(family,{category:row.category,name:lines[0]?.label.split(' · ')[1]||baseTitle});
   active.set(key,row);records.unshift(row);
   if(records.length>250){const index=records.findLastIndex(r=>r.end);if(index>=0)records.splice(index,1)}
-  tone(level);paint();
+  if(!quiet(row))tone(level);paint();
  }
  const ready=()=>{if(source.state!=='Ready'){source.state='Ready';set(mod+'-001',false);paint()}};
  const fail=()=>{source.state='Unavailable';set(mod+'-001',true);paint()};
  d.defaultView.addEventListener('pagehide',event=>{
+  readProducer();
   source.state='Offline';
   if(!event.persisted){
    sources.delete(d);
@@ -192,9 +252,14 @@ function connect(d,mod){
   source.coverage=Number.isSafeInteger(flagged)&&Number.isSafeInteger(total)&&flagged>=0&&flagged<=total&&total>0?{flaggedruns:flagged,chartedruns:total}:null;
   paint();
  }
- refresh();return Object.freeze({set,ready,fail,coverage});
+ function charts(list){
+  if(mod!=='AN'||!live(d)||sources.get(d)!==source)return;
+  const before=catalogueRevision;takeCatalogue(list);
+  if(catalogueRevision!==before)paint();
+ }
+ refresh();return Object.freeze({set,ready,fail,coverage,charts});
 }
-window.MissyAlerts=Object.freeze({connect,audio,view:k=>{if(view!==k){view=k;filter='';category='';query='';history=false;picked=null}},...(owner==='shell'?{}:connect(document,owner))});
+window.MissyAlerts=Object.freeze({connect,audio,view:k=>{if(view!==k){view=k;filter='';category='';query='';history=false;picked=null;severities.clear();onlyNew=false}},...(owner==='shell'?{}:connect(document,owner))});
 function init(){
  const host=document.createElement('div');host.id='missy-alerts';host.style.cssText='display:block!important;visibility:visible!important;position:fixed!important;z-index:2147483647!important;pointer-events:auto!important';
  const root=host.attachShadow({mode:'open'});
@@ -213,7 +278,7 @@ function init(){
  }),sound=btn('',()=>audio(!enabled));
  const contrast=btn('Display',()=>{host.dataset.mode=dlg.dataset.mode=({normal:'glare',glare:'dim',dim:'normal'})[dlg.dataset.mode];refresh()});
  host.dataset.mode=dlg.dataset.mode='normal';
- const backWheel=btn('‹ Back to wheel',()=>{showPage('wheel');paint();focusWheel()},'primary back');
+ const backWheel=btn('‹ Back to wheel',()=>returnToWheel(),'primary back');
  header.append(backWheel,heading,summary,close);
  const tabs=node('div',null,'tabs');
  const tabsList=[['','All'],...Object.entries(names)].map(([key,title])=>{
@@ -223,20 +288,21 @@ function init(){
  const order=node('select');order.setAttribute('aria-label','Order alerts');
  for(const [v,t] of [['priority','Severity & category'],['time','Newest'],['module','Workspace']])order.add(new Option(t,v));
  order.onchange=()=>{sort=order.value;paint()};
+ // Provenance for the log: only what differs from "everything announces".
+ const alarmSettings=()=>Object.fromEntries(Object.entries({floor:floor==='A'?null:floor,categoriesOff:[...categoriesOff],categoryFloors:Object.fromEntries(categoryFloor),seriesOff:[...seriesOff],seriesFloors:Object.fromEntries(seriesFloor)}).filter(([,v])=>v&&Object.keys(v).length));
  const download=btn('Save log',()=>{
-  const data=records.map(r=>({sequence:r.n,code:r.id,state:r.end?'ended':'active',tier:r.tier,level:r.level,workspace:names[r.mod],category:r.category,title:r.title,counts:Object.fromEntries(r.facts),first:r.start,last:r.seen,acknowledged:r.ack||null,ended:r.end||null,checked:[...r.done].map(i=>i+1),...(r.assessments?{assessments:r.assessments.map(({line,evidenceId,decision,at})=>({line,evidenceId,decision,at}))}:{})}));
-  const link=node('a');link.download='MISSY-alerts.json';link.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,oi:build.oi,writer:'Shared alerts',vi:build.vi,timeUnit:'Unix milliseconds',records:data},null,2)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  readProducer();
+  const data=records.map(r=>({sequence:r.n,code:r.id,state:r.end?'ended':'active',tier:r.tier,level:r.level,workspace:names[r.mod],category:r.category,title:r.title,counts:Object.fromEntries(r.facts),first:r.start,last:r.seen,acknowledged:r.ack||null,ended:r.end||null,checked:[...r.done].map(i=>i+1),...(quiet(r)?{alarm:quiet(r)==='off'?'off':'below-floor'}:{}),...(r.rules?{chartRule:r.rules}:{}),...(r.assessments?{assessments:r.assessments.map(({line,evidenceId,decision,at})=>({line,evidenceId,decision,at}))}:{})}));
+  const link=node('a');link.download='MISSY-alerts.json';link.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,oi:build.oi,writer:'Shared alerts',vi:build.vi,timeUnit:'Unix milliseconds',alarmSettings:alarmSettings(),chartRules:rulesKnown?[...movedRules].map(([code,changes])=>({code,changes})):null,records:data},null,2)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
  });
  const log=btn('',()=>{history=!history;picked=null;paint()});
  const testSound=node('select');testSound.setAttribute('aria-label','Preview alert sound');
  testSound.add(new Option('Test sound',''));
  for(const k of ['C','W','E'])testSound.add(new Option(levels[k]+' tone',k));
  testSound.onchange=()=>{if(testSound.value)tone(testSound.value,true);testSound.value=''};
- const level=node('select');level.setAttribute('aria-label','Filter by severity');
- for(const k of ['',...rank,'new'])level.add(new Option(k==='new'?'Unseen':k?levels[k]:'All severities',k));
- level.onchange=()=>paint();
- const reset=btn('Reset filters',()=>{level.value=filter=category=find.value=query='';sort=order.value='priority';history=false;paint()});
- controls.append(log,find,level,order,reset,sound,testSound,mute,contrast,download);
+ const unseen=btn('Unseen only',()=>{onlyNew=!onlyNew;paint()});
+ const reset=btn('Reset filters',()=>{filter=category=find.value=query='';severities.clear();onlyNew=false;sort=order.value='priority';history=false;paint()});
+ controls.append(log,find,unseen,order,reset,sound,testSound,mute,contrast,download);
  const grid=node('div',null,'grid'),list=node('div',null,'list'),detail=node('section'),footer=node('div',null,'foot');
  detailRefresh=()=>{detail.dataset.record=''};
  list.setAttribute('aria-label','Alert queue');list.setAttribute('role','group');
@@ -247,20 +313,95 @@ function init(){
  let chartSession=null;
 
  // Opening view: a three-ring wheel in the language of the navigation menu.
- // Workspace, then category, then alert. The list above stays the only list.
- let page='wheel',ws='AN',cat='',drawn='';
+ // Workspace, then category, then alert. Pages: wheel, category (one list),
+ // alert (the detail card alone), list (every alert, with the control bar) and
+ // hub (advanced settings: alarm categories and sensitivity).
+ let page='wheel',ws='AN',cat='',drawn='',since=0,group=null,chartPage=0;
  const svgNode=(type,attrs={})=>{const el=document.createElementNS('http://www.w3.org/2000/svg',type);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el};
  const wheel=node('div',null,'alert-wheel'),dial=svgNode('svg',{viewBox:'-180 -180 360 360','aria-label':'Three-ring alert wheel'});
  const rings={module:svgNode('g',{role:'group','aria-label':'Workspaces'}),topic:svgNode('g',{role:'group','aria-label':'Alert categories'}),destination:svgNode('g',{role:'group','aria-label':'Alerts in category'})};
- const hub=svgNode('g',{class:'wheel-hub',tabindex:'0',role:'button','aria-label':'Advanced settings: all alerts, order, filters, history, search, audio and Save log'});
+ const hub=svgNode('g',{class:'wheel-hub',tabindex:'0',role:'button','aria-label':'Advanced settings: alarm on or off and sensitivity, per category and per chart'});
  const hubText=svgNode('text',{class:'hub','text-anchor':'middle','aria-hidden':'true'});
  for(const [i,word] of ['Advanced','settings'].entries()){const t=svgNode('tspan',{x:0,y:i?9:-1});t.textContent=word;hubText.append(t)}
  hub.append(svgNode('circle',{r:38}),hubText);
- const hint=node('p','Workspace, category, alert. Arrow keys move within a ring; Tab changes ring; Enter selects.','wheel-hint');
- dial.append(rings.module,rings.topic,rings.destination,hub);wheel.append(dial,hint);
- header.after(wheel);
+ const guide='Workspace, category, alert. Arrow keys move within a ring; Tab changes ring; Enter selects.',hint=node('p',guide,'wheel-hint');
+ hint.setAttribute('role','status');
+ const ruleNote=node('p',null,'rule-note');ruleNote.setAttribute('role','status');
+ dial.append(rings.module,rings.topic,rings.destination,hub);wheel.append(dial,ruleNote,hint);
  const radii={module:[42,79],topic:[82,125],destination:[128,176]},MAX_OUTER=24;
  const categoryOrder=[...new Set(Object.values(categories)),'Workspace health'];
+ header.after(wheel);
+ const settings=node('section',null,'alarm-settings');settings.hidden=true;settings.setAttribute('aria-label','Advanced settings');
+ const choices=(title,cls)=>{const g=node('div',null,cls);g.setAttribute('role','group');g.setAttribute('aria-label',title);settings.append(node('h3',title),g);return g};
+ settings.append(node('p','These settings choose what announces itself: the sound, the header alarm border and the "new" jump. Alerts that are off or quiet are still recorded, counted, kept in History and written by Save log. This session only.','note'));
+ const changed=()=>{
+  if(playing?.dataset.preview==='no'&&![...active.values()].some(e=>!e.ack&&e.level===playing.dataset.level&&!quiet(e)))stop();
+  paint();
+ };
+ const floorGroup=choices('Alarm sensitivity, everything','floor-choices');
+ const sensitivity=[['A','All levels'],['C','Caution and above'],['W','Warning and above']];
+ const floorButtons=sensitivity.map(([k,t])=>{const b=btn(t,()=>{floor=k;changed()});floorGroup.append(b);return [k,b]});
+ settings.append(node('p','Warning and above is the highest setting. An Emergency always announces and cannot be switched off here. Where settings overlap, the stricter one applies.','note'));
+ // One row per category, with a row under it for each monitored series seen this
+ // session. A setting is kept, and its row stays, while the series raises nothing.
+ const categoryGroup=choices('Alarm categories and charts','category-choices'),settingRows=new Map();
+ function settingRow(label,off,floors,key,cls){
+  const line=node('div',null,cls),name=node('strong',label),count=node('span',null,'setting-count');
+  const toggle=btn('',()=>{off.has(key)?off.delete(key):off.add(key);changed()});
+  const select=node('select');select.setAttribute('aria-label',label+', alarm sensitivity');
+  for(const [k,t] of sensitivity)select.add(new Option(t,k));
+  select.onchange=()=>{select.value==='A'?floors.delete(key):floors.set(key,select.value);changed()};
+  const rule=node('span',null,'rule-text');
+  line.append(name,count,toggle,select,rule);
+  return {line,update(rows,changes){
+   rule.hidden=!changes;rule.textContent=changes?'Changed rule: '+changes.join('; '):'';
+   const on=!off.has(key);
+   toggle.textContent=on?'Alarm on':'Alarm off';toggle.setAttribute('aria-pressed',String(on));toggle.setAttribute('aria-label',label+', alarm '+(on?'on':'off'));
+   select.value=floors.get(key)||'A';
+   count.textContent=rows.length+' active'+(rows.some(quiet)?' · '+rows.filter(quiet).length+' not announcing':'');
+  }};
+ }
+ const categoryBlocks=new Map(categoryOrder.map(c=>{
+  const block=node('div',null,'category-block'),row=settingRow(c,categoriesOff,categoryFloor,c,'setting-row');
+  block.append(row.line);categoryGroup.append(block);return [c,{block,row}];
+ }));
+ const groupBoxes=new Map(),openGroups=new Map();let built='';
+ function groupBox(c,bucket,rows){
+  const id=c+'/'+bucket.key,codes=bucket.entries.map(e=>e.code);let box=groupBoxes.get(id);
+  if(!box){
+   const element=node('details',null,bucket.secondary?'chart-group secondary':'chart-group'),summary=node('summary');element.append(summary);
+   element.open=openGroups.get(id)??(rows.some(r=>codes.includes(seriesOf(r)))||codes.some(x=>seriesOff.has(x)||seriesFloor.has(x)||movedRules.has(x)));
+   element.ontoggle=()=>openGroups.set(id,element.open);
+   categoryBlocks.get(c).block.append(element);box={element,summary};groupBoxes.set(id,box);
+  }
+  const firing=rows.filter(r=>codes.includes(seriesOf(r))).length,off=codes.filter(x=>seriesOff.has(x)).length,changed=codes.filter(x=>movedRules.has(x)).length;
+  box.summary.textContent=bucket.title+' · '+codes.length+' chart'+(codes.length===1?'':'s')+(bucket.secondary?' · cannot fire on the loaded data':' · '+firing+' active')+(off?' · '+off+' alarm off':'')+(changed?' · '+changed+' rule changed':'');
+  return box.element;
+ }
+ function drawSettings(){
+  for(const [k,b] of floorButtons)b.setAttribute('aria-pressed',String(k===floor));
+  const rows=ordered(),plan=categoryOrder.map(c=>[c,bucketsOf(c),chartsOf(c).filter(e=>!e.group)]);
+  const shape=catalogueRevision+JSON.stringify(plan.map(([c,b])=>[c,b.map(x=>[x.key,x.entries.map(e=>e.code)])]));
+  if(built!==shape){
+   for(const {line} of settingRows.values())line.remove();
+   for(const {element} of groupBoxes.values())element.remove();
+   settingRows.clear();groupBoxes.clear();built=shape;
+  }
+  for(const [c,buckets,loose] of plan){
+   const {row,block}=categoryBlocks.get(c);
+   row.update(rows.filter(r=>r.category===c));
+   const changed=chartsOf(c).filter(e=>movedRules.has(e.code)).length;
+   if(changed)row.line.querySelector('.setting-count').textContent+=' · '+changed+' rule changed';
+   for(const [box,entries] of [[block,loose],...buckets.map(b=>[groupBox(c,b,rows),b.entries])])for(const e of entries){
+    let chart=settingRows.get(e.code);
+    if(!chart){chart=settingRow(e.code+' · '+e.title,seriesOff,seriesFloor,e.code,'setting-row series-row');settingRows.set(e.code,chart);box.append(chart.line)}
+    const mine=rows.filter(r=>seriesOf(r)===e.code),moved=movedRules.get(e.code);
+    chart.line.classList.toggle('firing',!!mine.length);chart.line.classList.toggle('changed',!!moved);chart.update(mine,moved);
+   }
+  }
+ }
+ wheel.after(settings);
+ const allAlerts=btn('All alerts',()=>{},'all');header.insertBefore(allAlerts,close);
  const categoriesOf=m=>{const own=new Set(Object.keys(definitions).filter(id=>id.startsWith(m+'-')).map(id=>categories[id]||'Workspace health'));return categoryOrder.filter(c=>own.has(c))};
  const highest=rows=>[...rank].find(l=>rows.some(r=>r.level===l))||'';
  const tally=rows=>[...rank].map(l=>[l,rows.filter(r=>r.level===l).length]).filter(([,n])=>n);
@@ -290,7 +431,7 @@ function init(){
    const counting=line===lines.length-1,r=radius-dir*((line-(lines.length-1)/2)*(size+1.8)+.33*size);
    const id='alert-arc-'+key+'-'+i+'-'+line,pt=t=>r*Math.cos(t)+' '+r*Math.sin(t);
    g.append(svgNode('path',{id,d:'M'+pt(a-dir*half)+' A'+r+' '+r+' 0 0 '+(dir>0?1:0)+' '+pt(a+dir*half),fill:'none',stroke:'none'}));
-   const text=svgNode('text',{'aria-hidden':'true','text-anchor':'middle',style:'font-size:'+(counting?5.4:font)+'px'});
+   const text=svgNode('text',{'aria-hidden':'true','text-anchor':'middle',style:'font-size:'+(counting?Math.min(5.4,(available/v.length-.5)/.6):font)+'px'});
    if(counting)text.setAttribute('class','number');
    const path=svgNode('textPath',{href:'#'+id,startOffset:'50%'});path.textContent=v;text.append(path);g.append(text);
   });
@@ -300,9 +441,13 @@ function init(){
   group.replaceChildren(...items.map((it,i)=>{
    const g=svgNode('g',{class:'sector '+role,role:'button',tabindex:i===tabStop?'0':'-1','aria-label':it.name});
    g.dataset.key=it.key;g.dataset.level=it.level;
+   if(it.state)g.dataset.state=it.state;
+   if(it.nav)g.dataset.nav='';
+   if(it.secondary)g.dataset.secondary='';
    if(it.inert)g.setAttribute('aria-disabled','true');
-   if(role!=='destination')g.setAttribute('aria-pressed',String(!!it.selected));
+   if(role!=='destination'&&!it.nav)g.setAttribute('aria-pressed',String(!!it.selected));
    g.append(svgNode('path',{class:'face',d:annulus(i,items.length,...radii[role])}));
+   if(it.rule){g.dataset.rule='';g.append(svgNode('path',{class:'rule-band',d:annulus(i,items.length,radii[role][1]-5,radii[role][1]-2.4)}))}
    const title=svgNode('title');title.textContent=it.name;g.append(title);
    arcText(g,role,i,items.length,radii[role],it.label,it.number,it.size);
    const act=()=>{if(!it.inert)it.action()};
@@ -318,24 +463,95 @@ function init(){
   }));
  }
  const sector=(role,key)=>[...rings[role].children].find(g=>g.dataset.key===key);
+ const grouped=c=>ws==='AN'&&[...catalogue.values()].some(e=>e.category===c);
+ const shownRows=()=>ordered().filter(severityShown);
+ const chartOff=(c,code)=>categoriesOff.has(c)||seriesOff.has(code);
+ const stateOf=(mine,allOff)=>mine.some(r=>r.level==='E')?'':allOff||mine.length&&mine.every(r=>quiet(r)==='off')?'off':mine.length&&mine.every(quiet)?'quiet':'';
+ const stateWords=s=>s==='off'?', alarm off':s?', below alarm sensitivity':'';
+ const canFire=(e,firing)=>!loaded.size||!e.inst?.length||firing.has(e.code)||e.inst.some(x=>loaded.has(x));
+ function bucketsOf(c){
+  const list=chartsOf(c),firing=new Set(ordered().map(seriesOf)),sign=e=>(e.inst||[]).join('+'),out=[];
+  const by=(items,f)=>items.reduce((m,e)=>m.set(f(e),[...(m.get(f(e))||[]),e]),new Map());
+  for(const [g,all] of by(list.filter(e=>e.group),e=>e.group)){
+   const mine=all.filter(e=>canFire(e,firing)),parts=by(mine,sign);
+   if(mine.length>MAX_OUTER&&parts.size>1)for(const [sig,entries] of parts)out.push({key:g+'|'+sig,title:titled(g)+' '+sig,entries});
+   else if(mine.length)out.push({key:g,title:titled(g),entries:mine});
+  }
+  for(const [sig,entries] of by(list.filter(e=>e.group&&!canFire(e,firing)),sign))out.push({key:'!'+sig,title:sig+' only',entries,secondary:true});
+  return out;
+ }
+ function enterGroups(c){selectCategory(c,shownRows());group='@active';chartPage=0;drawn='';drawWheel();sector('topic','@active')?.focus({preventScroll:true})}
+ function leaveGroups(){group=null;drawn='';drawWheel();sector('topic',cat)?.focus({preventScroll:true})}
+ function selectGroup(key){
+  if(group===key)return;
+  group=key;chartPage=0;
+  for(const g of rings.topic.children)g.setAttribute('aria-pressed',String(g.dataset.key===key));
+  drawOuter(shownRows());
+ }
+ function drawGroups(rows){
+  const inCat=rows.filter(r=>r.mod===ws&&r.category===cat);
+  const items=[{key:'@back',level:'',nav:true,size:6.2,label:'Categories',number:'‹ back',name:'Back to alert categories',action:leaveGroups},
+   {key:'@active',level:highest(inCat),state:stateOf(inCat,categoriesOff.has(cat)),size:6.6,label:'Active',number:printed(inCat),selected:group==='@active',inert:!inCat.length,
+    name:'All active '+cat+' alerts, '+spoken(inCat)+(inCat.length?'. Open the list':''),preview:()=>selectGroup('@active'),action:()=>openCategory(cat)}];
+  for(const bucket of bucketsOf(cat)){
+   const {key:g,title,secondary}=bucket,codes=bucket.entries.map(e=>e.code),mine=inCat.filter(r=>codes.includes(seriesOf(r)));
+   const state=stateOf(mine,codes.every(code=>chartOff(cat,code))),changed=codes.filter(code=>movedRules.has(code)).length;
+   items.push({key:g,level:highest(mine),state,secondary,rule:!!changed,size:6.6,label:title,number:(changed?'RULE · ':'')+(state?state.toUpperCase()+' · ':'')+(secondary?codes.length+' charts':printed(mine)),selected:group===g,
+    name:title+', '+codes.length+' charts'+(secondary?', cannot fire on the loaded data':', '+spoken(mine))+stateWords(state)+(changed?', '+changed+' with a changed rule':''),preview:()=>selectGroup(g),
+    action:()=>{selectGroup(g);rings.destination.querySelector('[tabindex="0"]')?.focus({preventScroll:true})}});
+  }
+  ring('topic',items);
+ }
+ // A chart with nothing active: present, never mistaken for a clean default one.
+ function idleChart(e,rows,size,order,secondary){
+  const hidden=ordered().some(r=>r.mod===ws&&seriesOf(r)===e.code),state=chartOff(cat,e.code)?'off':'',moved=movedRules.get(e.code);
+  return {key:'chart:'+e.code,order,level:'',state,size,secondary,rule:!!moved,inert:true,label:e.code,number:(moved?'RULE · ':'')+(state?'OFF · ':'')+(hidden?'hidden':'0'),
+   name:e.code+', '+e.title+(hidden?', alert hidden by the severity filter':', no active alert')+stateWords(state)+(secondary?', cannot fire on the loaded data':'')+(moved?', changed rule: '+moved.join('; '):'')};
+ }
+ // Every chart of one bucket: firing first, then changed rules, then catalogue order.
+ function drawCharts(rows){
+  const bucket=bucketsOf(cat).find(b=>b.key===group),items=[];
+  if(!bucket)return;
+  for(const e of bucket.entries){
+   const mine=rows.filter(r=>r.mod===ws&&seriesOf(r)===e.code),moved=movedRules.has(e.code);
+   for(const r of mine){const state=quiet(r);items.push({key:String(r.n),order:rank.indexOf(r.level),level:r.level,state,rule:moved,label:e.code,number:(moved?'RULE · ':'')+(state?state.toUpperCase()+' · ':'')+r.level,
+     name:e.code+', '+e.title+', '+levels[r.level]+', '+r.id+(r.ack?', acknowledged':', new')+stateWords(state)+(moved?', changed rule: '+movedRules.get(e.code).join('; '):''),action:()=>reveal(r)})}
+   if(!mine.length)items.push(idleChart(e,rows,0,rank.length+(moved?0:1),bucket.secondary));
+  }
+  items.sort((a,b)=>a.order-b.order);
+  const size=items.length>12?5:6.4,per=items.length>MAX_OUTER?MAX_OUTER-1:MAX_OUTER,pages=Math.max(1,Math.ceil(items.length/per));
+  chartPage%=pages;
+  const shown=items.slice(chartPage*per,(chartPage+1)*per).map(it=>({...it,size}));
+  if(pages>1){
+   const rest=items.length-(chartPage+1)*per;
+   shown.push({key:'more',level:'',nav:true,size,label:rest>0?'+'+rest:'First',number:rest>0?'more':'page',name:rest>0?rest+' more '+bucket.title+' charts. Show them':'Back to the first '+bucket.title+' charts',
+    action:()=>{chartPage++;drawOuter(shownRows());sector('destination','more')?.focus({preventScroll:true})}});
+  }
+  ring('destination',shown);
+ }
  function openCategory(key){
-  showPage('list');history=false;filter=ws;category=key;level.value=query=find.value='';picked=null;paint();
+  showPage('category');history=false;filter=ws;category=key;query=find.value='';picked=null;paint();
   list.scrollTop=0;(list.querySelector('[aria-pressed=true]')||backWheel).focus();
  }
  function drawOuter(rows){
+  if(group&&group!=='@active'){drawCharts(rows);return}
   const inCat=rows.filter(r=>r.mod===ws&&r.category===cat);
   const shown=inCat.length>MAX_OUTER?inCat.slice(0,MAX_OUTER-1):inCat;
   const size=shown.length>12?5:6.4;
   const items=shown.map(r=>{
    const series=r.id.split('/')[1];
-   return {key:String(r.n),level:r.level,size,label:series||r.id,number:shown.length>10?r.level:levels[r.level],
-    name:r.title+', '+levels[r.level]+', '+r.id+(r.ack?', acknowledged':', new'),
-    action:()=>{reveal(r);if(innerWidth<850)detail.scrollIntoView({block:'start'})}};
+   const state=quiet(r),word=shown.length>10?r.level:levels[r.level];
+   const moved=series&&movedRules.has(series);
+   return {key:String(r.n),level:r.level,state,rule:!!moved,size,label:series||r.id,number:(moved?'RULE · ':'')+(state?state.toUpperCase()+' · '+r.level:moved?r.level:word),
+    name:(moved?'Changed rule. ':'')+r.title+', '+levels[r.level]+', '+r.id+(r.ack?', acknowledged':', new')+(state==='off'?', alarm off':state?', below alarm sensitivity':''),
+    action:()=>reveal(r)};
   });
   if(shown.length<inCat.length){
    const rest=inCat.slice(shown.length);
    items.push({key:'more',level:highest(rest),size,label:'+'+rest.length,number:'more',name:rest.length+' more alerts in '+cat+', '+spoken(rest)+'. Open the list',action:()=>openCategory(cat)});
   }
+  if(ws==='AN')for(const e of chartsOf(cat))
+   if(movedRules.has(e.code)&&items.length<MAX_OUTER&&!ordered().some(r=>r.category===cat&&seriesOf(r)===e.code&&severityShown(r)))items.push(idleChart(e,rows,size,0,false));
   if(!items.length)items.push({key:'none',level:'',size:6.4,label:'No alerts',number:'0',inert:true,name:(cat||'Category')+', no alerts'});
   ring('destination',items);
  }
@@ -347,37 +563,61 @@ function init(){
  }
  function chooseDefault(rows){
   const top=rows.find(r=>r.mod===ws);
-  cat=top?.category||categoriesOf(ws)[0];
+  cat=top?.category||ws==='AN'&&movedRules.size&&'Control charts'||categoriesOf(ws)[0];
  }
  function drawWheel(){
-  const rows=ordered();
-  const signature=ws+'|'+rows.map(r=>[r.n,r.level,r.ack?1:0,r.mod,r.category,r.title].join(':')).join(';');
+  const all=ordered(),rows=all.filter(severityShown),hidden=all.length-rows.length;
+  hint.textContent=severities.size?'Showing '+[...rank].filter(l=>severities.has(l)).map(l=>levels[l]).join(' and ')+' only. '+hidden+' other active '+(hidden===1?'alert is':'alerts are')+' hidden.':guide;
+  if(group)hint.textContent=(severities.size?hint.textContent+' ':'')+cat+' by group. Escape returns to the categories.';
+  const moved=[...movedRules];ruleNote.hidden=!moved.length;
+  ruleNote.textContent=moved.length?'Changed chart rule on '+moved.length+' chart'+(moved.length>1?'s':'')+': '+moved.slice(0,3).map(([code,changes])=>code+' ('+changes.join('; ')+')').join(', ')+(moved.length>3?' and '+(moved.length-3)+' more':'')+'. Flags are computed with it, even where nothing is raised.':'';
+  const signature=ws+'|'+JSON.stringify([moved,[...loaded]])+[...severities].sort().join('')+'|'+JSON.stringify([group,chartPage,catalogueRevision,floor,...[categoriesOff,categoryFloor,seriesOff,seriesFloor].map(x=>[...x])])+'|'+rows.map(r=>[r.n,r.level,r.ack?1:0,r.mod,r.category,r.title].join(':')).join(';');
   if(signature===drawn)return;
   drawn=signature;
   const at=wheel.contains(root.activeElement)&&root.activeElement.closest('.sector');
   const held=at&&[at.classList[1],at.dataset.key];
-  if(!categoriesOf(ws).includes(cat))chooseDefault(rows);
+  // A severity filter must not leave the outer ring on a category it has emptied.
+  if(group&&!grouped(cat))group=null;
+  if(group&&group!=='@active'&&!bucketsOf(cat).some(b=>b.key===group))group='@active';
+  const emptied=!group&&severities.size&&!rows.some(r=>r.mod===ws&&r.category===cat)&&rows.some(r=>r.mod===ws);
+  if(!categoriesOf(ws).includes(cat)||emptied)chooseDefault(rows);
   ring('module',Object.entries(names).map(([m,title])=>{
    const mine=rows.filter(r=>r.mod===m);
-   return {key:m,level:highest(mine),size:6.5,label:title,number:printed(mine),selected:m===ws,name:title+', '+spoken(mine),
-    action:()=>{ws=m;chooseDefault(ordered());drawn='';drawWheel();sector('module',m)?.focus()}};
+   const changed=m==='AN'&&movedRules.size;
+   return {key:m,rule:!!changed,level:highest(mine),size:6.5,label:title,number:(changed?'RULE · ':'')+printed(mine),selected:m===ws,name:title+', '+spoken(mine)+(changed?', '+movedRules.size+' charts with a changed rule':''),
+    action:()=>{ws=m;group=null;chooseDefault(ordered().filter(severityShown));drawn='';drawWheel();sector('module',m)?.focus()}};
   }));
-  ring('topic',categoriesOf(ws).map(c=>{
+  rings.topic.setAttribute('aria-label',group?'Chart groups':'Alert categories');
+  if(group)drawGroups(rows);
+  else ring('topic',categoriesOf(ws).map(c=>{
    const mine=rows.filter(r=>r.mod===ws&&r.category===c);
-   return {key:c,level:highest(mine),size:6.6,label:c,number:printed(mine),selected:c===cat,inert:!mine.length,name:c+', '+spoken(mine),
-    preview:()=>selectCategory(c,ordered()),action:()=>{selectCategory(c,ordered());openCategory(c)}};
+   // Off (or wholly below the floor) still shows its count; it must not look empty.
+   const state=stateOf(mine,categoriesOff.has(c)),opens=grouped(c);
+   const changed=ws==='AN'?chartsOf(c).filter(e=>movedRules.has(e.code)).length:0;
+   return {key:c,level:highest(mine),state,size:6.6,label:c,number:(changed?'RULE · ':'')+(state?state.toUpperCase()+' · ':'')+printed(mine),rule:!!changed,selected:c===cat,inert:!mine.length&&!opens,name:c+', '+spoken(mine)+stateWords(state)+(changed?', '+changed+' with a changed rule':'')+(opens?'. Open chart groups':''),
+    preview:()=>selectCategory(c,ordered().filter(severityShown)),action:()=>{if(opens)enterGroups(c);else{selectCategory(c,shownRows());openCategory(c)}}};
   }));
   drawOuter(rows);
   if(held)(sector(held[0],held[1])||rings[held[0]].querySelector('[tabindex="0"]'))?.focus({preventScroll:true});
  }
- function focusWheel(){const c=sector('topic',cat);(c&&!c.hasAttribute('aria-disabled')?c:sector('module',ws))?.focus({preventScroll:true})}
+ function focusWheel(){const c=sector('topic',group||cat);(c&&!c.hasAttribute('aria-disabled')?c:sector('module',ws))?.focus({preventScroll:true})}
  function showPage(next){
   page=next;
-  dlg.classList.toggle('wheeling',page==='wheel');
-  wheel.hidden=page!=='wheel';backWheel.hidden=page==='wheel';
-  if(page==='wheel'){history=false;filter=category='';drawn=''}
+  dlg.classList.toggle('wheeling',page==='wheel');dlg.dataset.page=page;
+  wheel.hidden=page!=='wheel';backWheel.hidden=page==='wheel';settings.hidden=page!=='hub';allAlerts.hidden=page!=='wheel';
+  if(page==='wheel'){history=false;filter=category='';onlyNew=false;drawn=''}
  }
- const openSettings=()=>{showPage('list');filter=category='';paint();log.focus()};
+ function returnToWheel(){
+  const from=page,shown=page==='alert'&&picked;
+  showPage('wheel');paint();
+  const at=shown&&sector('destination',String(shown.n));
+  if(at)at.focus({preventScroll:true});
+  else if(from==='hub')hub.focus();
+  else if(from==='list')allAlerts.focus();
+  else focusWheel();
+ }
+ const openSettings=()=>{showPage('hub');paint();floorButtons[0][1].focus()};
+ allAlerts.onclick=()=>{showPage('list');history=false;filter=category='';picked=null;paint();log.focus()};
  hub.onclick=openSettings;
  hub.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();openSettings()}};
  function leaveChart(focus=true){
@@ -537,27 +777,39 @@ function init(){
  function openPanel(){
   if(dlg.open)return;
   const top=ordered()[0];
-  ws=top?.mod||(names[owner]?owner:'AN');cat='';
+  ws=top?.mod||(names[owner]?owner:'AN');cat='';group=null;severities.clear();
   dlg.showModal();notifyVisibility();showPage('wheel');find.value=query;paint();focusWheel();
  }
  let restoring=true;
  dlg.onclose=()=>{if(playing?.dataset.preview==='yes')stop();notifyVisibility();mount();if(restoring)chip.focus({preventScroll:true});restoring=true};
  dlg.addEventListener('keydown',e=>{e.stopPropagation();if(e.key!=='Escape')return;e.preventDefault();
-   if(page==='list'){showPage('wheel');paint();focusWheel()}else dlg.close()});
+   if(page!=='wheel')returnToWheel();else if(group)leaveGroups();else dlg.close()});
  const badge=l=>node('span',l,'badge '+l);
+ // Header counts are the severity filter. All off means every severity.
+ // The numbers stay unfiltered so hidden alerts remain visible.
+ const severityToggles=[...rank].map(l=>{
+  const b=btn('',()=>{severities.has(l)?severities.delete(l):severities.add(l);paint()},'count'),n=node('b','0');
+  b.dataset.level=l;b.title='Show '+levels[l]+' alerts';b.append(badge(l),n);summary.append(b);return [l,b,n];
+ });
 
  const time=t=>new Date(t).toLocaleTimeString('en-GB');
  const priority=(a,b)=>rank.indexOf(a.level)-rank.indexOf(b.level)||a.category.localeCompare(b.category)||b.n-a.n;
  const ordered=()=>[...active.values()].filter(r=>r.source.state!=='Offline'&&live(r.source.d)).sort(priority);
- function reveal(row){showPage('list');history=false;filter=category=level.value='';query=find.value='';picked=row;paint();list.querySelector('[aria-pressed=true]')?.focus()}
+ function reveal(row){
+  leaveChart(false);
+  history=false;filter=category='';query=find.value='';picked=row;since=serial;ws=row.mod;cat=row.category;
+  if(group)group=!grouped(cat)?null:bucketsOf(cat).some(b=>b.key===group&&b.entries.some(e=>e.code===seriesOf(row)))?group:'@active';
+  showPage('alert');detail.dataset.record='';paint();dlg.scrollTop=0;backWheel.focus({preventScroll:true});
+ }
  refresh=()=>{
-  const rows=ordered(),fresh=rows.filter(x=>!x.ack),urgent=fresh[0],topRow=rows[0];
+  const rows=ordered(),fresh=rows.filter(x=>!x.ack),topRow=rows[0];
   const online=[...sources.values()].filter(s=>live(s.d)&&s.state==='Ready');
   const current=online.some(s=>visible(s.d));
   const muted=Date.now()<mutedUntil;
   chip.classList.toggle('muted',muted);
-  const msg=rows.length?rows.length+' · '+fresh.length+' new':current?'0 active':'No feed';
-  chip.classList.toggle('urgent',!!urgent&&'WE'.includes(urgent.level));
+  const calling=fresh.filter(r=>!quiet(r)),held=rows.filter(quiet).length;
+  const msg=rows.length?rows.length+' · '+calling.length+' new'+(held?' · '+held+' quiet':''):current?'0 active':'No feed';
+  chip.classList.toggle('urgent',!!calling[0]&&'WE'.includes(calling[0].level));
   chip.replaceChildren(topRow?badge(topRow.level):node('i',null,current?'online':''),node('strong','Alerts'),node('span',msg+(muted?' · M':'')));
   chip.setAttribute('aria-label','Alerts · '+msg+(topRow?' · '+topRow.title:''));
   chip.title=topRow?names[topRow.mod]+' · '+topRow.title:'Open alert queue and check monitoring coverage';
@@ -568,14 +820,19 @@ function init(){
   }
   const jump=summary.querySelector('.new');
   const restoreNew=jump&&root.activeElement===jump;
-  for(const child of [...summary.children])if(child!==jump)child.remove();
-  for(const l of rank){const x=node('span',null,'count');x.append(badge(l),node('b',rows.filter(r=>r.level===l).length));x.title=levels[l];summary.insertBefore(x,jump)}
+  for(const [l,b,n] of severityToggles){
+   const count=rows.filter(r=>r.level===l).length;n.textContent=count;
+   b.setAttribute('aria-pressed',String(severities.has(l)));
+   b.setAttribute('aria-label',levels[l]+', '+count+' active, severity filter');
+  }
+  // A single open alert stays undisturbed; only a later arrival offers a jump.
+  const waiting=page==='alert'?calling.filter(r=>r.n>since&&r!==picked):calling,urgent=waiting[0];
   if(urgent){
    if(jump && jump.dataset.record!==String(urgent.n))jump.remove();
    const action=(jump?.isConnected && jump)||btn('',()=>reveal(urgent),'new');
    action.dataset.record=String(urgent.n);
    action.onclick=()=>reveal(urgent);
-   action.textContent=fresh.length+' new · '+urgent.id+' · '+Math.floor((Date.now()-urgent.start)/1000)+'s ↗';
+   action.textContent=waiting.length+' new · '+urgent.id+' · '+Math.floor((Date.now()-urgent.start)/1000)+'s ↗';
    if(!action.isConnected)summary.append(action);
   }else jump?.remove();
   if(restoreNew)summary.querySelector('.new')?.focus({preventScroll:true});
@@ -597,6 +854,8 @@ function init(){
    return;
   }
   const heading=node('div',null,'meta');heading.append(badge(r.level),node('strong',levels[r.level]+'  /  '+r.id),node('span',names[r.mod]));heading.append(node('b',r.tier,'tier'));
+  if(r.rules)heading.append(node('b','Chart rule changed','tier'));
+  if(quiet(r))heading.append(node('b',quiet(r)==='off'?'Alarm off':'Below alarm sensitivity','tier'));
   const state=r.end?'Ended '+time(r.end):!live(r.source.d)?'Source offline':r.ack?'Acknowledged '+time(r.ack):'Needs acknowledgment';
   detail.append(heading,node('h2',r.title),node('p',r.impact,'impact'),node('div',state+'   ·   First seen '+time(r.start)+'   ·   Last check '+time(r.seen),'when'));
   const facts=node('div',null,'facts');
@@ -641,7 +900,7 @@ function init(){
   });
   const actions=node('div',null,'actions');
   if(!r.end&&r.source.state!=='Offline'){
-   if(!r.ack)actions.append(btn('Acknowledge',()=>{r.ack=Date.now();if(playing?.dataset.level===r.level&&!ordered().some(e=>!e.ack&&e.level===r.level))stop();paint();close.focus()},'primary'));
+   if(!r.ack)actions.append(btn('Acknowledge',()=>{r.ack=Date.now();if(playing?.dataset.level===r.level&&!ordered().some(e=>!e.ack&&e.level===r.level&&!quiet(e)))stop();paint();close.focus()},'primary'));
    if((r.inspect||r.lines[0]?.chart)&&visible(r.source.d))actions.append(btn(r.id==='IQ-210'?'Open Why Review?':'Show evidence',()=>{
      if(host.closest('dialog[open]')){
        const notice=detail.querySelector('.note');
@@ -656,13 +915,26 @@ function init(){
   }
  }
  paint=()=>{
+  if(dlg.open)readProducer();
+  // Follow the open alert when its source replaces the record (recheck, new counts).
+  if(page==='alert'&&picked?.end){const next=active.get(picked.source.id+'/'+picked.id);if(next){picked=next;since=Math.max(since,next.n)}}
   refresh();if(!dlg.open)return;
   if(chartSession&&(chartSession.r.end||!live(chartSession.r.source.d)||chartSession.r.lines[chartSession.index]?.evidenceId!==chartSession.line.evidenceId))leaveChart(false);
   if(page==='wheel')drawWheel();
-  heading.textContent=page==='list'&&category?'Alerts · '+category:'Alerts';
+  if(page==='hub'){heading.textContent='Alerts · Advanced settings';drawSettings();return}
+  if(page==='alert'){
+   if(!picked){returnToWheel();return}
+   // An ended alert stays on screen as ended; another one never takes its place.
+   const shown=picked.n+(picked.end?' ended':'');
+   const keep=detail.contains(root.activeElement)&&detail.dataset.record===shown&&!(picked.ack&&detail.querySelector('.primary'));
+   if(!keep){detail.dataset.record=shown;show(picked)}
+   return;
+  }
+  heading.textContent=page==='category'?'Alerts · '+category:'Alerts';
   for(const [k,b] of tabsList)b.setAttribute('aria-pressed',String(k===filter));
   log.textContent=history?'Show active':'History';log.setAttribute('aria-pressed',String(history));
-  const rows=(history?records:ordered()).filter(r=>(!level.value||(level.value==='new'?!r.ack:r.level===level.value))&&(!filter||r.mod===filter)&&(!category||r.category===category)&&[r.title,r.id,r.category,names[r.mod],levels[r.level],...r.lines.flatMap(e=>[e.label,e.detail])].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  unseen.setAttribute('aria-pressed',String(onlyNew));
+  const rows=(history?records:ordered()).filter(r=>severityShown(r)&&(!onlyNew||!r.ack)&&(!filter||r.mod===filter)&&(!category||r.category===category)&&[r.title,r.id,r.category,names[r.mod],levels[r.level],...r.lines.flatMap(e=>[e.label,e.detail])].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
 
   if(history&&sort==='priority')rows.sort(priority);
   if(sort==='time')rows.sort((a,b)=>b.n-a.n);
@@ -685,7 +957,7 @@ function init(){
    const b=btn('',()=>{picked=row;paint();if(innerWidth<850)detail.scrollIntoView({block:'start'});else list.querySelector('[aria-pressed=true]')?.focus()},'row');
    b.dataset.record=row.n;b.dataset.code=row.id;b.dataset.category=row.category;b.dataset.level=row.level;b.setAttribute('aria-pressed',String(picked===row));
    const line=node('span',null,'identity');
-   line.append(node('span',row.id+'  ·  '+(row.end?'Ended':row.ack?'Seen':'New')+'  ·  '+time(row.start)));
+   line.append(node('span',row.id+'  ·  '+(row.end?'Ended':row.ack?'Seen':'New')+'  ·  '+time(row.start)+(quiet(row)==='off'?'  ·  Alarm off':quiet(row)?'  ·  Quiet':'')));
    const chart=row.id.includes('/')?row.lines[0]?.label.split(' · ')[1]:'';
    b.append(badge(row.level),line,node('strong',chart||row.title));list.append(b);
   }

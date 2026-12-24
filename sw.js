@@ -15,6 +15,18 @@ self.addEventListener('fetch', event => {
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
+    // The loader and the document it checks must come from the same build. The
+    // loader carries a SHA-256 of the document and refuses to start when they
+    // disagree, so serving one from an installed copy and fetching the other
+    // from the network fails the check outright. Serve them from cache only
+    // when BOTH are installed; otherwise let both go to the network together.
+    const PAIR = ['investigations/console-handoff.js',
+                  'investigations/blind-assets/console-document.js'];
+    if (PAIR.some(p => url.pathname.endsWith(p))) {
+      const both = await Promise.all(
+        PAIR.map(p => cache.match(new URL(p, self.registration.scope).href, { ignoreSearch: true })));
+      if (!both.every(Boolean)) return fetch(req);
+    }
     // ignore cache-busting query strings when matching the installed copy
     const hit = await cache.match(req, { ignoreSearch: true });
     if (hit) return hit;
