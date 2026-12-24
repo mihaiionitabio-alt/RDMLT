@@ -1,7 +1,7 @@
 "use strict";
 const CaseConsole=(()=>{
  let resource, verification;
- const digest='e6c7898ee3200a6bbcd2c8bcd7b8b93c9bde5145f9c630c1e9c1cf03ba6f0a25';
+ const digest='d30e4869d5d39dfae938d0aa0d2a5c2df8e3ffe3b7e8ac7307dde9989d8a65b4';
  function loadDocument(){
   if(!resource)resource=(async()=>{
    if(!window.missyConsoleDocument)await new Promise((ok,fail)=>{
