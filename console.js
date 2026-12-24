@@ -665,17 +665,18 @@ const STEP_PCT={0:0,1:12,2:40,3:70,4:100};
    and takes no space at all when there is nothing to report. It counts only
    bytes that really came over the network - a file served from cache arrived
    instantly and would otherwise flatter the figure. */
-const net={got:0,total:0,busy:false,samples:[],stop:0,lastAdd:0};
+const net={got:0,total:0,busy:false,samples:[],stop:0,lastAdd:0,waiting:null};
 function netStart(){net.got=0;net.total=0;net.busy=true;net.samples.length=0;net.lastAdd=performance.now();}
 function netTotal(t){if(t>0)net.total=t;}
 function netAdd(b){
  if(!(b>0))return;
+ net.waiting=null;
  const now=performance.now();
  // a load after a quiet spell starts its own count rather than adding to the last
  if(!net.busy&&net.stop&&now-net.stop>8000){net.got=0;net.total=0;net.samples.length=0;}
  net.got+=b;net.busy=true;net.lastAdd=now;
 }
-function netDone(){net.busy=false;net.stop=performance.now();net.total=0;}
+function netDone(){net.waiting=null;net.busy=false;net.stop=performance.now();net.total=0;}
 function netRate(){
  const now=performance.now();
  net.samples.push([now,net.got]);
@@ -703,6 +704,9 @@ function showNet(text){
  }
 }
 function renderNet(){
+ // A file in flight has no size or rate to report yet: name it and count seconds.
+ const w=net.waiting;
+ if(w){showNet('receiving '+w.name+(w.more?' +'+w.more:'')+' · '+Math.round((performance.now()-w.from)/1000)+' s');return;}
  if(!net.busy&&(!net.stop||performance.now()-net.stop>5000)){showNet('');return;}
  const rate=netRate(),mb=net.got/1048576,bits=[];
  // finished: report what arrived, not a rate of zero
@@ -746,11 +750,17 @@ function step(n,text){
 // resolution come from: the shell cannot see inside the fetch, but it can see
 // every file the module pulls once the document itself has arrived.
 function trackInner(k,f){
- const seen=new Set();let bytes=0;
- const timer=setInterval(()=>{
-  if(frames.get(k)!==f||!$('loading').open){clearInterval(timer);netDone();return;}
-  let perf;try{perf=f.contentWindow&&f.contentWindow.performance;}catch(e){clearInterval(timer);return;}
+ if(f.__tracker)clearInterval(f.__tracker);
+ const seen=f.__seen||(f.__seen=new Set());let waitUrl='',waitFrom=0,waitLogged=false;
+ const shortName=u=>decodeURIComponent(u.split('/').pop().split('?')[0]).slice(0,44)||'document';
+ const clearWait=()=>{if(net.waiting?.frame===f)net.waiting=null;};
+ const poll=()=>{
+  if(frames.get(k)!==f){clearInterval(timer);netDone();return;}
+  let win,perf,doc;
+  try{win=f.contentWindow;if(!win||win.location.href==='about:blank')return;perf=win.performance;doc=win.document;}catch(e){clearInterval(timer);return;}
   if(!perf||!perf.getEntriesByType)return;
+  // only the module being opened writes to the panel; others still count bytes
+  const shown=$('loading').open&&k===active;
   // The module has its own performance clock; line the two up so a file is
   // reported at the moment it finished rather than the moment it was noticed.
   let skew=0;
@@ -760,18 +770,27 @@ function trackInner(k,f){
     .sort((a,b)=>a.responseEnd-b.responseEnd);   // the order they really arrived
   for(const x of rows){
    seen.add(x.name);
-   const finished=skew+x.responseEnd;
    const fromNet=!(x.deliveryType||'');
    const kb=fromNet?(x.transferSize||x.encodedBodySize||x.decodedBodySize||0)/1024:0;
    netAdd(kb*1024);
-   const name=decodeURIComponent(x.name.split('/').pop().split('?')[0]).slice(0,44)||'document';
-   bytes+=kb;
-   logLine(name+' · '+(kb>=1?Math.round(kb).toLocaleString('en-US')+' KB':'from cache')
-           +' · '+Math.round(x.duration)+' ms',false,finished);
+   if(shown)logLine(shortName(x.name)+' · '+(kb>=1?Math.round(kb).toLocaleString('en-US')+' KB':'from cache')
+           +' · '+Math.round(x.duration)+' ms',false,skew+x.responseEnd);
   }
-  if(seen.size)setPct(40+Math.min(55,seen.size*1.6));
- },250);
- return timer;
+  if(shown&&seen.size)setPct(40+Math.min(55,seen.size*1.6));
+  // A resource has no timing entry until it has finished, so what is still in
+  // flight has to be read from the document that is asking for it.
+  const pending=doc.readyState==='complete'?[]:
+    [...doc.querySelectorAll('script[src],link[rel=stylesheet][href]')]
+      .map(e=>e.src||e.href).filter(u=>/^https?:/.test(u)&&!seen.has(u));
+  if(!pending.length){waitUrl='';clearWait();return;}
+  const now=performance.now(),more=pending.length-1;
+  if(pending[0]!==waitUrl){waitUrl=pending[0];waitFrom=now;waitLogged=false;clearWait();}
+  if(now-waitFrom<2000)return;
+  net.waiting={frame:f,name:shortName(waitUrl),more,from:waitFrom};net.busy=true;
+  if(shown&&!waitLogged){waitLogged=true;logLine('receiving '+shortName(waitUrl)+(more?' and '+more+' more':''));}
+ };
+ const timer=setInterval(poll,250);
+ f.__tracker=timer;f.__poll=poll;
 }
 function bootEvent(key,label,failed=false,cause=''){
  if(!failed && bootRecords.some(row=>row.includes('[OK] '+label)))return;
@@ -804,9 +823,11 @@ function complete(k,id){
  queueMicrotask(dispatchTransfer);
  const f=frames.get(k);if(active!==k || activeId!==id || !f)return;
  clearTimeout(timer);clearTimeout(delayPanel);
+ f.__poll?.();   // log what arrived since the last tick
  step(4,'Displayed '+destinationName(k,id));
  gate(f,false);f.dataset.visibleDestination=id;
  $('stage').setAttribute('aria-busy','false');$('loading').close();queueMicrotask(scheduleWarmup);
+ if(f.__tracker){clearInterval(f.__tracker);f.__tracker=0;netDone();}
  examination.admitted();
  const entry=stack.at(-1);
  if(k==='catrina-home' && entry?.restoreDemo){
@@ -868,8 +889,12 @@ function makeFrame(k,prepare=false){
  f.hidden=k!==active;gate(f,true);
  f.addEventListener('load',()=>{
    if(frames.get(k)!==f)return;
+   // An iframe inserted without a src gets about:blank and fires load for it.
+   // That empty document is not the module: flagging it reports an arrival that
+   // has not happened and starts a tracker with nothing to track.
+   let inner='';try{inner=f.contentWindow.location.href;}catch(e){}
+   if(inner==='about:blank')return;
    f.dataset.document='yes';
-   try{trackInner(k,f);}catch(e){}
    if(badge && badge.dataset.state==='loading')badge.querySelector('small').textContent=k==='analysis'?'Verifying':'Initializing';
    if(active===k && admission?.k===k)step(2,'Loaded the local '+routes[k][0]+' document');
    if(k==='analysis' && active===k)sendTo(k,{type:'shell-activate'});
@@ -881,9 +906,16 @@ function makeFrame(k,prepare=false){
  // why minutes could pass with a single log line. The bytes are handed over as a
  // blob with a <base> injected, so the few relative references inside resolve as
  // before. Any failure falls back to the ordinary navigation.
- if(slowLink()&&/\.html/.test(frameURL)) streamFrame(f,k,frameURL).catch(()=>{try{f.src=frameURL;}catch(e){}});
+ // Not for a URL carrying a query: a blob: address has none, and CATRINA and R2
+ // read theirs to know they are inside the console. Without it they start up
+ // standalone and never report ready, which hung the panel at 70 per cent.
+ if(slowLink()&&/\.html$/.test(frameURL)) streamFrame(f,k,frameURL).catch(()=>{try{f.src=frameURL;}catch(e){}});
  else f.src=frameURL;
- $('stage').append(f);return f;
+ $('stage').append(f);
+ // Started now, not on load: load comes only after the parser-blocking files,
+ // which is exactly the wait that needs reporting. One tracker per frame.
+ trackInner(k,f);
+ return f;
 }
 function finish(k,f){
  if(frames.get(k)!==f)return;
