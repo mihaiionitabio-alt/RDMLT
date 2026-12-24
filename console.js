@@ -691,13 +691,22 @@ function timeLeft(sec){
  const m=sec/60;
  return m<90?Math.round(m)+' min left':(Math.round(m/6)/10)+' h left';
 }
+// The loading panel is a modal dialog, drawn in the top layer above the footer,
+// so it needs its own copy of the line. One text, two places.
+const netSinks=['netstat','netstat-load'];
+function showNet(text){
+ for(const id of netSinks){
+  const el=$(id);
+  if(!el)continue;
+  if(text)el.textContent=text;
+  el.hidden=!text;
+ }
+}
 function renderNet(){
- const el=$('netstat');
- if(!el)return;
- if(!net.busy&&(!net.stop||performance.now()-net.stop>5000)){el.hidden=true;return;}
+ if(!net.busy&&(!net.stop||performance.now()-net.stop>5000)){showNet('');return;}
  const rate=netRate(),mb=net.got/1048576,bits=[];
  // finished: report what arrived, not a rate of zero
- if(!net.busy){el.textContent=mb.toFixed(1)+' MB loaded';el.hidden=false;return;}
+ if(!net.busy){showNet(mb.toFixed(1)+' MB loaded');return;}
  const idle=net.lastAdd?performance.now()-net.lastAdd:0;
  // nothing for ten seconds means the load is over, not that it is stalling;
  // only the short window in between is worth calling out as a wait
@@ -706,8 +715,7 @@ function renderNet(){
  bits.push(quiet?'waiting on the network':(rate/1024).toFixed(rate<10240?1:0)+' KB/s');
  bits.push(net.total?mb.toFixed(1)+' / '+(net.total/1048576).toFixed(1)+' MB':mb.toFixed(1)+' MB');
  if(net.total&&rate>0&&!quiet){const t=timeLeft((net.total-net.got)/rate);if(t)bits.push(t);}
- el.textContent=bits.join(' '+String.fromCharCode(183)+' ');
- el.hidden=false;
+ showNet(bits.join(' '+String.fromCharCode(183)+' '));
 }
 setInterval(renderNet,500);
 function setPct(pct){
