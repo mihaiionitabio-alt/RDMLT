@@ -152,20 +152,51 @@ const quiet=r=>{
  if(categoriesOff.has(r.category)||seriesOff.has(key))return 'off';
  return [floor,categoryFloor.get(r.category),seriesFloor.get(key)].some(f=>f&&rank.indexOf(r.level)>rank.indexOf(f))?'quiet':'';
 };
-let enabled=false,playing=null,mutedUntil=0,blocked=false;
+// Every change to an alarm setting, so a log can place a record before or after it.
+const settingChanges=[];
+const logSetting=(scope,from,to)=>{if(from!==to)settingChanges.push({at:Date.now(),scope,from,to})};
+const changedAt=scope=>settingChanges.findLast(c=>c.scope===scope)?.at;
+// MISSY suppresses annunciation only; nothing here stops monitoring or recording.
+function suppressedBy(r){
+ if(r.level==='E')return '';
+ const key=seriesOf(r),under=f=>f&&rank.indexOf(r.level)>rank.indexOf(f);
+ return [categoriesOff.has(r.category)&&'category:'+r.category,seriesOff.has(key)&&'chart:'+key,under(floor)&&'sensitivity:everything',
+  under(categoryFloor.get(r.category))&&'sensitivity:category:'+r.category,under(seriesFloor.get(key))&&'sensitivity:chart:'+key].filter(Boolean).join(', ');
+}
+function audit(){
+ const many=(n,one,more)=>n&&n+' '+(n===1?one:more);
+ const off=[many(categoriesOff.size,'category','categories'),many(seriesOff.size,'chart','charts')].filter(Boolean).join(', ');
+ const floors=many((floor==='A'?0:1)+categoryFloor.size+seriesFloor.size,'sensitivity floor','sensitivity floors');
+ return [off&&'Suppressed: '+off,floors&&floors+(off?'':' raised')].filter(Boolean).join(' · ');
+}
+let enabled=false,playing=null,mutedUntil=0,blocked=false,rearm=0;
 try{enabled=localStorage.getItem('missy.alert.audio')==='on'}catch{}
 function stop(){if(playing){playing.pause();playing=null}}
 function audio(on){
- enabled=on;stop();blocked=false;
+ enabled=on;stop();cancelRepeat();blocked=false;
  try{localStorage.setItem('missy.alert.audio',on?'on':'off')}catch{}
  window.dispatchEvent(new CustomEvent('missy-audio',{detail:on}));paint();
 }
-function tone(level,preview=false){
+// Repeat until acknowledged: Warning and Emergency without limit, Caution three
+// times (a recorded deviation, see ALERTS.md). Advisory is silent. Only the
+// highest level still owed is replayed, GAP after the previous clip ended.
+const GAP=4000,CAUTION_REPEATS=3;
+const owed=()=>[...active.values()].filter(r=>!r.ack&&!quiet(r)&&r.source.state!=='Offline'&&live(r.source.d)&&
+  (r.level==='E'||r.level==='W'||r.level==='C'&&(r.repeats||0)<CAUTION_REPEATS)).sort((a,b)=>rank.indexOf(a.level)-rank.indexOf(b.level));
+function cancelRepeat(){clearTimeout(rearm);rearm=0}
+function repeatLater(){
+ if(rearm||playing||!enabled||Date.now()<mutedUntil||!owed().length)return;
+ rearm=setTimeout(()=>{rearm=0;const next=owed()[0];if(next)tone(next.level,false,true)},GAP);
+}
+function tone(level,preview=false,repeat=false){
  if(level==='A'||(!preview&&!enabled)||Date.now()<mutedUntil)return;
  if(playing&&!playing.ended&&playing.dataset.preview!=='yes'&&
     (preview||rank.indexOf(playing.dataset.level)<=rank.indexOf(level)))return;
+ // A clip for the highest level owed replaces any wait that is running.
+ if(!preview&&rank.indexOf(level)<=rank.indexOf(owed()[0]?.level||level))cancelRepeat();
  stop();const clip=playing=new Audio(new URL('MISSY-'+levels[level]+'.wav',base));
- clip.dataset.level=level;clip.dataset.preview=preview?'yes':'no';clip.onended=()=>{if(playing===clip){playing=null;refresh()}};clip.onerror=()=>{if(playing===clip){playing=null;blocked=true;refresh()}};
+ const covered=repeat&&level==='C'?owed().filter(r=>r.level==='C'):[];
+ clip.dataset.level=level;clip.dataset.preview=preview?'yes':'no';clip.onended=()=>{if(playing===clip){playing=null;for(const r of covered)r.repeats=(r.repeats||0)+1;repeatLater();refresh()}};clip.onerror=()=>{if(playing===clip){playing=null;blocked=true;refresh()}};
  clip.volume=.28;clip.play().then(()=>{blocked=false;refresh()}).catch(()=>{if(playing===clip){playing=null;blocked=true;refresh()}});
 }
 function live(d){try{return d.defaultView?.document===d&&d.defaultView.top===top}catch{return false}}
@@ -178,7 +209,7 @@ function connect(d,mod){
  if(!names[mod]||!live(d)||d.querySelector('script[data-owner]')?.dataset.owner!==mod)throw Error('Unknown alert producer');
  for(const [doc,old] of sources)if(!live(doc)){
   sources.delete(doc);
-  for(const record of records)if(record.source===old){if(!record.end){record.end=Date.now();active.delete(old.id+'/'+record.id)}record.inspect=record.check=null;record.lines=[];record.source={state:'Offline',d:{}}}
+  for(const record of records)if(record.source===old){if(!record.end){record.end=Date.now();record.endedBy='source-disconnected';active.delete(old.id+'/'+record.id)}record.inspect=record.check=null;record.lines=[];record.source={state:'Offline',d:{}}}
  }
  let nextEvidence=0;
  const source={d,mod,state:'Starting',id:++serial};sources.set(d,source);
@@ -207,9 +238,9 @@ function connect(d,mod){
     }
     for(const e of lines)if(e.chart)e.evidenceId=old.get(e.identity)??++nextEvidence;
   }
-  const finish=()=>{prior.end=stamp;prior.inspect=prior.check=null;prior.lines=[];active.delete(key)};
+  const finish=by=>{prior.end=stamp;prior.endedBy=by;prior.inspect=prior.check=null;prior.lines=[];active.delete(key)};
   if(!condition){
-   if(prior){finish();if(!active.size)stop();paint()}
+   if(prior){finish('condition-cleared');if(!active.size)stop();paint()}
    return;
   }
   if(prior&&prior.revision===revision&&JSON.stringify(facts)===JSON.stringify(prior.facts)){
@@ -219,7 +250,7 @@ function connect(d,mod){
    if(changed){detailRefresh();paint()}else refresh();
    return;
   }
-  if(prior)finish();
+  if(prior)finish('superseded');
   const [level,baseTitle,impact,...steps]=definitions[baseId];
   const title=family?family+' · '+baseTitle:baseTitle;
   const tier=baseId.endsWith('-001')||baseId==='AN-116'?'Check incomplete':'Alert only';
@@ -239,7 +270,7 @@ function connect(d,mod){
   if(!event.persisted){
    sources.delete(d);
    for(const record of records)if(record.source===source){
-    if(!record.end){record.end=Date.now();active.delete(source.id+'/'+record.id)}
+    if(!record.end){record.end=Date.now();record.endedBy='source-disconnected';active.delete(source.id+'/'+record.id)}
     record.lines=[];record.check=record.inspect=null;record.source={state:'Offline',d:{}};
    }
    if(playing?.dataset.preview==='no'&&![...active.values()].some(e=>!e.ack&&e.level===playing.dataset.level))stop();
@@ -274,12 +305,13 @@ function init(){
  root.append(chip,dlg);
  const header=node('div',null,'top'),heading=node('h1','Alerts'),summary=node('div',null,'summary'),controls=node('div',null,'tools');
  const close=btn('Close',()=>dlg.close(),'close'),mute=btn('Silence 2 min',()=>{
-   stop();mutedUntil=Date.now()<mutedUntil?0:Date.now()+120000;clearTimeout(timer);timer=setTimeout(refresh,120010);refresh();
+   stop();cancelRepeat();mutedUntil=Date.now()<mutedUntil?0:Date.now()+120000;clearTimeout(timer);timer=setTimeout(refresh,120010);refresh();
  }),sound=btn('',()=>audio(!enabled));
  const contrast=btn('Display',()=>{host.dataset.mode=dlg.dataset.mode=({normal:'glare',glare:'dim',dim:'normal'})[dlg.dataset.mode];refresh()});
  host.dataset.mode=dlg.dataset.mode='normal';
  const backWheel=btn('‹ Back to wheel',()=>returnToWheel(),'primary back');
  header.append(backWheel,heading,summary,close);
+ const auditButton=btn('',()=>openSettings(),'audit');auditButton.hidden=true;header.insertBefore(auditButton,close);
  const tabs=node('div',null,'tabs');
  const tabsList=[['','All'],...Object.entries(names)].map(([key,title])=>{
   const b=btn(title,()=>{filter=key;paint()});tabs.append(b);return [key,b];
@@ -292,8 +324,8 @@ function init(){
  const alarmSettings=()=>Object.fromEntries(Object.entries({floor:floor==='A'?null:floor,categoriesOff:[...categoriesOff],categoryFloors:Object.fromEntries(categoryFloor),seriesOff:[...seriesOff],seriesFloors:Object.fromEntries(seriesFloor)}).filter(([,v])=>v&&Object.keys(v).length));
  const download=btn('Save log',()=>{
   readProducer();
-  const data=records.map(r=>({sequence:r.n,code:r.id,state:r.end?'ended':'active',tier:r.tier,level:r.level,workspace:names[r.mod],category:r.category,title:r.title,counts:Object.fromEntries(r.facts),first:r.start,last:r.seen,acknowledged:r.ack||null,ended:r.end||null,checked:[...r.done].map(i=>i+1),...(quiet(r)?{alarm:quiet(r)==='off'?'off':'below-floor'}:{}),...(r.rules?{chartRule:r.rules}:{}),...(r.assessments?{assessments:r.assessments.map(({line,evidenceId,decision,at})=>({line,evidenceId,decision,at}))}:{})}));
-  const link=node('a');link.download='MISSY-alerts.json';link.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,oi:build.oi,writer:'Shared alerts',vi:build.vi,timeUnit:'Unix milliseconds',alarmSettings:alarmSettings(),chartRules:rulesKnown?[...movedRules].map(([code,changes])=>({code,changes})):null,records:data},null,2)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  const data=records.map(r=>({sequence:r.n,code:r.id,state:r.end?'ended':'active',tier:r.tier,level:r.level,workspace:names[r.mod],category:r.category,title:r.title,counts:Object.fromEntries(r.facts),first:r.start,last:r.seen,acknowledged:r.ack||null,ended:r.end||null,checked:[...r.done].map(i=>i+1),endedBy:r.endedBy||null,...(r.end&&!r.ack&&'WE'.includes(r.level)?{unacknowledgedAtEnd:true}:{}),...(quiet(r)?{annunciation:{state:'suppressed',scope:suppressedBy(r)}}:{}),...(r.rules?{chartRule:r.rules}:{}),...(r.assessments?{assessments:r.assessments.map(({line,evidenceId,decision,at})=>({line,evidenceId,decision,at}))}:{})}));
+  const link=node('a');link.download='MISSY-alerts.json';link.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,oi:build.oi,writer:'Shared alerts',vi:build.vi,timeUnit:'Unix milliseconds',alarmSettings:alarmSettings(),alarmSettingChanges:settingChanges,chartRules:rulesKnown?[...movedRules].map(([code,changes])=>({code,changes})):null,records:data},null,2)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
  });
  const log=btn('',()=>{history=!history;picked=null;paint()});
  const testSound=node('select');testSound.setAttribute('aria-label','Preview alert sound');
@@ -338,19 +370,33 @@ function init(){
   if(playing?.dataset.preview==='no'&&![...active.values()].some(e=>!e.ack&&e.level===playing.dataset.level&&!quiet(e)))stop();
   paint();
  };
+ const standing=node('div',null,'suppressed-now');settings.append(standing);
+ function drawStanding(){
+  const chart=code=>code+(catalogue.get(code)||series.get(code)?' · '+(catalogue.get(code)?.title||series.get(code).name):'');
+  const floorName=f=>sensitivity.find(x=>x[0]===f)[1];
+  const found=[...(floor==='A'?[]:[['Everything, '+floorName(floor),'sensitivity:everything']]),
+   ...[...categoriesOff].map(c=>[c,'category:'+c]),...[...categoryFloor].map(([c,f])=>[c+', '+floorName(f),'sensitivity:category:'+c]),
+   ...[...seriesOff].map(c=>[chart(c),'chart:'+c]),...[...seriesFloor].map(([c,f])=>[chart(c)+', '+floorName(f),'sensitivity:chart:'+c])];
+  standing.hidden=!found.length;standing.replaceChildren();
+  if(!found.length)return;
+  const items=node('ul');
+  for(const [label,scope] of found)items.append(node('li',label+' · since '+time(changedAt(scope))));
+  standing.append(node('h3','Suppressed now'),items);
+ }
  const floorGroup=choices('Alarm sensitivity, everything','floor-choices');
  const sensitivity=[['A','All levels'],['C','Caution and above'],['W','Warning and above']];
- const floorButtons=sensitivity.map(([k,t])=>{const b=btn(t,()=>{floor=k;changed()});floorGroup.append(b);return [k,b]});
+ const floorButtons=sensitivity.map(([k,t])=>{const b=btn(t,()=>{logSetting('sensitivity:everything',floor,k);floor=k;changed()});floorGroup.append(b);return [k,b]});
  settings.append(node('p','Warning and above is the highest setting. An Emergency always announces and cannot be switched off here. Where settings overlap, the stricter one applies.','note'));
  // One row per category, with a row under it for each monitored series seen this
  // session. A setting is kept, and its row stays, while the series raises nothing.
  const categoryGroup=choices('Alarm categories and charts','category-choices'),settingRows=new Map();
  function settingRow(label,off,floors,key,cls){
+  const scope=(off===categoriesOff?'category:':'chart:')+key;
   const line=node('div',null,cls),name=node('strong',label),count=node('span',null,'setting-count');
-  const toggle=btn('',()=>{off.has(key)?off.delete(key):off.add(key);changed()});
+  const toggle=btn('',()=>{const was=off.has(key);was?off.delete(key):off.add(key);logSetting(scope,was?'suppressed':'on',was?'on':'suppressed');changed()});
   const select=node('select');select.setAttribute('aria-label',label+', alarm sensitivity');
   for(const [k,t] of sensitivity)select.add(new Option(t,k));
-  select.onchange=()=>{select.value==='A'?floors.delete(key):floors.set(key,select.value);changed()};
+  select.onchange=()=>{logSetting('sensitivity:'+scope,floors.get(key)||'A',select.value);select.value==='A'?floors.delete(key):floors.set(key,select.value);changed()};
   const rule=node('span',null,'rule-text');
   line.append(name,count,toggle,select,rule);
   return {line,update(rows,changes){
@@ -375,10 +421,11 @@ function init(){
    categoryBlocks.get(c).block.append(element);box={element,summary};groupBoxes.set(id,box);
   }
   const firing=rows.filter(r=>codes.includes(seriesOf(r))).length,off=codes.filter(x=>seriesOff.has(x)).length,changed=codes.filter(x=>movedRules.has(x)).length;
-  box.summary.textContent=bucket.title+' · '+codes.length+' chart'+(codes.length===1?'':'s')+(bucket.secondary?' · cannot fire on the loaded data':' · '+firing+' active')+(off?' · '+off+' alarm off':'')+(changed?' · '+changed+' rule changed':'');
+  box.summary.textContent=bucket.title+' · '+codes.length+' chart'+(codes.length===1?'':'s')+(bucket.secondary?' · cannot fire on the loaded data':' · '+firing+' active')+(off?' · '+off+' suppressed':'')+(changed?' · '+changed+' rule changed':'');
   return box.element;
  }
  function drawSettings(){
+  drawStanding();
   for(const [k,b] of floorButtons)b.setAttribute('aria-pressed',String(k===floor));
   const rows=ordered(),plan=categoryOrder.map(c=>[c,bucketsOf(c),chartsOf(c).filter(e=>!e.group)]);
   const shape=catalogueRevision+JSON.stringify(plan.map(([c,b])=>[c,b.map(x=>[x.key,x.entries.map(e=>e.code)])]));
@@ -414,10 +461,28 @@ function init(){
   return 'M'+at(outer,from+o)+' A'+outer+' '+outer+' 0 '+big(o)+' 1 '+at(outer,to-o)+' L'+at(inner,to-n)+' A'+inner+' '+inner+' 0 '+big(n)+' 0 '+at(inner,from+n)+' Z';
  }
  const measure=document.createElement('canvas').getContext('2d');
+ const arcRoom=(count,[inner,outer])=>2*Math.min(1.16,Math.PI/count-.043)*((inner+outer)/2-6)*.94;
+ // The severity in words when it fits the arc at full number size, else its letter.
+ function spell(prefix,level,count){
+  const full=prefix+levels[level];measure.font='600 100px monospace';
+  return measure.measureText(full).width/100*5.4+.5*full.length<=arcRoom(count,radii.destination)?full:prefix+level;
+ }
+ // The list badge's shapes, upright, near the inner edge: A circle, C square,
+ // W octagon, E double-bordered square.
+ function glyph(level,i,count,inner){
+  const a=(i+.5)*2*Math.PI/count-Math.PI/2,s=3.2,x=(inner+3.6)*Math.cos(a)-s/2,y=(inner+3.6)*Math.sin(a)-s/2;
+  const box=(inset,cls)=>svgNode('rect',{class:cls,x:x+inset,y:y+inset,width:s-2*inset,height:s-2*inset});
+  let shape;
+  if(level==='A')shape=svgNode('circle',{class:'glyph',cx:x+s/2,cy:y+s/2,r:s/2});
+  else if(level==='C'){shape=box(0,'glyph');shape.setAttribute('rx',s*.09)}
+  else if(level==='W')shape=svgNode('polygon',{class:'glyph',points:[[.25,0],[.75,0],[1,.25],[1,.75],[.75,1],[.25,1],[0,.75],[0,.25]].map(([u,v])=>(x+u*s)+','+(y+v*s)).join(' ')});
+  else{shape=svgNode('g');shape.append(box(.25,'glyph-line'),box(1.1,'glyph-line'))}
+  shape.setAttribute('data-glyph',level);return shape;
+ }
  // Curved sector lettering; long names wrap to two lines, then shrink.
  function arcText(g,key,i,count,[inner,outer],label,number,size){
   const a=(i+.5)*2*Math.PI/count-Math.PI/2,dir=Math.sin(a)>1e-6?-1:1,half=Math.min(1.16,Math.PI/count-.043);
-  const radius=(inner+outer)/2,available=2*half*(radius-6)*.94;
+  const radius=(inner+outer)/2,available=arcRoom(count,[inner,outer]);
   measure.font='600 100px system-ui';
   const width=t=>measure.measureText(t).width/100,words=label.split(/\s+/);
   let rows=[label];
@@ -448,6 +513,7 @@ function init(){
    if(role!=='destination'&&!it.nav)g.setAttribute('aria-pressed',String(!!it.selected));
    g.append(svgNode('path',{class:'face',d:annulus(i,items.length,...radii[role])}));
    if(it.rule){g.dataset.rule='';g.append(svgNode('path',{class:'rule-band',d:annulus(i,items.length,radii[role][1]-5,radii[role][1]-2.4)}))}
+   if(it.level)g.append(glyph(it.level,i,items.length,radii[role][0]));
    const title=svgNode('title');title.textContent=it.name;g.append(title);
    arcText(g,role,i,items.length,radii[role],it.label,it.number,it.size);
    const act=()=>{if(!it.inert)it.action()};
@@ -467,7 +533,7 @@ function init(){
  const shownRows=()=>ordered().filter(severityShown);
  const chartOff=(c,code)=>categoriesOff.has(c)||seriesOff.has(code);
  const stateOf=(mine,allOff)=>mine.some(r=>r.level==='E')?'':allOff||mine.length&&mine.every(r=>quiet(r)==='off')?'off':mine.length&&mine.every(quiet)?'quiet':'';
- const stateWords=s=>s==='off'?', alarm off':s?', below alarm sensitivity':'';
+ const stateWords=s=>s==='off'?', annunciation suppressed':s?', below alarm sensitivity':'';
  const canFire=(e,firing)=>!loaded.size||!e.inst?.length||firing.has(e.code)||e.inst.some(x=>loaded.has(x));
  function bucketsOf(c){
   const list=chartsOf(c),firing=new Set(ordered().map(seriesOf)),sign=e=>(e.inst||[]).join('+'),out=[];
@@ -514,7 +580,7 @@ function init(){
   if(!bucket)return;
   for(const e of bucket.entries){
    const mine=rows.filter(r=>r.mod===ws&&seriesOf(r)===e.code),moved=movedRules.has(e.code);
-   for(const r of mine){const state=quiet(r);items.push({key:String(r.n),order:rank.indexOf(r.level),level:r.level,state,rule:moved,label:e.code,number:(moved?'RULE · ':'')+(state?state.toUpperCase()+' · ':'')+r.level,
+   for(const r of mine){const state=quiet(r);items.push({key:String(r.n),order:rank.indexOf(r.level),level:r.level,state,rule:moved,label:e.code,prefix:(moved?'RULE · ':'')+(state?state.toUpperCase()+' · ':''),
      name:e.code+', '+e.title+', '+levels[r.level]+', '+r.id+(r.ack?', acknowledged':', new')+stateWords(state)+(moved?', changed rule: '+movedRules.get(e.code).join('; '):''),action:()=>reveal(r)})}
    if(!mine.length)items.push(idleChart(e,rows,0,rank.length+(moved?0:1),bucket.secondary));
   }
@@ -523,10 +589,11 @@ function init(){
   chartPage%=pages;
   const shown=items.slice(chartPage*per,(chartPage+1)*per).map(it=>({...it,size}));
   if(pages>1){
-   const rest=items.length-(chartPage+1)*per;
-   shown.push({key:'more',level:'',nav:true,size,label:rest>0?'+'+rest:'First',number:rest>0?'more':'page',name:rest>0?rest+' more '+bucket.title+' charts. Show them':'Back to the first '+bucket.title+' charts',
+   const rest=items.length-(chartPage+1)*per,hidden=items.slice((chartPage+1)*per),top=highest(hidden);
+   shown.push({key:'more',level:'',nav:true,size,label:rest>0?'+'+rest:'First',number:top?hidden.filter(x=>x.level===top).length+' '+top:rest>0?'more':'page',name:rest>0?rest+' more '+bucket.title+' charts of '+items.length+(top?', with '+spoken(hidden.filter(x=>x.level)):'')+'. Show them':'Back to the first '+bucket.title+' charts',
     action:()=>{chartPage++;drawOuter(shownRows());sector('destination','more')?.focus({preventScroll:true})}});
   }
+  for(const it of shown)if(it.prefix!==undefined)it.number=spell(it.prefix,it.level,shown.length);
   ring('destination',shown);
  }
  function openCategory(key){
@@ -540,19 +607,20 @@ function init(){
   const size=shown.length>12?5:6.4;
   const items=shown.map(r=>{
    const series=r.id.split('/')[1];
-   const state=quiet(r),word=shown.length>10?r.level:levels[r.level];
+   const state=quiet(r);
    const moved=series&&movedRules.has(series);
-   return {key:String(r.n),level:r.level,state,rule:!!moved,size,label:series||r.id,number:(moved?'RULE · ':'')+(state?state.toUpperCase()+' · '+r.level:moved?r.level:word),
-    name:(moved?'Changed rule. ':'')+r.title+', '+levels[r.level]+', '+r.id+(r.ack?', acknowledged':', new')+(state==='off'?', alarm off':state?', below alarm sensitivity':''),
+   return {key:String(r.n),level:r.level,state,rule:!!moved,size,label:series||r.id,prefix:(moved?'RULE · ':'')+(state?state.toUpperCase()+' · ':''),
+    name:(moved?'Changed rule. ':'')+r.title+', '+levels[r.level]+', '+r.id+(r.ack?', acknowledged':', new')+stateWords(state),
     action:()=>reveal(r)};
   });
   if(shown.length<inCat.length){
-   const rest=inCat.slice(shown.length);
-   items.push({key:'more',level:highest(rest),size,label:'+'+rest.length,number:'more',name:rest.length+' more alerts in '+cat+', '+spoken(rest)+'. Open the list',action:()=>openCategory(cat)});
+   const rest=inCat.slice(shown.length),top=highest(rest);
+   items.push({key:'more',level:top,size,label:'+'+rest.length,number:rest.filter(r=>r.level===top).length+' '+top,name:rest.length+' more alerts in '+cat+' of '+inCat.length+', '+spoken(rest)+'. Open the list',action:()=>openCategory(cat)});
   }
   if(ws==='AN')for(const e of chartsOf(cat))
    if(movedRules.has(e.code)&&items.length<MAX_OUTER&&!ordered().some(r=>r.category===cat&&seriesOf(r)===e.code&&severityShown(r)))items.push(idleChart(e,rows,size,0,false));
   if(!items.length)items.push({key:'none',level:'',size:6.4,label:'No alerts',number:'0',inert:true,name:(cat||'Category')+', no alerts'});
+  for(const it of items)if(it.prefix!==undefined)it.number=spell(it.prefix,it.level,items.length);
   ring('destination',items);
  }
  function selectCategory(key,rows){
@@ -793,6 +861,7 @@ function init(){
  });
 
  const time=t=>new Date(t).toLocaleTimeString('en-GB');
+ const endedText=r=>'Ended '+time(r.end)+(r.endedBy==='source-disconnected'?' - source disconnected; the condition was not reported clear':'');
  const priority=(a,b)=>rank.indexOf(a.level)-rank.indexOf(b.level)||a.category.localeCompare(b.category)||b.n-a.n;
  const ordered=()=>[...active.values()].filter(r=>r.source.state!=='Offline'&&live(r.source.d)).sort(priority);
  function reveal(row){
@@ -809,10 +878,15 @@ function init(){
   chip.classList.toggle('muted',muted);
   const calling=fresh.filter(r=>!quiet(r)),held=rows.filter(quiet).length;
   const msg=rows.length?rows.length+' · '+calling.length+' new'+(held?' · '+held+' quiet':''):current?'0 active':'No feed';
-  chip.classList.toggle('urgent',!!calling[0]&&'WE'.includes(calling[0].level));
+  // Urgent for as long as a tone can still be heard, so a sound has a visible cause.
+  repeatLater();
+  const severe=!!calling[0]&&'WE'.includes(calling[0].level),audible=enabled&&!muted&&owed().length>0||playing?.dataset.preview==='no';
+  chip.classList.toggle('urgent',severe||audible);chip.dataset.tone=severe?calling[0].level:audible?'C':'';
   chip.replaceChildren(topRow?badge(topRow.level):node('i',null,current?'online':''),node('strong','Alerts'),node('span',msg+(muted?' · M':'')));
-  chip.setAttribute('aria-label','Alerts · '+msg+(topRow?' · '+topRow.title:''));
-  chip.title=topRow?names[topRow.mod]+' · '+topRow.title:'Open alert queue and check monitoring coverage';
+  const inhibited=audit();
+  chip.setAttribute('aria-label','Alerts · '+msg+(topRow?' · '+topRow.title:'')+(inhibited?' · '+inhibited:''));
+  chip.title=(topRow?names[topRow.mod]+' · '+topRow.title:'Open alert queue and check monitoring coverage')+(inhibited?' · '+inhibited:'');
+  auditButton.hidden=!inhibited;auditButton.textContent=inhibited;
   if(!dlg.open)return;
   if(picked&&!picked.end&&detail.dataset.record===String(picked.n)){
    const when=detail.querySelector('.when');
@@ -855,8 +929,8 @@ function init(){
   }
   const heading=node('div',null,'meta');heading.append(badge(r.level),node('strong',levels[r.level]+'  /  '+r.id),node('span',names[r.mod]));heading.append(node('b',r.tier,'tier'));
   if(r.rules)heading.append(node('b','Chart rule changed','tier'));
-  if(quiet(r))heading.append(node('b',quiet(r)==='off'?'Alarm off':'Below alarm sensitivity','tier'));
-  const state=r.end?'Ended '+time(r.end):!live(r.source.d)?'Source offline':r.ack?'Acknowledged '+time(r.ack):'Needs acknowledgment';
+  if(quiet(r))heading.append(node('b','Annunciation suppressed - still recorded and counted'+(quiet(r)==='quiet'?' (below sensitivity)':''),'tier'));
+  const state=r.end?endedText(r):!live(r.source.d)?'Source offline':r.ack?'Acknowledged '+time(r.ack):'Needs acknowledgment';
   detail.append(heading,node('h2',r.title),node('p',r.impact,'impact'),node('div',state+'   ·   First seen '+time(r.start)+'   ·   Last check '+time(r.seen),'when'));
   const facts=node('div',null,'facts');
   for(const [name,v] of r.facts){if(['flaggedruns','chartedruns'].includes(name))continue;const box=node('div');box.append(node('b',v),node('span',({flaggedruns:'Flagged runs',chartedruns:'Observed runs',affected:'Affected runs',sopfail:'Failed SOP check',sopreview:'SOP review',unchecked:'No SOP decision',mismatches:'Mismatches',tested:'Checks performed',missing:'Missing points',timing:'Time checks',repeats:'Repeat rows',metadata:'Metadata checks'})[name]||name));facts.append(box)}
@@ -900,7 +974,7 @@ function init(){
   });
   const actions=node('div',null,'actions');
   if(!r.end&&r.source.state!=='Offline'){
-   if(!r.ack)actions.append(btn('Acknowledge',()=>{r.ack=Date.now();if(playing?.dataset.level===r.level&&!ordered().some(e=>!e.ack&&e.level===r.level&&!quiet(e)))stop();paint();close.focus()},'primary'));
+   if(!r.ack)actions.append(btn('Acknowledge',()=>{r.ack=Date.now();cancelRepeat();if(playing?.dataset.level===r.level&&!ordered().some(e=>!e.ack&&e.level===r.level&&!quiet(e)))stop();paint();close.focus()},'primary'));
    if((r.inspect||r.lines[0]?.chart)&&visible(r.source.d))actions.append(btn(r.id==='IQ-210'?'Open Why Review?':'Show evidence',()=>{
      if(host.closest('dialog[open]')){
        const notice=detail.querySelector('.note');
@@ -957,7 +1031,7 @@ function init(){
    const b=btn('',()=>{picked=row;paint();if(innerWidth<850)detail.scrollIntoView({block:'start'});else list.querySelector('[aria-pressed=true]')?.focus()},'row');
    b.dataset.record=row.n;b.dataset.code=row.id;b.dataset.category=row.category;b.dataset.level=row.level;b.setAttribute('aria-pressed',String(picked===row));
    const line=node('span',null,'identity');
-   line.append(node('span',row.id+'  ·  '+(row.end?'Ended':row.ack?'Seen':'New')+'  ·  '+time(row.start)+(quiet(row)==='off'?'  ·  Alarm off':quiet(row)?'  ·  Quiet':'')));
+   line.append(node('span',row.id+'  ·  '+(row.end?endedText(row):row.ack?'Seen':'New')+'  ·  '+time(row.start)+(quiet(row)==='off'?'  ·  Suppressed':quiet(row)?'  ·  Quiet':'')));
    const chart=row.id.includes('/')?row.lines[0]?.label.split(' · ')[1]:'';
    b.append(badge(row.level),line,node('strong',chart||row.title));list.append(b);
   }

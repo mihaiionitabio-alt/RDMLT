@@ -1,5 +1,5 @@
 {
- "ALERTS.md": "9027c4acfa47d661182147866c3a9b3512527790784697d108103ece38157025",
+ "ALERTS.md": "3a44d10785f093fe8a63afbd160db01cc28b4cf2cc9eb3e2d51847f7d7900107",
  "NAMES.md": "b41c201d03034c98508ae6dd7b3bee5da10686ae27ee86aae184294771053bf2",
  "Start-MISSY.py": "a05c850a13c574e2982fd1410636842fbdb8d20cc24a8d5d44f2971fbcb142b8",
  "THIRD-PARTY.md": "a7ca20d20e2ec0be88c4eb971fc4f46c648e580b861efc59a97ec28330c21a67",
@@ -511,8 +511,8 @@
  "shared/MISSY-Caution.wav": "41074024c4ace3c1d6f740badb25fa5d21cd5fd46e84a579d9e035c5ed773252",
  "shared/MISSY-Emergency.wav": "45f1d304dbcbad871cb9ddb34b272db3a79193bea0810cc40a40857a75d78684",
  "shared/MISSY-Warning.wav": "fffec1f80ffdd11262a098c8dd53e4b9f9e29ede8c4baffa2e20c7af97994283",
- "shared/alerts.css": "685068d2f02102069f9430676157a7d7690c0a18e7d670072ffe6e8825ab88b2",
- "shared/alerts.js": "8ea460fdd6a4eb9f84a9d1b13381ad8795e256d6a303e3e0a63cd0b58742cdbe",
+ "shared/alerts.css": "b6374835d668c117eb45dc02bc60ea40813388b0571e4e51e2e39673c42123d9",
+ "shared/alerts.js": "766f7040aa7cbde5be23a302f13bb58a40f91f3552f25db27f871d82b3262366",
  "shared/browser-platform.js": "ba7be7c105d98a22ae9115ff56fa0bae17de10139da3c49d7b301202cd542f97",
  "shared/chapter-evidence/audit-fixture.js": "249a430a4d0157315e493a9241eae9a3ee9ef1a9550a92d8e182fc7e08a0da83",
  "shared/chapter-evidence/audit.css": "98ef78b2eaf0f9dd338214d16a67967a066c70297471bb76c62b7714bf068332",

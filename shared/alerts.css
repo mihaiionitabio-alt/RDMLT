@@ -11,7 +11,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,label:focus-within
 .chip i{height:.63em;width:.63em;border:2px solid var(--muted);border-radius:100%}.chip .online{background:var(--focus);border-color:var(--focus)}
 dialog{background:var(--bg);color:var(--ink);font:clamp(16px,.74vw,29px)/1.4 system-ui;width:100dvw;max-width:none;max-height:none;height:100dvh;inset:0;margin:0;padding:0 clamp(12px,2vw,100px);border:0;border-top:.2em solid var(--accent)}
 dialog[open]{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:.8em}
-:host([data-mode=glare]){--w:#ffbec1;--c:#ffe291;--a:#b7dfff;--signal-ink:#231626;--edge:#71667b;--active-lamp:#b2e8d8;--note:#733e82;--shade:#0002;color-scheme:light;--bg:#fff;--panel:#f4f3fa;--ink:#150e24;--line:#665b6f;--muted:#383040;--control:#fff;--accent:#823400;--focus:#005b6a}
+:host([data-mode=glare]){--w:#ffbec1;--c:#ffe291;--a:#b7dfff;--signal-ink:#231626;--edge:#71667b;--active-lamp:#b2e8d8;--note:#733e82;--shade:#0002;color-scheme:light;--bg:#fff;--panel:#f4f3fa;--ink:#150e24;--line:#565060;--w-edge:#a81d28;--c-edge:#6d4d00;--a-edge:#17567f;--off-fill:#f0ecef;--muted:#383040;--control:#fff;--accent:#823400;--focus:#005b6a}
 :host([data-mode=dim]){--focus:#8dc4b8;--edge:#88746c;--active-lamp:#a5bba4;--note:#bc93ad;--shade:#0009;--bg:#060509;--panel:#100d12;--muted:#b89e8d;--ink:#d1bdb1;--accent:#eea772;--control:#25191c;--w:#e78287;--c:#d6b668;--a:#82accf}
 .top,.tools,.summary,.tabs,.count,.meta,.facts,.actions,label{display:flex;align-items:center;flex-wrap:wrap;gap:.55em}
 .top{border-bottom:1px solid var(--line);padding:.6em 0;gap:1em}.summary{gap:1em;flex:1}
@@ -115,10 +115,10 @@ button.count{display:flex;align-items:center;gap:.4em;min-width:44px;padding:.3e
 button.count[aria-pressed=true]{border-width:2px;border-color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
 
 /* Alarm off or below sensitivity: outlined and lettered, never the dashed "empty" look. */
-.sector[data-state] .face{fill:var(--control);stroke:var(--a);stroke-width:2.6;stroke-dasharray:none}
-.sector[data-state][data-level=C] .face{stroke:var(--c)}
-.sector[data-state][data-level=W] .face{stroke:var(--w)}
-.sector[data-state][data-level=""] .face{fill:var(--control);stroke:var(--muted);stroke-width:2.6;stroke-dasharray:none}
+.sector[data-state] .face{fill:var(--off-fill,var(--control));stroke:var(--a-edge,var(--a));stroke-width:2.6;stroke-dasharray:none}
+.sector[data-state][data-level=C] .face{stroke:var(--c-edge,var(--c))}
+.sector[data-state][data-level=W] .face{stroke:var(--w-edge,var(--w))}
+.sector[data-state][data-level=""] .face{fill:var(--off-fill,var(--control));stroke:var(--muted);stroke-width:2.6;stroke-dasharray:none}
 .sector[data-state] text,.sector[data-state][data-level=""] text{fill:var(--ink)}
 .sector[data-state][aria-pressed=true] .face{stroke:var(--ink)}
 .sector[data-state]:focus-visible .face{stroke:var(--focus);stroke-width:3.4}
@@ -129,6 +129,24 @@ button.count[aria-pressed=true]{border-width:2px;border-color:var(--accent);box-
 .sector[data-secondary] .face{fill:var(--bg);stroke:var(--line);stroke-width:1;stroke-dasharray:none}
 .sector[data-secondary] text{fill:var(--muted)}
 .sector[data-secondary]:focus-visible .face{stroke:var(--focus);stroke-width:3.4}
+/* Severity shape, so colour and one letter are not the only cues. */
+.sector .glyph{fill:var(--signal-ink);stroke:none;pointer-events:none}
+.sector .glyph-line{fill:none;stroke:var(--signal-ink);stroke-width:.5;pointer-events:none}
+.sector[data-state] .glyph{fill:var(--ink)}
+.sector[data-state] .glyph-line{stroke:var(--ink)}
+/* Glare: a dark edge keeps severity visible. The edge is set on the sector so that
+   the selected and focused outlines on its face still win. */
+:host([data-mode=glare]) .sector[data-level=A]{stroke:var(--a-edge)}
+:host([data-mode=glare]) .sector[data-level=C]{stroke:var(--c-edge)}
+:host([data-mode=glare]) .sector:is([data-level=W],[data-level=E]){stroke:var(--w-edge)}
+/* Reverse video is kept for Warning and Emergency only. */
+:host([data-mode=glare]) .sector:is([data-level=W],[data-level=E]):not([data-state]) .face{fill:var(--w-edge)}
+:host([data-mode=glare]) .sector:is([data-level=W],[data-level=E]):not([data-state]) :is(text,.glyph,.rule-band){fill:#fff}
+:host([data-mode=glare]) .sector:is([data-level=W],[data-level=E]):not([data-state]) .glyph-line{stroke:#fff}
+:host([data-mode=glare]) :is(.close,.primary,.tabs [aria-pressed=true]){background:var(--control);color:var(--accent)!important;border-width:3px}
+.chip.urgent[data-tone=C]{border-color:var(--c-edge,var(--c))}
+.audit{font-weight:750;font-size:.88em;border:2px dashed var(--ink)}
+.suppressed-now ul{margin:0;padding-inline-start:1.4em}
 /* A changed chart rule: a solid band and the word RULE, unlike OFF, QUIET or empty. */
 .sector .rule-band{fill:var(--ink);stroke:none;pointer-events:none}
 .alert-wheel{grid-template-rows:minmax(0,1fr) auto auto}
