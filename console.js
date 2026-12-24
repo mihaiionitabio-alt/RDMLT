@@ -718,7 +718,9 @@ function renderNet(){
  if(!net.busy&&(!net.stop||performance.now()-net.stop>5000)){showNet('');return;}
  const rate=netRate(),mb=net.got/1048576,bits=[];
  // finished: report what arrived, not a rate of zero
- if(!net.busy){showNet(mb.toFixed(1)+' MB loaded');return;}
+ // Nothing crossed the wire, so there is nothing to report: a cached module
+ // should not sign off with '0.0 MB loaded'.
+ if(!net.busy){showNet(mb>=0.05?mb.toFixed(1)+' MB loaded':'');return;}
  const idle=net.lastAdd?performance.now()-net.lastAdd:0;
  // nothing for ten seconds means the load is over, not that it is stalling;
  // only the short window in between is worth calling out as a wait
