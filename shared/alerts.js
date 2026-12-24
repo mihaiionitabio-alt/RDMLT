@@ -26,6 +26,10 @@ const categories={
  "AN-132": "File evidence",
  "AN-131": "File evidence",
  "AN-234": "File evidence",
+ "AN-133": "File evidence",
+ "AN-331": "File evidence",
+ "AN-134": "File evidence",
+ "AN-235": "File evidence",
  "IQ-210": "Equipment qualification",
  "IQ-303": "Equipment qualification",
  "IQ-304": "Equipment qualification",
@@ -59,6 +63,10 @@ const definitions={
  "AN-132":["W","IXO checksum mismatch","The stored checksum differs from the calculation for the loaded XML. The cause is unknown. This check cannot establish who changed a file or whether measurements changed.","Compare the source SHA-256 with an independently retained copy.","Check the native export with the source system. Review the active SOP action separately."],
  "AN-131":["W", "File evidence needs investigation", "The source review found errors. This does not establish a cause.", "Inspect the source evidence and the affected runs.", "Compare the original files and their import receipts."],
  "AN-234":["C", "File evidence needs review", "These are findings from the quality review. Missing documentation alone does not establish a device fault.", "Review each finding in Quality & forensic review.", "Check source records before drawing conclusions."],
+ "AN-133":["W", "Identical fluorescence curves across records", "Two or more stored traces match to seven significant digits in the same channel. Matching traces do not establish copying, and this check cannot establish who created a file.", "Compare the flagged positions and their source files in Quality & forensic review.", "Check whether one acquisition was imported more than once under different names.", "Compare the source SHA-256 of each record before interpreting the match."],
+ "AN-331":["A", "Traceability not recorded in the file", "One or more loaded records carry no operator, or no reagent lot in supported formats. Missing documentation alone does not establish a device fault or an analytical error.", "Check the run and source records for the operator and reagent entries.", "Compare the file with the laboratory's own run record."],
+ "AN-134":["W", "Archive checksum mismatch", "A stored archive value differs from the calculation for the loaded container. The cause is unknown. This check cannot establish who changed a file or whether measurements changed.", "Open File integrity and compare the stored and recalculated values.", "Compare the source SHA-256 with an independently retained copy.", "Review the active SOP action for container integrity separately."],
+ "AN-235":["C", "Repeated Cq values at different positions", "The same recorded Cq appears at more than one position for one target. Replicates are expected to agree closely; identical recorded digits are a review signal only and do not establish copying.", "Inspect the flagged positions and their recorded precision in Quality & forensic review.", "Compare the stored values with the amplification curves for those positions.", "Check whether one sample was reported at more than one position."],
  "AN-116":["W", "Monitoring check unavailable", "Some monitoring evidence could not be calculated. The alert list may be incomplete.", "Review the original data and current settings.", "Recheck and verify the corresponding source view."],
 
  'AN-114':['W','Evaluation unavailable','One or more runs could not be evaluated.','Check Results for missing or invalid evidence.','Verify the inputs and SOP, then repeat the evaluation.'],
@@ -88,7 +96,7 @@ try{if(top!==self&&top.MissyAlerts?.connect){
  window.MissyAlerts=top.MissyAlerts.connect(document,owner);return;
 }}catch{}
 const sources=new Map(),records=[],active=new Map(),rank='EWCA';
-let detailRefresh=()=>{},serial=0,paint=()=>{},refresh=()=>{},view='',picked=null,filter='',history=false,query='',sort='priority',timer=0;
+let detailRefresh=()=>{},serial=0,paint=()=>{},refresh=()=>{},view='',picked=null,filter='',category='',history=false,query='',sort='priority',timer=0;
 let enabled=false,playing=null,mutedUntil=0,blocked=false;
 try{enabled=localStorage.getItem('missy.alert.audio')==='on'}catch{}
 function stop(){if(playing){playing.pause();playing=null}}
@@ -186,7 +194,7 @@ function connect(d,mod){
  }
  refresh();return Object.freeze({set,ready,fail,coverage});
 }
-window.MissyAlerts=Object.freeze({connect,audio,view:k=>{if(view!==k){view=k;filter='';query='';history=false;picked=null}},...(owner==='shell'?{}:connect(document,owner))});
+window.MissyAlerts=Object.freeze({connect,audio,view:k=>{if(view!==k){view=k;filter='';category='';query='';history=false;picked=null}},...(owner==='shell'?{}:connect(document,owner))});
 function init(){
  const host=document.createElement('div');host.id='missy-alerts';host.style.cssText='display:block!important;visibility:visible!important;position:fixed!important;z-index:2147483647!important;pointer-events:auto!important';
  const root=host.attachShadow({mode:'open'});
@@ -205,7 +213,8 @@ function init(){
  }),sound=btn('',()=>audio(!enabled));
  const contrast=btn('Display',()=>{host.dataset.mode=dlg.dataset.mode=({normal:'glare',glare:'dim',dim:'normal'})[dlg.dataset.mode];refresh()});
  host.dataset.mode=dlg.dataset.mode='normal';
- header.append(heading,summary,close);
+ const backWheel=btn('‹ Back to wheel',()=>{showPage('wheel');paint();focusWheel()},'primary back');
+ header.append(backWheel,heading,summary,close);
  const tabs=node('div',null,'tabs');
  const tabsList=[['','All'],...Object.entries(names)].map(([key,title])=>{
   const b=btn(title,()=>{filter=key;paint()});tabs.append(b);return [key,b];
@@ -226,7 +235,7 @@ function init(){
  const level=node('select');level.setAttribute('aria-label','Filter by severity');
  for(const k of ['',...rank,'new'])level.add(new Option(k==='new'?'Unseen':k?levels[k]:'All severities',k));
  level.onchange=()=>paint();
- const reset=btn('Reset filters',()=>{level.value=filter=find.value=query='';sort=order.value='priority';history=false;paint()});
+ const reset=btn('Reset filters',()=>{level.value=filter=category=find.value=query='';sort=order.value='priority';history=false;paint()});
  controls.append(log,find,level,order,reset,sound,testSound,mute,contrast,download);
  const grid=node('div',null,'grid'),list=node('div',null,'list'),detail=node('section'),footer=node('div',null,'foot');
  detailRefresh=()=>{detail.dataset.record=''};
@@ -236,6 +245,141 @@ function init(){
  viewer.hidden=true;viewer.setAttribute('aria-label','Chart evidence');
  dlg.append(viewer);
  let chartSession=null;
+
+ // Opening view: a three-ring wheel in the language of the navigation menu.
+ // Workspace, then category, then alert. The list above stays the only list.
+ let page='wheel',ws='AN',cat='',drawn='';
+ const svgNode=(type,attrs={})=>{const el=document.createElementNS('http://www.w3.org/2000/svg',type);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el};
+ const wheel=node('div',null,'alert-wheel'),dial=svgNode('svg',{viewBox:'-180 -180 360 360','aria-label':'Three-ring alert wheel'});
+ const rings={module:svgNode('g',{role:'group','aria-label':'Workspaces'}),topic:svgNode('g',{role:'group','aria-label':'Alert categories'}),destination:svgNode('g',{role:'group','aria-label':'Alerts in category'})};
+ const hub=svgNode('g',{class:'wheel-hub',tabindex:'0',role:'button','aria-label':'Advanced settings: all alerts, order, filters, history, search, audio and Save log'});
+ const hubText=svgNode('text',{class:'hub','text-anchor':'middle','aria-hidden':'true'});
+ for(const [i,word] of ['Advanced','settings'].entries()){const t=svgNode('tspan',{x:0,y:i?9:-1});t.textContent=word;hubText.append(t)}
+ hub.append(svgNode('circle',{r:38}),hubText);
+ const hint=node('p','Workspace, category, alert. Arrow keys move within a ring; Tab changes ring; Enter selects.','wheel-hint');
+ dial.append(rings.module,rings.topic,rings.destination,hub);wheel.append(dial,hint);
+ header.after(wheel);
+ const radii={module:[42,79],topic:[82,125],destination:[128,176]},MAX_OUTER=24;
+ const categoryOrder=[...new Set(Object.values(categories)),'Workspace health'];
+ const categoriesOf=m=>{const own=new Set(Object.keys(definitions).filter(id=>id.startsWith(m+'-')).map(id=>categories[id]||'Workspace health'));return categoryOrder.filter(c=>own.has(c))};
+ const highest=rows=>[...rank].find(l=>rows.some(r=>r.level===l))||'';
+ const tally=rows=>[...rank].map(l=>[l,rows.filter(r=>r.level===l).length]).filter(([,n])=>n);
+ const spoken=rows=>rows.length?tally(rows).map(([l,n])=>n+' '+(l==='A'?(n>1?'advisories':'advisory'):l==='E'&&n>1?'emergencies':levels[l].toLowerCase()+(n>1&&l!=='E'?'s':''))).join(', '):'no alerts';
+ const printed=rows=>tally(rows).map(([l,n])=>n+' '+l).join(' · ')||'0';
+ function annulus(i,count,inner,outer){
+  const step=2*Math.PI/count,from=i*step-Math.PI/2,to=from+step,gap=Math.min(2.8,step*inner*.12);
+  const at=(r,a)=>(r*Math.cos(a)).toFixed(3)+','+(r*Math.sin(a)).toFixed(3);
+  const o=Math.asin(gap/outer),n=Math.asin(gap/inner),big=r=>step-2*r>Math.PI?1:0;
+  return 'M'+at(outer,from+o)+' A'+outer+' '+outer+' 0 '+big(o)+' 1 '+at(outer,to-o)+' L'+at(inner,to-n)+' A'+inner+' '+inner+' 0 '+big(n)+' 0 '+at(inner,from+n)+' Z';
+ }
+ const measure=document.createElement('canvas').getContext('2d');
+ // Curved sector lettering; long names wrap to two lines, then shrink.
+ function arcText(g,key,i,count,[inner,outer],label,number,size){
+  const a=(i+.5)*2*Math.PI/count-Math.PI/2,dir=Math.sin(a)>1e-6?-1:1,half=Math.min(1.16,Math.PI/count-.043);
+  const radius=(inner+outer)/2,available=2*half*(radius-6)*.94;
+  measure.font='600 100px system-ui';
+  const width=t=>measure.measureText(t).width/100,words=label.split(/\s+/);
+  let rows=[label];
+  if(width(label)*size>available&&words.length>1){
+   let best=Infinity;
+   for(let w=1;w<words.length;w++){const pair=[words.slice(0,w).join(' '),words.slice(w).join(' ')],wide=Math.max(...pair.map(width));if(wide<best){best=wide;rows=pair}}
+  }
+  const font=Math.min(size,available/Math.max(...rows.map(width)));
+  const lines=[...rows,number];
+  lines.forEach((v,line)=>{
+   const counting=line===lines.length-1,r=radius-dir*((line-(lines.length-1)/2)*(size+1.8)+.33*size);
+   const id='alert-arc-'+key+'-'+i+'-'+line,pt=t=>r*Math.cos(t)+' '+r*Math.sin(t);
+   g.append(svgNode('path',{id,d:'M'+pt(a-dir*half)+' A'+r+' '+r+' 0 0 '+(dir>0?1:0)+' '+pt(a+dir*half),fill:'none',stroke:'none'}));
+   const text=svgNode('text',{'aria-hidden':'true','text-anchor':'middle',style:'font-size:'+(counting?5.4:font)+'px'});
+   if(counting)text.setAttribute('class','number');
+   const path=svgNode('textPath',{href:'#'+id,startOffset:'50%'});path.textContent=v;text.append(path);g.append(text);
+  });
+ }
+ function ring(role,items){
+  const group=rings[role],tabStop=Math.max(0,items.findIndex(it=>it.selected));
+  group.replaceChildren(...items.map((it,i)=>{
+   const g=svgNode('g',{class:'sector '+role,role:'button',tabindex:i===tabStop?'0':'-1','aria-label':it.name});
+   g.dataset.key=it.key;g.dataset.level=it.level;
+   if(it.inert)g.setAttribute('aria-disabled','true');
+   if(role!=='destination')g.setAttribute('aria-pressed',String(!!it.selected));
+   g.append(svgNode('path',{class:'face',d:annulus(i,items.length,...radii[role])}));
+   const title=svgNode('title');title.textContent=it.name;g.append(title);
+   arcText(g,role,i,items.length,radii[role],it.label,it.number,it.size);
+   const act=()=>{if(!it.inert)it.action()};
+   g.onclick=act;
+   g.onfocus=()=>{for(const s of group.children)s.setAttribute('tabindex',s===g?'0':'-1');it.preview?.()};
+   if(it.preview)g.onpointerenter=it.preview;
+   g.onkeydown=e=>{
+    const move={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];
+    if(['Enter',' '].includes(e.key)){e.preventDefault();act()}
+    else if(move){e.preventDefault();group.children[(i+move+items.length)%items.length].focus()}
+   };
+   return g;
+  }));
+ }
+ const sector=(role,key)=>[...rings[role].children].find(g=>g.dataset.key===key);
+ function openCategory(key){
+  showPage('list');history=false;filter=ws;category=key;level.value=query=find.value='';picked=null;paint();
+  list.scrollTop=0;(list.querySelector('[aria-pressed=true]')||backWheel).focus();
+ }
+ function drawOuter(rows){
+  const inCat=rows.filter(r=>r.mod===ws&&r.category===cat);
+  const shown=inCat.length>MAX_OUTER?inCat.slice(0,MAX_OUTER-1):inCat;
+  const size=shown.length>12?5:6.4;
+  const items=shown.map(r=>{
+   const series=r.id.split('/')[1];
+   return {key:String(r.n),level:r.level,size,label:series||r.id,number:shown.length>10?r.level:levels[r.level],
+    name:r.title+', '+levels[r.level]+', '+r.id+(r.ack?', acknowledged':', new'),
+    action:()=>{reveal(r);if(innerWidth<850)detail.scrollIntoView({block:'start'})}};
+  });
+  if(shown.length<inCat.length){
+   const rest=inCat.slice(shown.length);
+   items.push({key:'more',level:highest(rest),size,label:'+'+rest.length,number:'more',name:rest.length+' more alerts in '+cat+', '+spoken(rest)+'. Open the list',action:()=>openCategory(cat)});
+  }
+  if(!items.length)items.push({key:'none',level:'',size:6.4,label:'No alerts',number:'0',inert:true,name:(cat||'Category')+', no alerts'});
+  ring('destination',items);
+ }
+ function selectCategory(key,rows){
+  if(cat===key)return;
+  cat=key;
+  for(const g of rings.topic.children)g.setAttribute('aria-pressed',String(g.dataset.key===key));
+  drawOuter(rows);
+ }
+ function chooseDefault(rows){
+  const top=rows.find(r=>r.mod===ws);
+  cat=top?.category||categoriesOf(ws)[0];
+ }
+ function drawWheel(){
+  const rows=ordered();
+  const signature=ws+'|'+rows.map(r=>[r.n,r.level,r.ack?1:0,r.mod,r.category,r.title].join(':')).join(';');
+  if(signature===drawn)return;
+  drawn=signature;
+  const at=wheel.contains(root.activeElement)&&root.activeElement.closest('.sector');
+  const held=at&&[at.classList[1],at.dataset.key];
+  if(!categoriesOf(ws).includes(cat))chooseDefault(rows);
+  ring('module',Object.entries(names).map(([m,title])=>{
+   const mine=rows.filter(r=>r.mod===m);
+   return {key:m,level:highest(mine),size:6.5,label:title,number:printed(mine),selected:m===ws,name:title+', '+spoken(mine),
+    action:()=>{ws=m;chooseDefault(ordered());drawn='';drawWheel();sector('module',m)?.focus()}};
+  }));
+  ring('topic',categoriesOf(ws).map(c=>{
+   const mine=rows.filter(r=>r.mod===ws&&r.category===c);
+   return {key:c,level:highest(mine),size:6.6,label:c,number:printed(mine),selected:c===cat,inert:!mine.length,name:c+', '+spoken(mine),
+    preview:()=>selectCategory(c,ordered()),action:()=>{selectCategory(c,ordered());openCategory(c)}};
+  }));
+  drawOuter(rows);
+  if(held)(sector(held[0],held[1])||rings[held[0]].querySelector('[tabindex="0"]'))?.focus({preventScroll:true});
+ }
+ function focusWheel(){const c=sector('topic',cat);(c&&!c.hasAttribute('aria-disabled')?c:sector('module',ws))?.focus({preventScroll:true})}
+ function showPage(next){
+  page=next;
+  dlg.classList.toggle('wheeling',page==='wheel');
+  wheel.hidden=page!=='wheel';backWheel.hidden=page==='wheel';
+  if(page==='wheel'){history=false;filter=category='';drawn=''}
+ }
+ const openSettings=()=>{showPage('list');filter=category='';paint();log.focus()};
+ hub.onclick=openSettings;
+ hub.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();openSettings()}};
  function leaveChart(focus=true){
    const session=chartSession;
    if(!session)return;
@@ -392,17 +536,20 @@ function init(){
  const headerStyle=document.createElement('style');headerStyle.textContent='body #evidence{padding-right:clamp(185px,12vw,325px)!important;min-height:clamp(44px,2.1vw,64px)}';if(owner==='shell')document.head.append(headerStyle);
  function openPanel(){
   if(dlg.open)return;
-  dlg.showModal();notifyVisibility();find.value=query;paint();close.focus();
+  const top=ordered()[0];
+  ws=top?.mod||(names[owner]?owner:'AN');cat='';
+  dlg.showModal();notifyVisibility();showPage('wheel');find.value=query;paint();focusWheel();
  }
  let restoring=true;
  dlg.onclose=()=>{if(playing?.dataset.preview==='yes')stop();notifyVisibility();mount();if(restoring)chip.focus({preventScroll:true});restoring=true};
- dlg.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();dlg.close()}});
+ dlg.addEventListener('keydown',e=>{e.stopPropagation();if(e.key!=='Escape')return;e.preventDefault();
+   if(page==='list'){showPage('wheel');paint();focusWheel()}else dlg.close()});
  const badge=l=>node('span',l,'badge '+l);
 
  const time=t=>new Date(t).toLocaleTimeString('en-GB');
  const priority=(a,b)=>rank.indexOf(a.level)-rank.indexOf(b.level)||a.category.localeCompare(b.category)||b.n-a.n;
  const ordered=()=>[...active.values()].filter(r=>r.source.state!=='Offline'&&live(r.source.d)).sort(priority);
- function reveal(row){history=false;filter=level.value='';query=find.value='';picked=row;paint();list.querySelector('[aria-pressed=true]')?.focus()}
+ function reveal(row){showPage('list');history=false;filter=category=level.value='';query=find.value='';picked=row;paint();list.querySelector('[aria-pressed=true]')?.focus()}
  refresh=()=>{
   const rows=ordered(),fresh=rows.filter(x=>!x.ack),urgent=fresh[0],topRow=rows[0];
   const online=[...sources.values()].filter(s=>live(s.d)&&s.state==='Ready');
@@ -511,9 +658,11 @@ function init(){
  paint=()=>{
   refresh();if(!dlg.open)return;
   if(chartSession&&(chartSession.r.end||!live(chartSession.r.source.d)||chartSession.r.lines[chartSession.index]?.evidenceId!==chartSession.line.evidenceId))leaveChart(false);
+  if(page==='wheel')drawWheel();
+  heading.textContent=page==='list'&&category?'Alerts · '+category:'Alerts';
   for(const [k,b] of tabsList)b.setAttribute('aria-pressed',String(k===filter));
   log.textContent=history?'Show active':'History';log.setAttribute('aria-pressed',String(history));
-  const rows=(history?records:ordered()).filter(r=>(!level.value||(level.value==='new'?!r.ack:r.level===level.value))&&(!filter||r.mod===filter)&&[r.title,r.id,r.category,names[r.mod],levels[r.level],...r.lines.flatMap(e=>[e.label,e.detail])].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  const rows=(history?records:ordered()).filter(r=>(!level.value||(level.value==='new'?!r.ack:r.level===level.value))&&(!filter||r.mod===filter)&&(!category||r.category===category)&&[r.title,r.id,r.category,names[r.mod],levels[r.level],...r.lines.flatMap(e=>[e.label,e.detail])].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
 
   if(history&&sort==='priority')rows.sort(priority);
   if(sort==='time')rows.sort((a,b)=>b.n-a.n);

@@ -6179,33 +6179,76 @@ function forensicCounts(){
   try{for(const e of reviewForensicEventsCore())if(e.severity!=="info")findings.set(e.experiment,(findings.get(e.experiment)||0)+1);}catch(e){console.error(e);}
   return c.counts={copied,findings};
 }
+// Review events that have their own alert, marked off the event objects so export columns are unchanged.
+const OWN_ALERT=new WeakSet();
+const simulatedRun=run=>!!run.simulatedTraining||trainingReceipts.has(run)||runProcessingState(run).state==="simulation"
+  ||!!run.rdmlDoc?.declaredSimulation;
+const sourceName=r=>(r.sourceArchive?r.sourceArchive+" / ":"")+(r.sourcePath||r.file);
+// One file loaded twice under two names. "Duplicate file" already reports it.
+const reimported=(a,b)=>a!==b&&!!a.meta?.sourceSHA256&&a.meta.sourceSHA256===b.meta?.sourceSHA256
+  &&sourceName(a)!==sourceName(b)&&a.meta.name===b.meta.name;
 function extraForensicEventsUncached(){
   const out=[],push=(run,severity,area,finding,evidence)=>out.push({experiment:run?runName(run):"(all loaded runs)",severity,area,finding,evidence:evidence||""});
   const bySha=byKey(RUNS.filter(r=>r.meta&&r.meta.sourceSHA256),r=>r.meta.sourceSHA256);
   bySha.forEach(rs=>{
-    const names=[...new Set(rs.map(r=>(r.sourceArchive?r.sourceArchive+" / ":"")+(r.sourcePath||r.file)))];
+    const names=[...new Set(rs.map(sourceName))];
     if(names.length>1)push(null,"error","Duplicate file","The same file content was loaded under several names",names.join(", "));
   });
   const byName=byKey(RUNS,r=>runName(r));
   byName.forEach((rs,n)=>{if(rs.length>1&&new Set(rs.map(r=>r.meta.sourceSHA256)).size>1)push(null,"review","Duplicate name","Different files carry the same experiment name",`${n}: ${rs.map(r=>r.file).join(", ")}`);});
   const curveHash=c=>c.map(v=>Number(v).toPrecision(7)).join(",");
   const seen=new Map(),pairs=new Map();
+  let sameimport=0;
   RUNS.forEach(run=>{
     const phys=new Map();
     (run.wells||[]).forEach(w=>{if(w.curve&&w.curve.length>5&&Math.max(...w.curve)>Math.min(...w.curve))phys.set(`${w.channel}|${w.pos}`,{w,h:curveHash(w.curve)});});
-    phys.forEach(({w,h})=>{const k=`${w.channel}|${h}`;const prev=seen.get(k);
-      if(prev){const pk=`${RUNS.indexOf(prev.run)}|${RUNS.indexOf(run)}`;if(!pairs.has(pk))pairs.set(pk,{a:prev.run,b:run,list:[]});pairs.get(pk).list.push(`${prev.w.well}=${w.well}`);}
-      else seen.set(k,{run,w});});
+    phys.forEach(({w,h})=>{const k=`${w.channel}|${h}`;const group=seen.get(k);
+      if(!group){seen.set(k,[{run,w}]);return;}
+      if(group.some(m=>reimported(m.run,run))){sameimport++;return;}
+      group.push({run,w});
+      const prev=group[0],pk=`${RUNS.indexOf(prev.run)}|${RUNS.indexOf(run)}`;
+      if(!pairs.has(pk))pairs.set(pk,{a:prev.run,b:run,list:[]});pairs.get(pk).list.push(`${prev.w.well}=${w.well}`);});
   });
-  pairs.forEach(p=>out.push({experiment:runName(p.b),severity:"error",area:"Copied data",
-    finding:p.a===p.b?`${p.list.length} well pair(s) carry identical fluorescence curves`:`${p.list.length} curve(s) are identical to curves in another run`,
-    evidence:(p.a===p.b?"":`${runName(p.a)} ↔ ${runName(p.b)}: `)+p.list.slice(0,12).join(", ")+(p.list.length>12?" …":"")}));
+  out.curveGroups=[...seen.values()].filter(g=>g.length>1);out.sameimport=sameimport;
+  pairs.forEach(p=>{
+    const event={experiment:runName(p.b),severity:"error",area:"Copied data",
+      finding:p.a===p.b?`${p.list.length} well pair(s) carry identical fluorescence curves`:`${p.list.length} curve(s) are identical to curves in another run`,
+      evidence:(p.a===p.b?"":`${runName(p.a)} ↔ ${runName(p.b)}: `)+p.list.slice(0,12).join(", ")+(p.list.length>12?" …":"")
+        +(simulatedRun(p.a)||simulatedRun(p.b)?" · Simulated series":"")};
+    OWN_ALERT.add(event);out.push(event);
+  });
+  // Repeated Cq: one target and channel, within a run or across runs of one identified instrument.
+  const cqs=new Map();
+  RUNS.forEach((run,ri)=>{
+    const m=run.meta||{},identified=trainingReceipts.has(run)||!!(m.InstrumentID||m.SerialNumber||m.InstrumentName);
+    const instrument=identified?ccInstrumentKey(run):"";
+    (run.wells||[]).forEach(w=>{const q=Number(w.CpRaw);if(!(Number.isFinite(q)&&q>0)||sopOmitted(w))return;
+      const target=w.target||w.analysis||"",k=JSON.stringify([identified?instrument:ri,target,w.channel,q]);
+      if(!cqs.has(k))cqs.set(k,{target,channel:w.channel,instrument,members:[]});
+      cqs.get(k).members.push({run,w});});
+  });
+  const storedDecimals=v=>{let t=String(v).trim();if(/e/i.test(t))t=String(Number(t));return (t.split(".")[1]||"").length;};
+  out.cqGroups=[];
+  cqs.forEach(g=>{
+    const positions=uniq(g.members.map(x=>x.w.pos)).length;if(positions<2)return;
+    const decimals=Math.max(...g.members.map(x=>storedDecimals(x.w.CpRaw)));
+    if(!(decimals>=3||decimals>=1&&positions>=3))return;
+    const runs=uniq(g.members.map(x=>x.run)),value=String(g.members[0].w.CpRaw),simulated=runs.some(simulatedRun);
+    const where=x=>(runs.length>1?runName(x.run)+" ":"")+x.w.well;
+    const group={target:g.target,channel:g.channel,instrument:g.instrument,value,decimals,positions,runs,simulated,
+      wells:uniq(g.members.map(where)),roles:uniq(g.members.map(x=>x.w.role||x.w.instrRole||"Unknown"))};
+    out.cqGroups.push(group);
+    const evidence=uniq(g.members.map(x=>`${where(x)} ${x.w.sample}`)).join(", ")+` = ${value}; ${decimals} decimal place(s) stored`
+      +(simulated?" · Simulated series":"");
+    runs.forEach(run=>{push(run,"review","Copied data",`One recorded Cq appears at ${positions} positions`,evidence);OWN_ALERT.add(out[out.length-1]);});
+  });
   RUNS.forEach(run=>{
     const T=runTimes(run);
     if(Number.isFinite(T.created)&&Number.isFinite(T.start)&&T.created>T.start+60000)
       push(run,"error","Timeline","Experiment was created after the run started",`created ${sopFmtTime(T.created)}; run started ${sopFmtTime(T.start)}`);
     if(Number.isFinite(T.editDelayH)){
-      push(run,T.editDelayH>24?"review":"info","Timeline",`Last recorded change ${num(T.editDelayH,1)} h after the run ended`,
+      // The same limit as the SOP criterion "Edited within the allowed window".
+      push(run,T.editDelayH>sopNum(SOP.run?.editDelayHours??72)?"review":"info","Timeline",`Last recorded change ${num(T.editDelayH,1)} h after the run ended`,
         runTimeline(run).filter(e=>e.kind==="edit"||e.kind==="analysis").slice(-4).map(e=>`${e.what} ${sopFmtTime(e.time)}`).join("; "));
     }
     if(Number.isFinite(T.lastEdit)&&Number.isFinite(T.start)&&T.lastEdit<T.start-60000)
@@ -6213,10 +6256,6 @@ function extraForensicEventsUncached(){
     const m=run.meta||{};
     if(!run.isTemplate&&!String(m.Technician||m.CreatedByName||"").trim())push(run,"info","Traceability","No operator recorded in the file","");
     if(run.eds&&!(run.eds.reagents||[]).some(x=>x&&(x.lot||x.lotNumber)))push(run,"info","Traceability","No reagent lot number recorded in the file","");
-    const cqs=new Map();
-    (run.wells||[]).forEach(w=>{const q=Number(w.CpRaw);if(Number.isFinite(q)&&q>0&&String(w.CpRaw).replace(/^\d+\./,"").length>=6){
-      const k=`${w.target}|${w.CpRaw}`;if(!cqs.has(k))cqs.set(k,[]);cqs.get(k).push(w);}});
-    cqs.forEach(ws=>{const pos=uniq(ws.map(w=>w.pos));if(pos.length>1)push(run,"review","Copied data","Different wells share a Cq identical to six or more decimals",ws.map(w=>`${w.well} ${w.sample}`).join(", ")+` = ${ws[0].CpRaw}`);});
     const omitted=(run.wells||[]).filter(w=>sopOmitted(w)&&sopControlSpec(w));
     if(omitted.length)push(run,"review","Controls","Control wells were omitted from the analysis",omitted.map(w=>`${w.well} ${w.sample}`).join(", "));
   });
@@ -6424,7 +6463,7 @@ const SOP_VIEW={page:0};
 // are transient text nodes in the current document only.
 let monitorCache=null,monitorScope='',monitorEpoch=0;
 const chartAlertIds=new Set();
-const monitorIds=['AN-121','AN-122','AN-211','AN-212','AN-213','AN-330','AN-231','AN-232','AN-233','AN-131','AN-234','AN-116'];
+const monitorIds=['AN-121','AN-122','AN-211','AN-212','AN-213','AN-330','AN-231','AN-232','AN-233','AN-131','AN-234','AN-133','AN-331','AN-134','AN-235','AN-116'];
 function clearMonitoring(){
   MissyAlerts.coverage?.();
   for(const id of [...monitorIds,...chartAlertIds,'AN-132','AN-120','AN-210'])MissyAlerts.set(id,false);
@@ -6601,6 +6640,12 @@ function publishMonitoring(all){
     send('AN-231',data.coverageIssues.map(x=>({label:chartName(x),
       detail:x.available+' of '+x.expected+' runs · '+x.reason+' · Missing in '+x.missingRuns.join(', '),evidenceKey:JSON.stringify(x),chart:()=>alarmSeries(data,x)})),
       {series:data.coverageIssues.length,runs:data.runCount},bound);
+    // The panel does not virtualise, so a forensic alert lists at most 200 lines. "total" keeps the figure.
+    const listed=(id,lines,facts)=>{
+      const total=lines.length;
+      if(total>200)lines=[...lines.slice(0,199),{label:(total-199)+' more findings not listed',detail:'',open:()=>inspectForensics()}];
+      send(id,lines,total>200?{...facts,total}:facts);
+    };
     const findings=data.forensicCounts;
     const timeFlags=new Set(all.filter(e=>e.criteria.some(c=>c.criterion==='Edited within the allowed window'&&['fail','review'].includes(c.status))).map(e=>runName(e.run)));
     for(const [severity,id] of [['error','AN-131'],['review','AN-234']]){
@@ -6609,12 +6654,79 @@ function publishMonitoring(all){
       let metadata=0;
       for(const x of groups)for(const e of x.events){
         if(x.area==='Timeline'&&timeFlags.has(e.experiment)&&/^Last recorded change /.test(e.finding))continue;
+        if(e.ownAlert)continue; // identical curves (AN-133) and repeated Cq (AN-235) have their own alerts
         if(x.area==='Detection format')metadata++;
         areas.add(x.area);
         lines.push({label:x.area+' · '+e.experiment,detail:[e.finding,e.evidence].filter(Boolean).join(' · '),open:()=>inspectForensics()});
       }
-      send(id,lines,{findings:lines.length,groups:areas.size,...(metadata?{metadata}:{})});
+      listed(id,lines,{findings:lines.length,groups:areas.size,...(metadata?{metadata}:{})});
     }
+    // Line order is compared positionally between refreshes, so keep it deterministic.
+    const byLine=(a,b)=>a.label<b.label?-1:a.label>b.label?1:a.detail<b.detail?-1:a.detail>b.detail?1:0;
+    const recordSets=new Map();
+    for(const g of data.curveGroups){
+      const runs=uniq(g.map(m=>m.run)),k=runs.map(r=>RUNS.indexOf(r)).sort((a,b)=>a-b).join(',');
+      if(!recordSets.has(k))recordSets.set(k,{runs,groups:[]});
+      recordSets.get(k).groups.push(g);
+    }
+    let curves=0;
+    const curveRuns=new Set(),curveFacts={pairs:0,withinrun:0,acrossruns:0,simulated:0};
+    // One line per set of records: a run pair, or one matching group spread over more than two runs.
+    const curveLines=[...recordSets.values()].map(({runs,groups})=>{
+      let n=0;
+      for(const g of groups){
+        curves+=g.length;
+        for(const m of g.slice(1)){n++;curveFacts[m.run===g[0].run?'withinrun':'acrossruns']++;}
+      }
+      const simulated=runs.some(simulatedRun);
+      curveFacts.pairs+=n;if(simulated)curveFacts.simulated+=n;
+      runs.forEach(r=>curveRuns.add(r));
+      const amps=groups.map(g=>Math.max(...g[0].w.curve)-Math.min(...g[0].w.curve));
+      const lo=num(amps.reduce((a,b)=>Math.min(a,b)),1),hi=num(amps.reduce((a,b)=>Math.max(a,b)),1);
+      const names=runs.length===1?[runName(runs[0]),runName(runs[0])]:runs.map(runName);
+      // Short facts come first so that a long position list cannot truncate the simulation label.
+      return {label:names.slice(0,3).join(' <-> ')+(names.length>3?' <-> +'+(names.length-3)+' more':''),
+        detail:[...(simulated?['Simulated series']:[]),`${n} position pair(s)`,...(runs.length>2?[runs.length+' records']:[]),
+          'channel '+uniq(groups.map(g=>g[0].w.channel)).sort().join(', '),'amplitude '+(lo===hi?lo:lo+' to '+hi),
+          groups.slice(0,12).map(g=>g.slice(0,12).map(m=>m.w.well).join('=')+(g.length>12?'=…':'')).join(', ')+(groups.length>12?' …':'')].join(' · '),open:()=>inspectForensics()};
+    }).sort(byLine);
+    listed('AN-133',curveLines,{...curveFacts,curves,records:curveRuns.size,...(data.sameimport?{sameimport:data.sameimport}:{})});
+    const cqFacts={groups:data.cqGroups.length,positions:0,targets:uniq(data.cqGroups.map(g=>g.target)).length,
+      records:new Set(data.cqGroups.flatMap(g=>g.runs)).size,maxrepeat:0,simulated:0};
+    const cqLines=data.cqGroups.map(g=>{
+      cqFacts.positions+=g.positions;cqFacts.maxrepeat=Math.max(cqFacts.maxrepeat,g.positions);if(g.simulated)cqFacts.simulated++;
+      return {label:`${g.target||'—'} · ${g.value}`,detail:[...(g.simulated?['Simulated series']:[]),`${g.positions} positions`,
+        `${g.decimals} decimal place(s) stored`,'channel '+g.channel,'role '+g.roles.join(', '),...(g.runs.length===1?['record '+runName(g.runs[0])]:[g.runs.length+' records',g.instrument]),
+        g.wells.slice(0,12).join(', ')+(g.wells.length>12?' …':'')].join(' · '),open:()=>inspectForensics()};
+    }).sort(byLine);
+    listed('AN-235',cqLines,cqFacts);
+    const crc=new Set(),tamper=new Set();
+    const archiveLines=integrityMismatches().filter(row=>RUNS[row.runIndex]?.integrity?.kind==='eds').map(row=>{
+      const run=RUNS[row.runIndex],isCrc=row.type==='ZIP CRC-32';
+      (isCrc?crc:tamper).add(run);
+      const status=all.find(e=>e.run===run)?.criteria.find(c=>c.criterion==='Container integrity')?.status;
+      return {label:runName(run),detail:[row.type,
+        // A CRC failure has no single stored and calculated value, only the failed entries.
+        ...(isCrc?['Failed entries '+row.actual]:['Stored '+row.expected,'Calculated '+row.actual]),
+        'Source SHA-256 '+(run.meta.sourceSHA256||'not recorded'),
+        status==='fail'?'Failed the active SOP check':status==='review'?'SOP review':'No SOP decision for this check',
+        ...(simulatedRun(run)?['Simulated series']:[])].join(' · '),open:()=>inspectIxoMismatch(run)};
+    }).sort(byLine);
+    listed('AN-134',archiveLines,{mismatches:archiveLines.length,crcfailed:crc.size,tamperfailed:tamper.size,
+      tested:RUNS.filter(r=>r.integrity?.kind==='eds'&&[r.integrity.ok,r.integrity.zipCrcOk].some(v=>typeof v==='boolean')).length});
+    let nooperator=0,noreagent=0;
+    const untraced=[];
+    for(const r of RUNS){
+      const m=r.meta||{},operator=!r.isTemplate&&!String(m.Technician||m.CreatedByName||'').trim();
+      const reagent=!!r.eds&&!(r.eds.reagents||[]).some(x=>x&&(x.lot||x.lotNumber));
+      if(!operator&&!reagent)continue;
+      if(operator)nooperator++;
+      if(reagent)noreagent++;
+      untraced.push({label:runName(r),detail:[operator&&'No operator recorded',reagent&&'No reagent lot recorded',
+        simulatedRun(r)&&'Simulated series',m.InstrumentID,m.SWVersion].filter(Boolean).join(' · '),open:()=>inspectForensics()});
+    }
+    const distinct=key=>uniq(RUNS.map(r=>String((r.meta||{})[key]||'')).filter(Boolean)).length;
+    listed('AN-331',untraced.sort(byLine),{records:untraced.length,nooperator,noreagent,instruments:distinct('InstrumentID'),software:distinct('SWVersion')});
     const rising=risingCurveRows();
     send('AN-232',rising.map(x=>({label:[x.experiment,x.well,x.filterName].filter(Boolean).join(' · '),detail:x.cls||'No linked result for this channel',open:()=>inspectForensics('rising')})),{curves:rising.length});
     const gaps=[];
@@ -9374,6 +9486,18 @@ function missyChartEvidence(){
   const protocol=CC_STATE.protocol||"",rows=instrument?ccRowsFor(instrument):[],last=rows.at(-1);
   const out={instrument,protocol,frequency:{},runCount:rows.length,latestRun:last?.run||"",latestAlarms:[],
     historySignalCount:0,historyByChart:[],coverageIssues:[],forensicCounts:{review:0,error:0,breakdown:[]}};
+  // Forensic findings cover every loaded run, whatever chart instrument or protocol is selected.
+  const findings=new Map();
+  const extra=extraForensicEvents();
+  out.curveGroups=extra.curveGroups;out.sameimport=extra.sameimport;out.cqGroups=extra.cqGroups;
+  for(const e of reviewForensicEventsCore().concat(extra)){
+    if(e.severity!=="review"&&e.severity!=="error")continue;
+    const area=e.area||"Review",key=JSON.stringify([area,e.severity]);
+    if(!findings.has(key))findings.set(key,{area,severity:e.severity,firstFinding:String(e.finding||"").slice(0,240),count:0,events:[]});
+    findings.get(key).events.push({experiment:e.experiment,finding:e.finding,evidence:e.evidence,ownAlert:OWN_ALERT.has(e)});
+    findings.get(key).count++;out.forensicCounts[e.severity]++;
+  }
+  out.forensicCounts.breakdown=[...findings.values()].sort((a,b)=>b.count-a.count);
   if(!last)return out;
   const counts=new Map();
   for(const event of ccEvents(instrument,protocol)){
@@ -9383,17 +9507,6 @@ function missyChartEvidence(){
     counts.get(k).count++;out.historySignalCount++;
   }
   out.historyByChart=[...counts.values()].sort((a,b)=>b.count-a.count);
-  const names=new Set(rows.filter(r=>r.loaded).map(r=>r.run));
-  const findings=new Map();
-  for(const e of reviewForensicEventsCore().concat(extraForensicEvents())){
-    if(!names.has(e.experiment)&&e.experiment!=="(all loaded runs)")continue;
-    if(e.severity!=="review"&&e.severity!=="error")continue;
-    const area=e.area||"Review",key=JSON.stringify([area,e.severity]);
-    if(!findings.has(key))findings.set(key,{area,severity:e.severity,firstFinding:String(e.finding||"").slice(0,240),count:0,events:[]});
-    findings.get(key).events.push({experiment:e.experiment,finding:e.finding,evidence:e.evidence});
-    findings.get(key).count++;out.forensicCounts[e.severity]++;
-  }
-  out.forensicCounts.breakdown=[...findings.values()].sort((a,b)=>b.count-a.count);
   const allObserved=new Set(),allSignalled=new Set();
   const runByKey=new Map(ccRowsFromRuns().map((r,i)=>[r.key,RUNS[i]]));
   for(const d of CC_CHARTS.filter(d=>d.inst.includes(last.platform)&&d.type!=="funnel")){
@@ -12194,9 +12307,9 @@ function integrityMismatches(){
       if(g.ok===false)out.push({file,runIndex:i,type:"Object stream checksum",expected:g.stored||"stored value",actual:g.computed||"recomputed value",detail:"Stored and calculated checksums differ. The cause is unknown. This does not establish a change to measurements."});
     }else if(g.kind==="eds"){
       if(g.zipCrcOk===false){
-        const bad=(g.zipCrcBad||[]); out.push({file,type:"ZIP CRC-32",expected:"entry CRC",actual:bad.length?bad.join(", "):"mismatch",detail:"One or more archive entries failed their CRC check."});
+        const bad=(g.zipCrcBad||[]); out.push({file,runIndex:i,type:"ZIP CRC-32",expected:"entry CRC",actual:bad.length?bad.join(", "):"mismatch",detail:"One or more archive entries failed their CRC check."});
       }
-      if(g.ok===false)out.push({file,type:"Tamper MD5",expected:g.stored||"stored value",actual:g.computed||"recomputed value",detail:"The archive content differs from its stored Tamper value."});
+      if(g.ok===false)out.push({file,runIndex:i,type:"Tamper MD5",expected:g.stored||"stored value",actual:g.computed||"recomputed value",detail:"The archive content differs from its stored Tamper value."});
     }
   });
   return out;
@@ -14067,8 +14180,18 @@ function rdmlParse(xmlText,fileName,fileBytes){
   });
   if(!dyes.length)targets.forEach((t,k)=>{if(!t.dye){t.dye="dye";t.channel=0;}});
 
+  /* Simulators state in their own exports that the data is synthetic. Only that declaration is
+     used, never a sample or file name. */
+  const publisher=rdmlKids(root,"id").map(i=>rdmlText(i,"publisher")).join(" ").trim();
+  const saysSimulated=el=>/\b(simulated|synthetic)\b/i.test(rdmlText(el,"description"));
+  const catrina=/^MISSY CATRINA\b/.test(publisher);
+  const simulatedFile=/^MISSY\b.*\(simulated instrument\)/.test(publisher)
+    ||publisher==="MISSY native preview"&&rdmlKids(root,"dye").some(saysSimulated)
+    ||catrina&&rdmlKids(root,"thermalCyclingConditions").some(c=>c.getAttribute("id")==="CATRINA-protocol"&&saysSimulated(c));
+
   const runs=[];
   rdmlKids(root,"experiment").forEach(exp=>{
+    const declaredSimulation=simulatedFile||catrina&&saysSimulated(exp);
     const expId=exp.getAttribute("id")||"experiment";
     rdmlKids(exp,"run").forEach(runEl=>{
       const runId=runEl.getAttribute("id")||"run";
@@ -14181,7 +14304,7 @@ function rdmlParse(xmlText,fileName,fileBytes){
         file:fileName,sourcePath:fileName,sourceArchive:null,zip:null,
         platform:instrument||"RDML",eds:null,rdmlDoc:{demoXmlHash,version,experiment:expId,run:runId,missingRunId:!runEl.getAttribute("id")?.trim(),instrument,
           cqDetectionMethod:cqMethod,backgroundDeterminationMethod:bgMethod,methods:[...methods],
-          cqAtCycleCeiling:ceilingRows},
+          cqAtCycleCeiling:ceilingRows,declaredSimulation},
         isTemplate:false,
         meta:{name:`${expId} / ${runId}`,Created:runDate||"",RunCreated:runDate||"",StartTime:runDate||"",
           EndTime:"",LastModified:"",CreatedByName:"",Technician:"",SWVersion:software,

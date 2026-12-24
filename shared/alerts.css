@@ -84,3 +84,30 @@ dialog.charting>:not(.chart-review){display:none!important}
 .tier{padding:.25em .6em;border:1px solid var(--line);border-radius:.5em;color:var(--muted)}
 .facts .ratio{color:var(--accent)}
 @media(min-width:851px) and (min-height:591px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1.9fr)}}
+
+/* Alert wheel: same sector language as the navigation menu, severity by shape of text and fill. */
+[hidden]{display:none!important}
+dialog.wheeling[open]{grid-template-rows:auto minmax(0,1fr) auto}
+dialog.wheeling>.tabs,dialog.wheeling>.tools,dialog.wheeling>.grid{display:none}
+dialog.wheeling .new{display:inline-block}
+.alert-wheel{min-height:0;min-width:0;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:.3em}
+.alert-wheel svg{width:100%;height:100%;min-height:0}
+.wheel-hint{color:var(--muted);font-size:.85em;text-align:center}
+.sector{cursor:pointer;stroke:var(--bg);stroke-width:1.6}
+.sector .face{fill:var(--a)}
+.sector[data-level=C] .face{fill:var(--c)}
+.sector[data-level=W] .face,.sector[data-level=E] .face{fill:var(--w)}
+.sector text{font:600 7px system-ui;fill:var(--signal-ink);stroke:none;pointer-events:none}
+.sector .number{font:600 5.4px monospace;letter-spacing:.5px}
+/* Empty is quiet: panel fill, dashed edge, muted lettering. Never confused with advisory. */
+.sector[data-level=""] .face{fill:var(--panel);stroke:var(--line);stroke-width:1;stroke-dasharray:3 2}
+.sector[data-level=""] text{fill:var(--muted)}
+.sector[aria-disabled=true]{cursor:default}
+.sector[aria-pressed=true] .face{stroke:var(--ink);stroke-width:2.4;stroke-dasharray:none}
+.sector:focus{outline:none}
+.sector:focus-visible .face{stroke:var(--focus);stroke-width:3.4;stroke-dasharray:none}
+.wheel-hub{cursor:pointer}.wheel-hub circle{fill:var(--control);stroke:var(--line);stroke-width:1}
+.wheel-hub text{font:600 8px system-ui;fill:var(--ink);pointer-events:none}
+.wheel-hub:focus{outline:none}
+.wheel-hub:is(:hover,:focus-visible) circle{stroke:var(--focus);stroke-width:2.4}
+@media(max-width:850px),(max-height:590px){dialog.wheeling[open]{display:block}.alert-wheel svg{height:min(96vw,78dvh)}}
