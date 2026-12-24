@@ -723,11 +723,14 @@ function setPct(pct){
  bar.value=Math.max(Number(bar.value)||0,Math.min(100,Math.round(pct)));
  $('count').textContent=bar.value+' %';
 }
-function logLine(text,dedupe){
+function logLine(text,dedupe,atMs){
  const log=$('log');
  if(dedupe&&log.lastElementChild?.dataset.message===text)return;
  const row=document.createElement('li');if(dedupe)row.dataset.message=text;
- const elapsed=Math.round(performance.now()-(admission?.start??bootStart));
+ // atMs is when the thing actually happened. Resources inside a module are
+ // all discovered in one poll, so stamping them at discovery printed one
+ // identical time for every file and hid the order they really arrived in.
+ const elapsed=Math.round((atMs??performance.now())-(admission?.start??bootStart));
  row.textContent=elapsed.toLocaleString('en-US')+' ms · '+text;
  log.append(row);
  while(log.childElementCount>400)log.firstElementChild.remove();
@@ -748,16 +751,23 @@ function trackInner(k,f){
   if(frames.get(k)!==f||!$('loading').open){clearInterval(timer);netDone();return;}
   let perf;try{perf=f.contentWindow&&f.contentWindow.performance;}catch(e){clearInterval(timer);return;}
   if(!perf||!perf.getEntriesByType)return;
-  const rows=perf.getEntriesByType('resource');
+  // The module has its own performance clock; line the two up so a file is
+  // reported at the moment it finished rather than the moment it was noticed.
+  let skew=0;
+  try{if(perf.timeOrigin&&performance.timeOrigin)skew=perf.timeOrigin-performance.timeOrigin;}catch(e){}
+  const rows=perf.getEntriesByType('resource')
+    .filter(x=>!seen.has(x.name))
+    .sort((a,b)=>a.responseEnd-b.responseEnd);   // the order they really arrived
   for(const x of rows){
-   if(seen.has(x.name))continue;seen.add(x.name);
+   seen.add(x.name);
+   const finished=skew+x.responseEnd;
    const fromNet=!(x.deliveryType||'');
    const kb=fromNet?(x.transferSize||x.encodedBodySize||x.decodedBodySize||0)/1024:0;
    netAdd(kb*1024);
    const name=decodeURIComponent(x.name.split('/').pop().split('?')[0]).slice(0,44)||'document';
    bytes+=kb;
    logLine(name+' · '+(kb>=1?Math.round(kb).toLocaleString('en-US')+' KB':'from cache')
-           +' · '+Math.round(x.duration)+' ms');
+           +' · '+Math.round(x.duration)+' ms',false,finished);
   }
   if(seen.size)setPct(40+Math.min(55,seen.size*1.6));
  },250);
