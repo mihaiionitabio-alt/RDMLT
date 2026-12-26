@@ -7,7 +7,7 @@
        --ink:#efe6dd;--mut:#8d8499;--g:#45a85c;--c:#2e96be;--a:#cc8a1e;--r:#d65843}
  *{box-sizing:border-box}
  html,body{height:100%}
- body{margin:0;background:var(--bg);color:var(--ink);overflow:hidden;height:100vh;
+ body{margin:0;background:var(--bg);color:var(--ink);overflow:auto;min-height:100vh;
    font:15px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;
    display:flex;flex-direction:column}
  .stage{flex:1;min-height:0;display:grid;place-items:center;padding:18px}
@@ -58,29 +58,87 @@
  .seg button{padding:.34rem .8rem;font-size:11.5px}
  .seg button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#06121a}
  a{color:var(--peach);text-decoration:none}
+</style><style>
+#build-status{font-size:clamp(15px,1vw,22px);color:var(--ink);line-height:1.45}
+.btns button,.seg button{min-height:44px;font-size:clamp(14px,.85vw,21px)}
+button:focus-visible,a:focus-visible{outline:3px solid #8beae8;outline-offset:3px}
+#log,.now{font-size:clamp(13px,.78vw,19px)}
+.seg{flex-wrap:wrap}
+
+:root{--bg:#0e0b14;--panel:#1f1626;--rail:#b9abe8;--peach:#ffab76;--ink:#f2ecf5;--mut:#c6bbd1;--g:#88e6bf;--c:#8beae8;--line:#776984}
+.shell{max-height:none;overflow:visible;min-width:0;width:min(100%,clamp(1120px,72vw,1760px))}
+.stage{min-height:min-content;flex:1 0 auto;align-content:center}
+.pad{padding:clamp(14px,1.3vw,32px)}
+.meta,.k,.seg{font-size:clamp(13px,.8vw,20px)}
+.v{font-size:clamp(17px,1vw,27px)}
+#checkpoint{margin:.65em 0;line-height:1.35;color:var(--c);font-size:clamp(15px,1vw,22px)}
+#log,canvas{height:clamp(92px,12vh,210px)}
+#log{overflow-wrap:anywhere}
+button:disabled{opacity:1;color:#c1b6cb;background:#211b28;border:1px dashed #8d8098;cursor:default}
+#go:disabled{background:var(--panel);color:var(--mut)}
+#remove{margin-left:auto;background:transparent;color:#ffb5af}
+.seg{flex:1 0 100%;margin:4px 0 0}
+#sizes{margin-left:8px}
+.mid>*{min-width:0}
+.btns button:hover:enabled{border-color:var(--c)}
+@media(max-width:850px){.cells{grid-template-columns:repeat(3,1fr)}.mid{grid-template-columns:1fr}.meta{flex-wrap:wrap}}
+@media(max-width:470px){.cells{grid-template-columns:repeat(2,1fr)}.stage{padding:6px}.pad{padding:10px}.btns>button{flex:auto}}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+#checkpoint{padding:.65em .8em;border-inline-start:.26em solid currentColor;background:#100d17;border-radius:.28em}
+#checkpoint[data-warning=true]{color:#ffda69}
+#build-status{font-weight:600}
+#storage-note{display:block;color:var(--mut);margin:.55em 0 0;font-size:clamp(14px,.8vw,20px)}
+.btns button[hidden]{display:none}
+@media(min-width:950px){.shell .btns{gap:.65em}.seg{padding-top:.6em;border-top:1px solid var(--line)}}
+#link-state{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45em;font-size:clamp(14px,.9vw,22px);color:var(--mut)}
+#link-state label{min-height:44px;display:inline-flex;align-items:center;gap:.45em;cursor:pointer}
+#limit{width:1.25em;height:1.25em;accent-color:var(--c)}
+#limit:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+#flow{font-variant-numeric:tabular-nums;color:var(--c);overflow-wrap:anywhere}
+#flow[data-wait=true]{color:#ffda69}
+.v{overflow-wrap:anywhere}
+
+#copy-route{color:var(--c);font-size:clamp(14px,.94vw,23px);overflow-wrap:anywhere;line-height:1.45}
+#elapsed{font-variant-numeric:tabular-nums}
+#build-status{margin:.4em 0}
+#now{font-size:clamp(13px,.85vw,21px)}
+.cells{grid-template-columns:1.4fr 1fr 1fr 1fr 1fr .8fr}
+.cell{min-width:0}
+.v{font-variant-numeric:tabular-nums;font-size:clamp(15px,.95vw,24px)}
+#mb{font-size:clamp(14px,.91vw,23px)}
+#log:empty::before{content:'Activity will appear here.'}
+@media(max-width:1100px){.cells{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.cells{grid-template-columns:repeat(2,minmax(0,1fr))}.stage{grid-template-columns:minmax(0,1fr)}.meta{gap:.7em}}
+@media(max-height:820px) and (min-width:1101px){.stage{padding:8px}.pad{padding:10px 18px}.btns{margin-top:5px}#checkpoint{margin:.35em 0;padding:.4em .6em}#log,canvas{height:80px}}
 </style></head><body>
 <div class="stage"><div class="shell"><div class="cap"></div><div class="pad">
  <div class="meta"><span>MISSY &nbsp;/&nbsp; DOWNLOAD</span>
-   <span><b id="prof">RUNTIME</b> &nbsp;·&nbsp; <b id="elapsed">0.0 s</b></span></div>
- <h1>Download</h1>
- <div class="bar"><div class="fill" id="fill"></div></div>
- <div class="pctrow"><span class="pct" id="pct">0.0%</span><span class="now" id="now">ready</span></div>
+   <span><b id="prof">RUNTIME</b> &nbsp;·&nbsp; Elapsed <b id="elapsed">0.0 s</b></span></div>
+ <h1>Offline installation</h1><div id="copy-route"></div>
+ <p id="build-status" role="status">Checking the installed version…</p>
+ <p id="checkpoint" role="status"></p>
+ <div class="bar" role="progressbar" aria-label="Installation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill" id="fill"></div></div>
+ <div class="pctrow"><span class="pct" id="pct">0.0%</span><span class="now" id="now">checking</span></div>
  <div class="cells">
-  <div class="cell"><div class="k">DOWNLOADED</div><div class="v" id="mb">—</div></div>
-  <div class="cell"><div class="k">SPEED</div><div class="v" id="rate" style="color:var(--c)">—</div></div>
-  <div class="cell"><div class="k">TIME LEFT</div><div class="v" id="eta">—</div></div>
-  <div class="cell"><div class="k">FILES</div><div class="v" id="files">—</div></div>
+  <div class="cell"><div class="k" id="byte-label">SAVED SIZE</div><div class="v" id="mb">—</div></div>
+  <div class="cell"><div class="k">RECEIVE RATE</div><div class="v" id="rate" style="color:var(--c)">—</div></div>
+  <div class="cell"><div class="k">EST. TIME LEFT</div><div class="v" id="eta">—</div></div>
+  <div class="cell"><div class="k" id="file-label">FILES</div><div class="v" id="files">—</div></div>
   <div class="cell"><div class="k">VERIFIED</div><div class="v" id="ver" style="color:var(--g)">0</div></div>
   <div class="cell"><div class="k">RETRIES</div><div class="v" id="ret" style="color:var(--a)">0</div></div>
  </div>
- <div class="mid"><canvas id="chart" width="700" height="92"></canvas><ol id="log"></ol></div>
+ <div id="link-state">
+  <span id="flow">Waiting for file list</span>
+  <label><input id="limit" type="checkbox"> Limited bandwidth · one transfer at a time</label>
+ </div>
+ <div class="mid"><canvas aria-label="Receive rate over the last two minutes" id="chart" width="700" height="92"></canvas><ol id="log"></ol></div>
  <div class="btns">
-  <button id="go">Download</button>
+  <button id="go" disabled>Install</button>
   <button id="pause" disabled>Pause</button>
   <button id="verify">Verify</button>
   <button id="repair">Repair</button>
   <button id="folder">Folder / USB</button>
-  <button id="zip">ZIP</button>
+  <button id="zip">Save backup (ZIP)</button>
   <button id="remove">Remove</button>
   <span class="seg">
     <button id="p-run" aria-pressed="true">Runtime</button>
@@ -88,26 +146,89 @@
     <span id="sizes">—</span>
   </span>
  </div>
+ <span id="storage-note">Keep an extracted participant ZIP on disk. Clearing all site data removes browser copies.</span>
 </div></div></div>
 <footer aria-label="Download navigation">
  <button id="back">Back</button>
  <a id="menu" href="../console.html">Menu</a>
 </footer>
 <script type="module">
-import { Installer } from './install.js';
+// The legacy worker ignores query strings. Acquire the current controller
+// before importing the newer module, including from the recovery/ folder URL.
+async function loader(){
+ if(!navigator.serviceWorker)throw Error('Use HTTPS or the local launcher.');
+ const root=new URL('../',location.href);
+ const match=async()=>{
+  const worker=navigator.serviceWorker.controller;
+  if(!worker)return false;
+  const ch=new MessageChannel();
+  return new Promise(resolve=>{
+   const done=ok=>{clearTimeout(timer);ch.port1.close();resolve(ok)};
+   const timer=setTimeout(()=>done(false),600);
+   ch.port1.onmessage=e=>done(e.data==='OI15.21-P10l');
+   worker.postMessage('missy-version',[ch.port2]);
+  });
+ };
+ if(!await match()){
+  const reg=await navigator.serviceWorker.register(new URL('sw.js',root),{scope:root.href,updateViaCache:'none'});
+  if(!await match())await reg.update();
+  for(let i=0;i<30 && !await match();i++)await new Promise(r=>setTimeout(r,250));
+  if(!await match())throw Error('Update in progress. Reopen this page.');
+ }
+ const mod=await import('./install.js');
+ if(mod.BUILD!=='OI15.21-P10l')throw Error('Waiting for matching installer. Reload this page.');
+ return mod;
+}
+let Installer,connect,inventory,installedBuild,savedState;
 const $=i=>document.getElementById(i);
-const MB=b=>(b/1048576).toFixed(1)+' MB';
+const MB=b=>(b/1048576).toFixed(1)+' MiB';
+const local=['127.0.0.1','localhost','[::1]'].includes(location.hostname);
+$('copy-route').textContent=(local?'This PC':'Website')+' · '+location.host+' → Browser storage · Website files only';
+let running=false;
+function elapsed(){
+ if(running)$('elapsed').textContent=((performance.now()-t0)/1000).toFixed(1)+' s';
+}
+function resetClock(){
+ running=false;$('elapsed').textContent='0.0 s';hist.length=0;lastRate=0;plot();
+}
 const dur=s=>s==null?'—':s>5400?(s/3600).toFixed(1)+' h':s>90?Math.round(s/60)+' min':Math.round(s)+' s';
 const say=m=>{const l=$('log');l.textContent+=m+'\n';l.scrollTop=l.scrollHeight;
   const L=l.textContent.split('\n');if(L.length>300)l.textContent=L.slice(-300).join('\n');};
 let job=null,man=null,profile='runtime',t0=performance.now();
-setInterval(()=>$('elapsed').textContent=((performance.now()-t0)/1000).toFixed(1)+' s',100);
+let lastCheck=null;
+// The manual screen takes priority over an automatic job in another tab.
+const manualChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('missy-copy:'+new URL('../',location.href).pathname):null;
+function claim(){manualChannel?.postMessage({type:'manual'})}
+setInterval(()=>{if(running)claim()},4000);
+const preference='missy-limit-background:'+new URL('../',location.href).pathname;
+function readLimit(){try{$('limit').checked=localStorage.getItem(preference)==='1'}catch{}}
+readLimit();
+$('limit').onchange=()=>{
+ try{localStorage.setItem(preference,$('limit').checked?'1':'0')}catch{}
+};
+addEventListener('storage',e=>{if(e.key===preference && !job)readLimit()});
+const folderAvailable=typeof window.showDirectoryPicker==='function';
+$('folder').hidden=!folderAvailable;
+async function storageNote(){
+ let note='Browser storage can be cleared.';
+ try{
+  if(await navigator.storage?.persisted?.())note='Browser reports persistent storage.';
+  const info=await navigator.storage?.estimate?.();
+  if(info && Number.isFinite(info.quota-info.usage))note+=' About '+MB(Math.max(0,info.quota-info.usage))+' available for this site.';
+ }catch{}
+ $('storage-note').textContent=note+' Keep a separate ZIP on disk. Clearing all site data removes browser copies.';
+}
+setInterval(elapsed,250);
 
 /* real-time speed trace — one sample a second, two minutes wide */
 const cv=$('chart'),cx=cv.getContext('2d'),hist=[];
 function plot(){
  const w=cv.width,h=cv.height;cx.clearRect(0,0,w,h);
- const max=Math.max(40,...hist)*1.15;
+ if(!hist.some(x=>x>0)){
+  cx.fillStyle='#c6bbd1';cx.font='15px system-ui';
+  cx.fillText(running?'Waiting for a rate sample':'Receive rate · No transfer samples',18,51);return;
+ }
+ const max=Math.max(...hist)*1.15;
  cx.strokeStyle='#2a2436';cx.lineWidth=1;
  for(let i=1;i<4;i++){const y=h*i/4;cx.beginPath();cx.moveTo(0,y);cx.lineTo(w,y);cx.stroke();}
  if(hist.length>1){
@@ -118,29 +239,44 @@ function plot(){
   cx.lineTo((hist.length-1)*step,h);cx.lineTo(0,h);cx.closePath();
   cx.fillStyle='rgba(46,150,190,.16)';cx.fill();
  }
- cx.fillStyle='#8d8499';cx.font='10px ui-monospace,Consolas,monospace';
- cx.fillText(Math.round(max)+' KB/s',6,12);
+ cx.fillStyle='#c6bbd1';cx.font='10px ui-monospace,Consolas,monospace';
+ cx.fillText(max.toFixed(max<10?2:0)+' KiB/s',6,12);
  cx.fillText('2 min',w-34,h-5);
 }
 plot();
 let lastRate=0;
-setInterval(()=>{hist.push(lastRate/1024);while(hist.length>120)hist.shift();plot();},1000);
+function flow(s){
+ const waiting=!!s.lastByte && performance.now()-s.lastByte>4500;
+ $('flow').dataset.wait=String(waiting);
+ const n=s.received||0;
+ const checkpoint=s.checkpointBytes?' · Last file checkpoint '+s.checkpointBytes.toLocaleString()+' B':'';
+ $('flow').textContent=(waiting?'Waiting for data · ':'')+'Received '+n.toLocaleString()+' B'+checkpoint;
+ if(waiting){lastRate=0;$('rate').textContent='0 KiB/s';$('eta').textContent='Waiting'}
+}
+setInterval(()=>{if(job && !['verifying','done','paused'].includes(job.state.phase))flow(job.state)},1000);
+setInterval(()=>{if(!running)return;hist.push(lastRate/1024);while(hist.length>120)hist.shift();plot();},1000);
 
 function wire(j){j.addEventListener('progress',e=>{
  const s=e.detail;lastRate=s.rate||0;
- const pct=s.bytesTotal?Math.min(100,100*s.bytesDone/s.bytesTotal):0;
- $('fill').style.width=pct+'%';$('pct').textContent=pct.toFixed(1)+'%';
+ if(s.phase==='verifying' || (s.phase==='done' && !s.filesTotal)){
+   $('now').textContent=s.phase;return;
+ }
+ const pct=s.bytesTotal?Math.min(s.phase==='done'?100:99.9,100*s.bytesDone/s.bytesTotal):0;
+ $('fill').style.width=pct+'%';$('fill').parentElement.setAttribute('aria-valuenow',pct.toFixed(1));$('pct').textContent=pct.toFixed(1)+'%';
  $('mb').textContent=s.bytesTotal?MB(s.bytesDone)+' / '+MB(s.bytesTotal):'—';
- $('rate').textContent=s.rate?(s.rate/1024).toFixed(1)+' KB/s':'—';
- $('eta').textContent=dur(s.etaSec);
+ $('rate').textContent=s.rate?(s.rate<1024?Math.round(s.rate)+' B/s':(s.rate/1024).toFixed(1)+' KiB/s'):'—';
+ if(!s.rate)$('rate').textContent=s.phase==='checking'?'Checking':'Measuring';
+ $('eta').textContent=s.phase==='downloading'&&s.etaSec?dur(s.etaSec):'Estimating';if(s.phase!=='verifying')flow(s);
  $('files').textContent=s.filesTotal?s.filesDone+' / '+s.filesTotal:'—';
  $('ver').textContent=s.verified;$('ret').textContent=s.retries;
- $('now').textContent=s.current||s.phase;
+ $('now').textContent=s.phase==='paused'?s.phase:s.current||s.phase;
  if(s.note&&s.note!==wire.last){say(s.note);wire.last=s.note;}
 });}
 async function sizes(){
- man=await(await fetch('manifest.json')).json();
- const t=p=>man.profiles[p].reduce((a,f)=>a+man.files[f][1],0);
+ job=new Installer();wire(job);$('pause').disabled=false;
+ man=await inventory(job);
+ job=null;$('pause').disabled=true;
+ const t=p=>man.profiles[p].reduce((a,f)=>a+man.files[f][0],0);
  $('sizes').textContent=`${MB(t('runtime'))} · ${man.profiles.runtime.length} files`;
  $('sizes').dataset.run=`${MB(t('runtime'))} · ${man.profiles.runtime.length} files`;
  $('sizes').dataset.all=`${MB(t('complete'))} · ${man.profiles.complete.length} files`;
@@ -150,33 +286,173 @@ function setProfile(p){
  $('p-run').setAttribute('aria-pressed',p==='runtime');$('p-all').setAttribute('aria-pressed',p==='complete');
  $('sizes').textContent=p==='runtime'?$('sizes').dataset.run:$('sizes').dataset.all;
 }
-$('p-run').onclick=()=>setProfile('runtime');
-$('p-all').onclick=()=>setProfile('complete');
-async function boot(){
- try{await navigator.serviceWorker.register('../sw.js',{scope:'../'});}catch(e){say('offline serving unavailable');}
- await sizes();setProfile('runtime');
- const n=await Installer.installed();
- if(n){$('go').textContent='Resume';say(n+' files already here');}
- $('now').textContent=n?'resumable':'ready';
+$('p-run').onclick=()=>choose('runtime');
+$('p-all').onclick=()=>choose('complete');
+function lock(busy){
+ for(const id of ['go','verify','repair','p-run','p-all','remove','folder','zip'])$(id).disabled=busy;
+ $('limit').disabled=busy;
+ $('pause').disabled=!busy || !job;
 }
-$('go').onclick=async()=>{
- $('go').disabled=true;$('pause').disabled=false;t0=performance.now();
- job=new Installer({base:'../',profile});wire(job);
- try{await job.start();localStorage.setItem('missy-installed-version',man.version);say('done — the site now works offline');}
- catch(e){say('stopped: '+e.message);}
- $('go').disabled=false;$('pause').disabled=true;$('go').textContent='Resume';
-};
-$('pause').onclick=()=>{job&&job.pause();};
-$('verify').onclick=async()=>{const j=new Installer({base:'../',profile});wire(j);
- const r=await j.verify();say(`verified ${r.ok} · damaged ${r.bad.length} · missing ${r.missing.length}`);};
-$('repair').onclick=async()=>{job=new Installer({base:'../',profile});wire(job);await job.repair();};
-$('folder').onclick=async()=>{const ex=await import('./export.js');
- if(!ex.canFolder()){say('this browser cannot write folders — use ZIP');return;}
- try{const r=await ex.toFolder(s=>{$('now').textContent=s.file;});say(`wrote ${r.files} files`);}catch(e){say('stopped: '+e.message);}};
-$('zip').onclick=async()=>{const ex=await import('./export.js');
- try{const r=await ex.toZip(s=>{$('now').textContent=s.file;});say(`zip: ${r.files} files`);}catch(e){say('stopped: '+e.message);}};
-$('remove').onclick=async()=>{await Installer.remove();
- for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();
+function showConnection(){
+ const offline=navigator.onLine?'':'Browser offline · ';
+ $('checkpoint').textContent=offline+($('checkpoint').dataset.note||'');
+}
+for(const event of ['online','offline'])addEventListener(event,showConnection);
+async function describe(restore=false){
+ const old=await installedBuild(), state=await savedState();
+ const update=old && old!==man.version;
+ const list=man.profiles[profile],present=await Installer.present(man,profile);
+ const n=present.length,total=list.length;
+ const pending=state.pending===profile;
+ const ready=state.installed===profile || state.installed==='complete';
+ const checked=lastCheck?.profile===profile?lastCheck:null;
+ const damaged=checked?.bad.length||0;
+ const missing=total-n;
+ const incomplete=ready && (missing>0 || damaged>0);
+ const partial=!state.installed && n>0;
+ const otherLoss=state.installed==='complete' && profile==='runtime' &&
+      await Installer.installed(man,'complete')!==man.profiles.complete.length;
+ $('checkpoint').dataset.warning=String(Boolean(incomplete||otherLoss||damaged));
+ storageNote();
+ $('build-status').textContent=update?'Installed '+old+' · Update to '+man.version+'. The current copy stays available until verification finishes.':
+    old?'Installed '+old+' · '+state.installed+' · Open a new console to use this version.':'Available '+man.version+' · Install before disconnecting.';
+ if(incomplete)$('build-status').textContent='Repair needed · '+man.version+' · '+profile+' · '+missing+' missing · '+damaged+' known damaged';
+ if(otherLoss&&!incomplete)$('build-status').textContent='Runtime present · Complete is incomplete. Select Complete to repair.';
+ $('go').textContent=incomplete?'Repair saved copy':pending||partial?'Resume':ready?'Check and resume':update?'Update':'Install';
+ $('now').textContent=incomplete?'repair needed':pending||partial?'resumable':ready?'installed':'ready';
+ $('zip').disabled=$('folder').disabled=old!==man.version || incomplete || otherLoss || Boolean(lastCheck?.bad.length);
+ $('repair').hidden=incomplete;
+ $('checkpoint').dataset.note=incomplete?
+   n+' of '+total+' files present. Connect to the original server or run the extracted ZIP, then choose Repair saved copy. Verify checks every file.':
+   pending||partial?
+   profile.toUpperCase()+' · '+n+' of '+total+' files saved. Choose Resume when connected to check saved data and continue.':
+   state.pending?'Unfinished '+state.pending+' installation. Select that profile to resume.':
+   ready && checked?'Verified '+checked.ok+' files · '+checked.bad.length+' damaged · '+checked.missing.length+' missing.':
+   ready?'Verify checks saved files. Repair replaces only missing or damaged files.':
+   'Choose Install to save '+(profile==='runtime'?'the four workspaces':'the full website with source files')+' in this browser. You can resume here later.';
+ showConnection();
+ if(restore){
+   const sum=paths=>paths.reduce((a,f)=>a+man.files[f][0],0);
+   const full=sum(list),bytes=sum(present);
+   const pc=(bytes===full?100:Math.min(99.9,100*bytes/full)).toFixed(1);
+   $('file-label').textContent='FILES PRESENT';$('byte-label').textContent='SAVED SIZE';
+   $('files').textContent=n+' / '+total;
+   $('mb').textContent=(bytes/1048576).toFixed(1)+' / '+MB(full);
+   $('pct').textContent=pc+'%';$('fill').style.width=pc+'%';
+   $('fill').parentElement.setAttribute('aria-valuenow',pc);
+   $('fill').parentElement.setAttribute('aria-label','Site bytes present before verification');
+   $('rate').textContent='0 KiB/s';$('eta').textContent='Idle';
+   $('ver').textContent=checked?checked.ok:n?'Not checked':'0';
+   if(!job)$('ret').textContent='0';
+   $('flow').textContent=n?'Saved bytes shown · Verify checks file contents.':'Idle · Choose Install to start. Speed and time appear during transfer.';
+ }
+}
+async function choose(p){
+ lock(true);resetClock();setProfile(p);
+ await describe(true);
+ const disabled=$('zip').disabled;
+ lock(false);$('zip').disabled=$('folder').disabled=disabled;
+}
+async function boot(){
+ lock(true);
+ try{
+  ({Installer,connect,inventory,installedBuild,savedState}=await loader());
+  await connect();await sizes();
+  $('flow').textContent='Ready · Received bytes include retries. Verified size counts complete files.';
+  $('rate').textContent=$('eta').textContent='—';lastRate=0;
+  $('go').textContent='Install';$('go').onclick=()=>work('start');
+  const state=await savedState();
+  await choose(state.pending||state.installed||'runtime');
+ }catch(e){
+  job=null;$('pause').disabled=true;lastRate=0;
+  $('now').textContent=e.message==='paused'?'paused':'Unavailable';
+  $('build-status').textContent='File list unavailable · Restore the connection and retry.';
+  $('flow').textContent=e.message;say(e.message);
+  $('go').disabled=false;$('go').textContent='Retry file list';$('go').onclick=boot;$('go').focus();
+ }
+}
+async function work(mode){
+ resetClock();claim();running=true;
+ $('file-label').textContent=mode==='verify'?'FILES CHECKED':'FILES';
+ $('byte-label').textContent='VERIFIED SIZE';
+ $('rate').textContent=mode==='verify'?'0 KiB/s':'Measuring';$('eta').textContent=mode==='verify'?'Local check':'Estimating';
+ $('ret').textContent='0';$('ver').textContent='0';
+ $('checkpoint').dataset.warning='false';
+ $('checkpoint').dataset.note=mode==='verify'?'Checking the selected profile against its saved checksums.':'Saved files will be checked before transfer. Pause keeps your progress.';
+ showConnection();
+ $('fill').parentElement.setAttribute('aria-label',mode==='verify'?'Files checked':'Installation');
+ job=new Installer({base:'../',profile,parallel:$('limit').checked?1:2});
+ job.inventory=man;
+ $('flow').textContent=mode==='verify'?'Checking local files':'Preparing transfer';
+ $('flow').dataset.wait='false';
+ wire(job);lock(true);t0=performance.now();
+ if(mode==='verify')$('pause').disabled=true;
+ try{
+  if(mode==='verify'){
+   const total=man.profiles[profile].length;
+   $('mb').textContent='Checking';
+   // Verification reads local files. Its progress counts inspected files,
+   // independent of downloaded bytes. Keep damage separate from completion.
+   function checked(n,passed){
+     $('ver').textContent=passed;
+     const pc=(100*n/total).toFixed(1);
+     $('pct').textContent=pc+'%';
+     $('fill').style.width=pc+'%';
+     const bar=$('fill').parentElement;
+     bar.setAttribute('aria-label','Files checked');
+     bar.setAttribute('aria-valuenow',pc);
+     $('files').textContent=n+' / '+total;
+   }
+   const r=await job.verify(checked);
+   checked(total,r.ok);lastCheck={profile,...r};
+   const invalid=new Set([...r.bad,...r.missing]);
+   const bytes=man.profiles[profile].reduce((a,p)=>a+(invalid.has(p)?0:man.files[p][0]),0);
+   $('mb').textContent=MB(bytes);
+   $('ver').textContent=r.ok;say('Checked '+man.version+' · verified '+r.ok+' · damaged '+r.bad.length+' · missing '+r.missing.length);
+  }else{
+   await job[mode]();
+   if(job.state.phase==='done')lastCheck=null;
+  }
+ }catch(e){say('Stopped · '+e.message);$('now').textContent='Stopped';}
+ finally{
+  elapsed();running=false;
+  const result=$('now').textContent;
+  $('flow').dataset.wait='false';
+  $('flow').textContent=result==='Stopped'?'Check the log and retry. Saved files are retained.':mode==='verify'?'Local verification · No transfer required':
+    result==='done'?'Transfer complete · All selected files verified':
+    'Progress saved · Resume to recheck files and continue.';
+  job=null;lastRate=0;$('rate').textContent='0 KiB/s';$('eta').textContent=result==='done'?'Finished':'Idle';
+  const retries=$('ret').textContent;
+  await describe(result==='paused'||result==='Stopped');
+  $('ret').textContent=retries;
+  if($('now').textContent!=='repair needed')$('now').textContent=result;
+  const disabled=$('zip').disabled;
+  readLimit();lock(false);$('zip').disabled=$('folder').disabled=disabled;
+ }
+}
+$('go').onclick=()=>work('start');
+$('pause').onclick=()=>job?.pause();
+$('verify').onclick=()=>work('verify');
+$('repair').onclick=()=>work('repair');
+async function backup(type){
+ lock(true);
+ try{
+  const ex=await import('./export.js');
+  const r=await ex[type](s=>{$('now').textContent=s.done+' / '+s.total+' · '+s.file});
+  const message=(type==='toZip'?'ZIP download requested':'Folder written')+' · '+r.files+' files';
+  say(message);$('now').textContent=message;
+ }catch(e){say('Backup stopped · '+e.message);$('now').textContent='Backup stopped · see log'}
+ finally{
+  const result=$('now').textContent;
+  await describe();const disabled=$('zip').disabled;
+  lock(false);$('zip').disabled=$('folder').disabled=disabled;$('now').textContent=result;
+ }
+}
+$('folder').onclick=()=>backup('toFolder');
+$('zip').onclick=()=>backup('toZip');
+$('remove').onclick=async()=>{if(!confirm('Remove this P10l installation? Any earlier offline copy will be retained.'))return;try{await Installer.remove();lastCheck=null;}catch(e){say(e.message);$('now').textContent=e.message;return;}
+ const scope=new URL('../',location.href).href;
+ if(!await installedBuild())for(const r of await navigator.serviceWorker.getRegistrations())if(r.scope===scope)await r.unregister();
  say('removed');boot();};
 document.getElementById('back').onclick=()=>{
  if(history.length>1)history.back();

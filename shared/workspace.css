@@ -1,0 +1,183 @@
+@import url("display.css");
+/* One section rail for analysis and equipment qualification. Keep narrow screens horizontal. */
+@media screen and (min-width:1024px) {
+  body > nav:not([id]) button[data-tab], body #qc-lcars-nav#qc-lcars-nav button:nth-child(n) {
+    box-sizing:border-box;
+    display:flex; align-items:center; justify-content:flex-end;
+    min-height:clamp(48px,5.65vh,78px)!important;
+    padding:6px 16px 6px 9px!important;
+    color:var(--ms-bg)!important; background:var(--ms-secondary)!important;
+    font:650 clamp(14px,.78vw,18px)/1.22 system-ui,sans-serif!important;
+    text-transform:none!important; text-align:right;
+    border-radius:0 22px 22px 0!important; border:0!important;
+    white-space:normal;
+  }
+  body > nav:not([id]) button[data-tab]:nth-child(even),body #qc-lcars-nav#qc-lcars-nav button:nth-child(even) {
+    background:var(--ms-rail)!important;
+  }
+  body > nav:not([id]) button[data-tab].on, body #qc-lcars-nav#qc-lcars-nav button[aria-current=page]:nth-child(n) {
+    background:var(--ms-action)!important; box-shadow:inset -8px 0 #ffdbb0!important;
+    font-weight:800!important;
+  }
+  body > nav:not([id]) button[data-tab]:hover,body #qc-lcars-nav#qc-lcars-nav button:nth-child(n):hover {
+    background:#ffd5ab!important;
+  }
+}
+@media screen {
+  body > nav:not([id]) button[data-tab]:focus-visible,body #qc-lcars-nav#qc-lcars-nav button:focus-visible {
+    outline:3px solid #250c32!important; outline-offset:-5px!important;
+  }
+}
+
+@media screen {
+  body:has(>nav button[data-tab]),body:has(#qc-lcars-nav) {background:var(--ms-bg)!important}
+  body>nav:has(button[data-tab]),body #qc-lcars-nav#qc-lcars-nav {background:var(--ms-bg)!important}
+  body:has(>nav button[data-tab])>main>section>.card,body #qc-main#qc-main>.card {
+    background:var(--ms-panel)!important;color:var(--ms-ink)!important;
+    border-color:var(--ms-boundary)!important
+  }
+  body:has(>nav button[data-tab])>main>section>.card>h2,body #qc-main#qc-main>.card>h2 {
+    color:var(--ms-action)!important;font:700 clamp(17px,1vw,24px)/1.35 system-ui!important;
+    text-transform:none!important;
+  }
+  body :is(#qc-main,main) :is(input:not([type=checkbox],[type=radio]),select,textarea):focus-visible {
+    outline:3px solid var(--ms-focus);outline-offset:2px
+  }
+  body:has(>nav button[data-tab])>main,body #qc-main#qc-main {
+    border-left-color:var(--ms-secondary)!important;border-top-color:var(--ms-secondary)!important
+  }
+}
+
+/* The first section title repeats the same two-digit marker as the native workbenches.
+   Explicit IDs preserve the rail order even when the cards have a different DOM order. */
+@media screen {
+  #tab-load {--ms-step:"01"} #tab-sop {--ms-step:"02"}
+  #tab-results {--ms-step:"03"} #tab-panel {--ms-step:"04"}
+  #tab-graphs {--ms-step:"05"} #tab-review {--ms-step:"06"}
+  #tab-export {--ms-step:"07"} #tab-integrity {--ms-step:"08"}
+  body:has(>nav button[data-tab])>main>section>.card:first-of-type>h2:first-of-type,
+  body #qc-main#qc-main>.card>h2:has(>.n) {
+    display:flex;flex-wrap:wrap;align-items:center;gap:.65em;
+    border-bottom:2px solid var(--ms-boundary);padding:0 0 .56em;margin:0 0 .76em;
+    letter-spacing:normal;overflow-wrap:anywhere
+  }
+  body:has(>nav button[data-tab])>main>section>.card:first-of-type>h2:first-of-type::before,
+  body #qc-main#qc-main>.card>h2>.n {
+    display:inline-flex;align-items:center;justify-content:center;flex:none;
+    color:var(--ms-bg);background:var(--ms-action);border:0;
+    font:700 .88em/1.1 ui-monospace,Consolas,monospace;letter-spacing:.03em;
+    width:2.55em;height:1.9em;border-radius:.46em
+  }
+  body:has(>nav button[data-tab])>main>section>.card:first-of-type>h2:first-of-type::before {
+    content:var(--ms-step)
+  }
+  body #qc-main#qc-main>.card>h2>.n::before {content:"0"}
+  body #qc-main#qc-main>.card>h2:has(>.n)::after {content:none}
+  body #qc-main#qc-main>.card>h2 .mut {min-width:0;white-space:normal;overflow-wrap:anywhere}
+  body main label:has(>[data-qc-session]) {margin-bottom:.65em}
+  body :is(main,#qc-main) button#drop {
+    width:100%;box-sizing:border-box;min-height:120px;padding:1.3em 1em;
+    background:var(--ms-bg);color:var(--ms-ink)!important;
+    border:2px dashed var(--ms-boundary)!important;border-radius:12px;
+    font:500 clamp(15px,.77vw,18px)/1.55 system-ui,sans-serif;
+    white-space:normal;text-align:center;cursor:pointer
+  }
+  body :is(main,#qc-main) button#drop:is(:hover,.over,.hot,:focus-visible) {
+    border-color:var(--ms-focus)!important;background:var(--ms-control)!important
+  }
+  body #qc-main button#drop>span {display:block}
+  body #qc-main button#drop>span:first-child {font-weight:700;font-size:inherit!important}
+  body #qc-main .card :is(.mut,.hint):not(.pill),
+  body main>section>.card :is(.hint,.muted) {color:var(--ms-secondary)}
+  body :is(#qc-main,main) :is(input:not([type],[hidden]),input[type=search],select,textarea,input[type=text]) {
+    background:var(--ms-bg);border:1px solid var(--ms-boundary);
+    color:var(--ms-ink);border-radius:8px;
+    box-sizing:border-box;font:500 clamp(14px,.72vw,17px)/1.35 system-ui,sans-serif;
+    padding:.48em .7em;min-height:40px;max-width:100%;
+  }
+  body :is(#qc-main,main) :is(input,textarea)::placeholder {color:var(--ms-unavailable);opacity:1}
+  body :is(#qc-main,main) :is(button,input,select,textarea,summary,a[href]):focus-visible {
+    outline:3px solid var(--ms-focus)!important;outline-offset:2px;
+    box-shadow:0 0 0 2px var(--ms-bg)
+  }
+  body :is(#qc-main,main) :is(button.ghost,button.act,#qc-training-banner button),
+  body #qc-main :is(.dlbar,footer) button,body #qc-main>button:not([class]),
+  body #qc-main .qc-inline-review button,body #qc-main .qc-file-controls button {
+    background:var(--ms-control);color:var(--ms-ink);border:1px solid var(--ms-boundary);
+    padding:.52em 1.05em;min-height:40px;border-radius:2rem;
+    font:600 clamp(14px,.72vw,17px)/1.3 system-ui,sans-serif;cursor:pointer
+  }
+  body :is(#qc-main,main) button.act:enabled {
+    background:var(--ms-action);border-color:var(--ms-action);color:var(--ms-bg)
+  }
+  body #qc-main .qc-file-controls {
+    display:flex;flex-wrap:wrap;gap:.8em;align-items:center;margin-top:.8em
+  }
+  body #qc-main .qc-file-controls label {color:var(--ms-ink);font:500 clamp(14px,.72vw,17px)/1.4 system-ui,sans-serif}
+  body #qc-main .qc-file-controls button:first-child:enabled {
+    background:var(--ms-action);color:var(--ms-bg);border-color:var(--ms-action)
+  }
+  body #qc-main #qc-training-banner {background:var(--ms-action);color:var(--ms-bg)}
+  body :is(#qc-main,main) :is(button.ghost,button.act,#qc-training-banner button):enabled:hover {
+    background:var(--ms-focus);color:var(--ms-bg)
+  }
+  body :is(#qc-main,main) :is(button.ghost,button.act):disabled,
+  body #qc-main .qc-file-controls button:disabled,
+  body #qc-lcars-nav#qc-lcars-nav button:nth-child(n):disabled {
+    background:var(--ms-control)!important;color:var(--ms-unavailable)!important;
+    opacity:1!important;cursor:not-allowed;border:1px dashed var(--ms-boundary)!important
+  }
+  body #tab-results .toolbar:has(#sop-search) {
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));
+    gap:.9em;align-items:end;max-width:90rem;margin-block:1em
+  }
+  body #tab-results .toolbar:has(#sop-search)>label {
+    min-width:0;max-width:none;width:auto;display:grid;gap:.32em;
+    font:600 clamp(14px,.72vw,17px)/1.35 system-ui,sans-serif;color:var(--ms-ink)
+  }
+  body #tab-results .toolbar :is(select,#sop-search) {
+    display:block;min-width:0;width:100%;max-width:100%;margin:0;height:44px
+  }
+  body :is(#runsTable,#sop-results table) :is(th,td) {
+    font-size:clamp(14px,.7vw,16px);line-height:1.4;padding:.62em .7em;
+    border-bottom:1px solid var(--ms-boundary);font-variant-numeric:tabular-nums
+  }
+  body :is(#runsTable,#sop-results table) th {
+    background:var(--ms-control);color:var(--ms-ink);
+    text-transform:none;letter-spacing:normal;font-weight:700
+  }
+  body #runsTable .runrow td:nth-child(3) {white-space:nowrap}
+  body #runsTable .qc-pick-run {
+    font:inherit;text-align:left;background:transparent;border:0;border-radius:5px;
+    min-width:12em;overflow-wrap:anywhere;white-space:normal;color:var(--ms-focus);cursor:pointer;
+    padding:.35em .6em;min-height:38px;text-underline-offset:.2em;text-decoration:underline
+  }
+  body #runsTable .qc-pick-run[aria-pressed=true] {
+    background:var(--ms-secondary);color:var(--ms-bg);font-weight:700;text-decoration:none;
+    box-shadow:inset 5px 0 var(--ms-action)
+  }
+  body #runsTable .runrow {scroll-margin:120px 0 130px}
+  body #runsTable .runrow:is(:hover,:focus-within) {outline:2px solid var(--ms-focus);outline-offset:-2px}
+  @media(max-width:1023px) {
+    body>nav:not([id]) button[data-tab],body #qc-lcars-nav#qc-lcars-nav button:nth-child(n) {
+      min-height:46px;color:var(--ms-bg)!important;background:var(--ms-secondary)!important
+    }
+    body>nav:not([id]) button[data-tab].on,body #qc-lcars-nav#qc-lcars-nav button[aria-current=page]:nth-child(n) {
+      background:var(--ms-action)!important;font-weight:800!important;
+      box-shadow:inset 0 -5px var(--ms-bg)!important
+    }
+  }
+}
+
+@media screen {
+  body :is(#tab-results,#qc-main) :is(select,input[type=search],input[type=text]):focus-visible,
+  body :is(#tab-results,#qc-main) button:focus-visible {
+    outline:3px solid var(--ms-focus)!important;outline-offset:3px;box-shadow:0 0 0 3px var(--ms-bg)
+  }
+  body :is(#tab-results,#qc-main) :is(select,input[type=search]) {
+    background:var(--ms-panel);color:var(--ms-ink);border:1px solid var(--ms-boundary);
+    border-radius:.45em;font:500 clamp(15px,.8vw,22px)/1.3 system-ui,sans-serif;min-height:44px
+  }
+  body :is(#tab-results,#qc-main) :is(th,td) {font-variant-numeric:tabular-nums}
+  body :is(#tab-results,#qc-main) button:disabled {cursor:default}
+}

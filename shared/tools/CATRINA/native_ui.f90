@@ -144,14 +144,21 @@ module native_ui
  'Editable reference-gene panel','Research QC policy definitions','Efficiency-fit work arrays','Native RDMLt package buffers','JSON profile validation', &
  'CRC-32 known-answer check','Public citation inventory','Embedded PDB coordinate sets','R2 molecule-viewer contact cache','PCR molecular state', &
  'BodyParts3D mesh arrays','Vascular and lymphatic geometry','Packed-cell geometry','Graph and animation interaction state','Local workspace hand-off']
- integer(c_int32_t),parameter::bg=int(z'FF10090D',c_int32_t),orange=int(z'FF649BFF',c_int32_t),purple=int(z'FFC99ACB',c_int32_t),ink=int(z'FFF3E0EA',c_int32_t),panel=int(z'FF281723',c_int32_t),cyan=int(z'FFDCDC60',c_int32_t)
+ integer(c_int32_t),parameter::bg=int(z'FF140B0E',c_int32_t),orange=int(z'FF76ABFF',c_int32_t),purple=int(z'FFE0B2D6',c_int32_t),ink=int(z'FFF5ECF2',c_int32_t),panel=int(z'FF26161F',c_int32_t),cyan=int(z'FFDCDC60',c_int32_t)
+ ! Match the common workspace outline and focus colours (framebuffer byte order ABGR).
+ integer(c_int32_t),parameter::unavailable=int(z'FFB8ABB6',c_int32_t),focus_colour=int(z'FFE8EA8B',c_int32_t)
 contains
  function index_display(value) result(text)
   real(c_double),intent(in)::value
   character(len=40)::text
+  integer::io_status
   if((abs(value)>0d0.and.abs(value)<0.000005d0).or.abs(value)>20000d0)then
-   write(text,'(ES12.4E3)')value
-   text=adjustl(text)
+   write(text,'(ES12.4E3)',iostat=io_status)value
+   if(io_status/=0)then
+    text='Unavailable'
+   else
+    text=adjustl(text)
+   end if
   else
    text=real_text(value,5)
   end if
@@ -243,9 +250,12 @@ contains
   integer(c_int32_t),intent(in)::accent
   logical,intent(in)::enabled
   integer(c_int32_t)::tone
+  integer::previous_count
+  previous_count=nb
   tone=accent
-  if(.not.enabled)tone=purple
+  if(.not.enabled)tone=unavailable
   call button(id,0,'',x,700,w,78,enabled)
+  if(nb<=previous_count)return
   blabel(nb)=name
   call soft_panel(x,700,w,78,16,tone)
   call rectangle(x+16,700,w-16,78,tone)
@@ -253,19 +263,34 @@ contains
   call label(group,x+28,715,tone,1)
   call label(title,x+28,744,ink,1)
  end subroutine
- subroutine home_card(id,title,detail,number,x,y,w,enabled,accent)
+ subroutine home_card(id,title,detail,number,x,y,w,enabled,accent,action_arg)
   integer,intent(in)::id,number,x,y,w
   character(len=*),intent(in)::title,detail
   logical,intent(in)::enabled
   integer(c_int32_t),intent(in)::accent
   integer(c_int32_t)::edge
-  edge=accent;if(.not.enabled)edge=purple
-  call button(id,0,'',x,y,w,110,enabled);blabel(nb)=title
-  call soft_panel(x,y,w,110,20,edge)
-  call soft_panel(x+2,y+10,w-4,98,18,panel)
-  call label('0'//trim(integer_text(number)),x+18,y+25,edge,2)
-  call label(title,x+75,y+25,ink,2)
-  call label(detail,x+20,y+76,purple,1)
+  integer::previous_count,arg
+  integer,optional,intent(in)::action_arg
+  arg=0
+  if(present(action_arg))arg=action_arg
+  edge=accent
+  if(.not.enabled)edge=unavailable
+  previous_count=nb
+  call button(id,arg,'',x,y,w,110,enabled)
+  if(nb<=previous_count)return
+  blabel(nb)=title
+  call soft_panel(x,y,w,110,18,edge)
+  call soft_panel(x+2,y+2,w-4,106,16,panel)
+  call soft_panel(x+14,y+16,56,44,12,edge)
+  call label('0'//trim(integer_text(number)),x+24,y+22,bg,2)
+  call label(title,x+84,y+22,ink,2)
+  if(enabled)then
+   call label(detail,x+20,y+73,ink,1)
+  else if(id==1005)then
+   call label('No runs yet',x+20,y+73,ink,1)
+  else
+   call label('Unavailable during a run',x+20,y+73,ink,1)
+  end if
  end subroutine
  subroutine button(id,arg,s,x,y,w,h,enabled,text_size)
   integer,intent(in)::id,arg,x,y,w,h
@@ -280,13 +305,21 @@ contains
   nb=nb+1;buttons(:,nb)=[id,arg,x,y,w,h,0];if(enabled)buttons(7,nb)=1;blabel(nb)=s
   c=panel;if(enabled)c=purple
   if((id==2.or.id==53).and.enabled)c=orange
-  call soft_panel(x,y,w,h,min(20,h/2),c)
+  if(enabled)then
+   call soft_panel(x,y,w,h,min(20,h/2),c)
+  else
+   call soft_panel(x,y,w,h,min(20,h/2),unavailable)
+   call soft_panel(x+2,y+2,w-4,h-4,max(0,min(20,h/2)-2),panel)
+  end if
   size_used=1
   if(present(text_size))size_used=fit_label(s,text_size,w-24)
   if(enabled)then
    call label(s,x+12,y+max(0,(h-18*size_used)/2),bg,size_used)
   else
    call label(s,x+12,y+max(0,(h-18*size_used)/2),ink,size_used)
+   if(len_trim(s)>0.and.w>=text_px(s,size_used)+48.and.h>=20)then
+    call rectangle(x+w-24,y+h/2-1,12,2,unavailable)
+   end if
   end if
  end subroutine
  integer function fit_label(s,requested,available) result(scale)
@@ -387,8 +420,8 @@ contains
   x=buttons(3,idx);y=buttons(4,idx);w=buttons(5,idx);h=buttons(6,idx)
   call rectangle(x,y,w,3,bg);call rectangle(x,y+h-3,w,3,bg)
   call rectangle(x,y,3,h,bg);call rectangle(x+w-3,y,3,h,bg)
-  call rectangle(x+3,y+3,w-6,3,ink);call rectangle(x+3,y+h-6,w-6,3,ink)
-  call rectangle(x+3,y+3,3,h-6,ink);call rectangle(x+w-6,y+3,3,h-6,ink)
+  call rectangle(x+3,y+3,w-6,3,focus_colour);call rectangle(x+3,y+h-6,w-6,3,focus_colour)
+  call rectangle(x+3,y+3,3,h-6,focus_colour);call rectangle(x+w-6,y+3,3,h-6,focus_colour)
  end subroutine
  integer function keyboard_control(action) result(idx)
   integer,intent(in)::action
@@ -1779,8 +1812,8 @@ contains
   else if(page==100)then
    call label('PRAME TCR-T molecular assay research',60,175,orange,2)
    x=(width-150)/2
-   call home_card(1009,'Measure PRAME expression','Compare PRAME RNA across samples using reference genes.',1,60,240,x,.not.active,purple);buttons(2,nb)=1
-   call home_card(1009,'Track the engineered TCR','Follow the construct marker in DNA. An RNA preset is available.',2,90+x,240,x,.not.active,orange);buttons(2,nb)=2
+   call home_card(1009,'Measure PRAME expression','Compare PRAME RNA across samples using reference genes.',1,60,240,x,.not.active,purple,1)
+   call home_card(1009,'Track the engineered TCR','Follow the construct marker in DNA. An RNA preset is available.',2,90+x,240,x,.not.active,orange,2)
    call home_card(1023,'Synthetic demos','PRAME-focused paper methods and explicit assumptions',3,60,385,x,.not.active,cyan)
    call home_card(1005,'Results and quality','Review controls, replicates and relative measurements',4,90+x,385,x,hn>0,purple)
    call home_card(1026,'3D scientific story','Body > PRAME peptide presentation > TCR > virtual RT-qPCR',5,60,530,width-150,.not.active,orange)
@@ -2589,6 +2622,7 @@ contains
  end subroutine
  subroutine interactive_graph(r,l,t,pw,ph,mode)
   type(therapy_run),intent(in)::r
+  integer::io_status
   integer,intent(in)::l,t,pw,ph,mode
   integer::w,g,k,key,seen(388),keys(388),nk,i,j,rows,first,last,right,yy,xx,n,step,prevk,si,run
   real(c_double)::basex,fullx,fully,basey,xlo,xhi,ylo,yhi,v,base,px,py,oldx,oldy,oldv,cq,clip(4),a,avg(388)
@@ -2636,10 +2670,14 @@ contains
     if(step<=9.and.max(abs(ylo),abs(yhi))<9d18/(10d0**min(step,9)))then
      txt=grouped_readout(real_text(a,step))
     else
-     write(txt,'(es15.7)')a;txt=adjustl(txt)
+     write(txt,'(es15.7)',iostat=io_status)a
+     if(io_status/=0)txt='Unavailable'
+     txt=adjustl(txt)
     end if
    else if(max(abs(ylo),abs(yhi))<.01d0.or.max(abs(ylo),abs(yhi))>1d6)then
-    write(txt,'(es10.2)')a;txt=adjustl(txt)
+    write(txt,'(es10.2)',iostat=io_status)a
+     if(io_status/=0)txt='Unavailable'
+     txt=adjustl(txt)
    end if
    call label(trim(txt),max(0,l-text_px(trim(txt),1)-8),yy-8,purple,1)
   end do
@@ -4200,6 +4238,7 @@ contains
   case(3);note=trim(note)//' Test detector noise uniform within +/-30 units; deterministic seed 42.'
   end select
   call therapy_write_rdml(fault_pair,trim(note))
+  if(used<=0)return
   output_size=0;call zip_entry(names(1),offsets(1),crcs(1),sizes(1))
   call zip_directory(names,offsets,crcs,sizes,1)
   call set_name('catrina-'//trim(slugs(investigation))//'.rdml')
@@ -4341,6 +4380,11 @@ contains
   integer,intent(out)::cycle,stage,reads
   real(c_double),intent(out)::f,setpoint
   real(c_double)::within
+  if(well_edges(4)<=0d0)then
+   cycle=1; stage=1; reads=0
+   f=0d0; setpoint=well_demo%p%den_c
+   return
+  end if
   cycle=min(well_demo%p%cycles,1+int((well_elapsed+1d-9)/well_edges(4)))
   within=well_elapsed-(cycle-1)*well_edges(4)
   stage=1
@@ -4366,10 +4410,10 @@ contains
   integer,intent(in)::stage,reads
   integer,intent(out)::direction
   real(c_double),intent(out)::age
-  direction=0
+  direction=0; age=-1d0
+  if(well_edges(4)<=0d0)return
   if(stage==2)direction=nint(sign(1d0,well_demo%p%ann_c-well_demo%p%den_c))
   if(stage==4)direction=nint(sign(1d0,well_demo%p%den_c-well_demo%p%ann_c))
-  age=-1d0
   if(reads>0)age=max(0d0,well_elapsed-((reads-1)*well_edges(4)+well_edges(3)))/(.14d0*well_edges(4))
   ! At the terminal hold the timeline stops; place the final marker at its chart point.
   if(reads==well_demo%p%cycles.and.well_elapsed>=well_total)age=1d0
@@ -5098,7 +5142,13 @@ contains
   integer,intent(in)::sec
   character(len=10)::t
   character(len=2)::ss
-  write(ss,'(i2.2)')mod(sec,60)
+  integer::seconds
+  if(sec<0)then
+   t='--:--'
+   return
+  end if
+  seconds=mod(sec,60)
+  ss=achar(iachar('0')+seconds/10)//achar(iachar('0')+mod(seconds,10))
   t=trim(integer_text(sec/60))//':'//ss
  end function
  function chapter_tab(k) result(t)
@@ -5599,11 +5649,30 @@ contains
   call button(1604,0,'Reset view',863,height-59,156,44,.true.)
  end subroutine
  subroutine therapy_action(id,arg)
-  logical::ok_matrix,mask(7)
   integer,intent(in)::id,arg
-  integer::k,j,i,well_cycle,well_stage,nread
-  real(c_double)::phase_f,phase_c
+  if(id>=1500.and.id<=1506.and.id/=1504)then
+   if(well_total<=0d0.or.well_edges(4)<=0d0)return
+  end if
   if(page==129)focus_hover=0
+  select case(id)
+  case(1600:1608,1680,1026,1100)
+   call focus_action(id,arg)
+  case(1511:1542,1544:1553)
+   call tracking_action(id,arg)
+  case(1492:1510,1543)
+   call specimen_action(id,arg)
+  case(1101:1108,1131:1132,1140:1142,1300:1302,1400:1404,1420:1421,1423,1180:1187,1220:1221,&
+   80:89,91,100:101,1160:1161,1170:1173,1150:1157)
+   call story_action(id,arg)
+  case(1109,1023:1025,1000,1002:1013,1031:1035,1044)
+   call runs_action(id,arg)
+  case(1480:1485,1470:1474,1450:1453,1043,1036,1462,1491,1460:1461,1037:1038,1041,1039:1040,&
+   1015:1021,1110:1115)
+   call review_action(id,arg)
+  end select
+ end subroutine
+ subroutine focus_action(id,arg)
+  integer,intent(in)::id,arg
   select case(id)
   case(1600)
    if(page/=107.or.(story_chapter/=3.and.story_chapter/=9))return
@@ -5636,6 +5705,11 @@ contains
    page=107;scene_play=.true.
    call apply_chapter(1);story_full=.true.
   case(1100);call apply_chapter(arg);story_full=.true.
+  end select
+ end subroutine
+ subroutine tracking_action(id,arg)
+  integer,intent(in)::id,arg
+  select case(id)
   case(1511)
    call make_tcell_track();page=123;tcell_clock=0;track_play=.true.;track_follow=.false.
    play_all=.false.;request=10
@@ -5739,9 +5813,16 @@ contains
   case(1551);invest_zoom=.not.invest_zoom
   case(1552)
    if(page==128.and.invest_reads==pair_cycles)then
-    call export_investigation();request=2
+    call export_investigation();if(output_size>0)request=2
    end if
   case(1553);if(page==128)request=33
+  end select
+ end subroutine
+ subroutine specimen_action(id,arg)
+  integer,intent(in)::id,arg
+  integer::well_cycle,well_stage,nread
+  real(c_double)::phase_f,phase_c
+  select case(id)
   case(1492);page=120;specimen_time=0;specimen_yaw=0;specimen_detail=.true.;specimen_play=.true.;play_all=.false.;request=10
   case(1493)
    if(specimen_time>=9d0)specimen_time=0
@@ -5793,6 +5874,12 @@ contains
   case(1506)
    call well_position(well_cycle,well_stage,nread,phase_f,phase_c)
    well_elapsed=min(well_total,nread*well_edges(4)+well_edges(3));well_play=.false.
+  end select
+ end subroutine
+ subroutine story_action(id,arg)
+  integer,intent(in)::id,arg
+  integer::k,j
+  select case(id)
   case(1101);scene_play=.not.scene_play
   case(1102);scene_yaw=scene_yaw+arg*.2d0
   case(1103)
@@ -5916,6 +6003,13 @@ contains
     page=103;if(id==1154)page=102
    end if
   case(1156);page=107;lesson_return=.false.;audio_chapter=story_chapter;request=8
+  end select
+ end subroutine
+ subroutine runs_action(id,arg)
+  integer,intent(in)::id,arg
+  logical::mask(7)
+  integer::i
+  select case(id)
   case(1109)
    if(story_serial>0.and.story_serial<=hn)chosen=story_serial
    review_sample=1;page=103
@@ -5994,6 +6088,13 @@ contains
    end if
   case(1044)
    if(.not.active)call set_panel_layout(arg)
+  end select
+ end subroutine
+ subroutine review_action(id,arg)
+  integer,intent(in)::id,arg
+  logical::ok_matrix
+  integer::j,i
+  select case(id)
   case(1480)
    if(.not.active)then
     matrix_view=tp;call sync_crosstalk(matrix_view);page=119;therapy_edit=0
@@ -6478,7 +6579,9 @@ contains
    a(k+1:k+7)=buttons(1:7,i)
   end do
   ! Opt-in QA fields after the complete existing button array.
-  if(n>=1418.and.(page==121.or.page==122))then
+  ! Larger diagnostic buffers can inspect replay readiness before the replay view opens.
+  if(n>=1560)a(1559:1560)=[merge(1,0,well_total>0d0.and.well_edges(4)>0d0),well_reads]
+  if(n>=1418.and.(page==121.or.page==122.or.n>=1560))then
    call well_position(cycle,stage,reads,fraction,setpoint)
    a(1410:1418)=[cycle,stage,reads,nint(setpoint*100),nint(well_demo%cq(1)*1000), &
     nint(well_demo%cq(2)*1000),merge(1,0,well_play),hn,well_demo%p%cycles]

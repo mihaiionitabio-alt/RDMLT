@@ -160,7 +160,7 @@
     parent.postMessage({type:'shell-runs-imported',request,count,rejected},'*');
   });
   async function boot(){
-    frame.srcdoc=await CaseConsole.loadDocument();
+    await CaseConsole.mount(frame);
     progress('Verified the bundled analysis document SHA-256');
     for(const selector of ['#missy-startup-enter','#setup-enter','[data-workspace=analysis]']){
       const control=await button(selector);

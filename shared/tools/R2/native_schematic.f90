@@ -646,7 +646,7 @@ contains
   do i=0,15
    call box(px(660+i*28d0),py(42d0),22*ss,22*ss,merge(cg_,rgba(50,36,56,255),i==mod(int(tt*4),16)))
   end do
-  call lbl('well '//trim(num(dble(mod(int(tt*4),16)+1),0)),1120d0,40d0,cg_)
+  call lbl('well '//trim(num(real(mod(int(tt*4),16)+1,c_double),0)),1120d0,40d0,cg_)
   call lbl('FAM '//trim(num(oq(7),0)),1364d0,370d0,merge(cr_,cw_,clip))
   call lbl('YY  '//trim(num(oq(10),0)),1364d0,396d0,cw_)
   call lbl('cycle '//trim(num(oq(15),0)),1364d0,422d0,cw_)

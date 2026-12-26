@@ -59,10 +59,20 @@
   pick.addEventListener('change',()=>performance.mark('picker-change'));
   function openPicker(){
     performance.mark('picker-entry');loading('MISSY  /  OPENING FILE PICKER\nChoose a local file');
-    paintProgress().then(()=>{
-      try{if(pick.showPicker)pick.showPicker();else pick.click();}
-      catch{performance.mark('picker-fallback');loading('Select here to open the file picker',false);overlay.onclick=()=>{overlay.onclick=null;pick.click();};}
-    });
+    // Browser picker permission belongs to this user gesture. Waiting for
+    // animation frames can lose it when the first 4K paint is delayed.
+    overlay.onclick=null;
+    try{if(pick.showPicker)pick.showPicker();else pick.click();}
+    catch{
+      performance.mark('picker-fallback');
+      loading('Confirm file selection',false);
+      const choose=document.createElement('button'),cancel=document.createElement('button');
+      choose.type=cancel.type='button';
+      choose.textContent='Choose files';cancel.textContent='Cancel';
+      choose.onclick=()=>{overlay.replaceChildren();overlay.style.display='none';pick.click();};
+      cancel.onclick=()=>{overlay.replaceChildren();overlay.style.display='none';canvas.focus();};
+      overlay.append(choose,cancel);choose.focus();
+    }
   }
   addEventListener('message',e=>{
     if(!reader||e.source!==reader.contentWindow)return;
@@ -1102,27 +1112,6 @@
   const directEntry=inConsole && new URLSearchParams(location.search).has('direct');
   let pollDestination;
   const reviewTools=document.getElementById('review-tools');
-  const reviewToggle=document.getElementById('review-toggle');
-  const reviewActions=document.getElementById('review-actions');
-  function reviewOpen(open,focus=false){
-    reviewActions.hidden=!open;
-    reviewToggle.setAttribute('aria-expanded',String(open));
-    if(focus)(open?reviewActions.firstElementChild:reviewToggle).focus();
-  }
-  reviewToggle.onclick=()=>reviewOpen(reviewActions.hidden);
-  reviewTools.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&!reviewActions.hidden){
-      e.preventDefault();e.stopPropagation();reviewOpen(false,true);
-    }else if(['ArrowDown','ArrowUp'].includes(e.key)){
-      e.preventDefault();e.stopPropagation();
-      const items=Array.from(reviewActions.children),i=items.indexOf(e.target);
-      reviewOpen(true);
-      items[i<0?(e.key==='ArrowDown'?0:items.length-1):(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();
-    }
-  });
-  reviewActions.addEventListener('click',()=>reviewOpen(false,true),true);
-  document.addEventListener('pointerdown',e=>{if(!reviewActions.hidden&&!reviewTools.contains(e.target))reviewOpen(false);},true);
-  document.addEventListener('focusin',e=>{if(!reviewActions.hidden&&!reviewTools.contains(e.target))reviewOpen(false);});
   let demoPage=false;
   if(parent!==self && location.search.includes('workbench'))addEventListener('message',e=>{
     if(e.source!==parent || e.data?.type!=='workbench-back')return;
@@ -1217,10 +1206,10 @@
       if(home!==homeLayout){homeLayout=home;fitWorkbench();}
     }
     const locationCode=engine._native_console_location();
-    const hideReview=parent!==self || !homeLayout || initializing || inConsole && location.search.includes('console-story') || locationCode>=1 && locationCode<=9;
+    const hideReview=!homeLayout || initializing || inConsole && location.search.includes('console-story') || locationCode>=1 && locationCode<=9;
     if(following && locationCode>=1 && locationCode<=9){following=false;parent.postMessage({type:'story-restored'},'*');}
     if(reviewTools.hidden!==hideReview){
-      if(hideReview)reviewOpen(false);
+      if(hideReview && reviewTools.contains(document.activeElement))canvas.focus();
       reviewTools.hidden=hideReview;
     }
     if(pollDestination)pollDestination();

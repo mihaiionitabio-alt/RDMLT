@@ -1,5 +1,6 @@
+@import url("display.css");
 #qc-open { position:fixed; bottom:.65rem; left:.65rem; padding:.46rem .85rem; border:1px solid #aa879e; border-radius:.35rem; background:#231b29; color:#f5e9f9; cursor:pointer; font:500 1rem system-ui; }
-#qc-dialog { background:#100b13; color:#f6e8f4; border:1px solid #bd91b8; border-radius:.65rem; padding:0; width:96vw; max-width:110rem; height:93vh; max-height:96dvh; box-sizing:border-box; }
+#qc-dialog { background:#100b13; color:#f6e8f4; border:1px solid #bd91b8; border-radius:.65rem; padding:0; width:96vw; max-width:max(110rem,78vw); height:93vh; max-height:96dvh; box-sizing:border-box; }
 #qc-dialog[open] { display:flex; flex-direction:column; }
 #qc-dialog::backdrop { background:#08050bca; }
 #qc-dialog header { display:flex; align-items:center; flex-wrap:wrap; gap:.3rem 1rem; padding:.5rem .85rem; font: 1rem/1.35 system-ui; }
@@ -15,3 +16,79 @@ body.linked-cycle-view { display:grid; grid-template-rows:auto minmax(0,1fr); }
 .cycle-inspector-controls :is(button,select) { border:1px solid #79a8b7; border-radius:.3rem; padding:.18em .65em; color:inherit; background:#203d4e; font:inherit; cursor:pointer; }
 .cycle-inspector-controls :is(button,select):disabled { opacity:.5; cursor:default; }
 .cycle-inspector-controls :is(button,select):focus-visible { outline:2px solid #ffca7c; outline-offset:1px; }
+
+/* Reserve space around the native framebuffer. Input mapping reads its DOM rect. */
+body{--bar-size:clamp(54px,3.8vw,78px);--edge:var(--ms-boundary);--hot:var(--ms-action);--shell:var(--ms-panel)}
+.workspace-title{display:none}
+body.standalone:not(.projecting) .workspace-title{
+  box-sizing:border-box;display:flex;align-items:center;gap:1em;height:var(--bar-size);
+  background:var(--shell);padding:0 1.15rem;border-bottom:2px solid var(--edge);
+  color:var(--hot);font:clamp(16px,1vw,25px)/1.2 system-ui,sans-serif;
+}
+.workspace-title span{color:#e1cce9;font-size:.88em}
+body:not(.standalone,.projecting):has(#review-tools:not([hidden])) #display{height:calc(100vh - var(--bar-size))}
+body.standalone:not(.projecting) #display{height:calc(100vh - 2 * var(--bar-size))}
+#display:focus-visible{outline:3px solid var(--ms-focus);outline-offset:-3px}
+#review-tools:not([hidden]){
+  position:fixed;inset:auto 0 0;box-sizing:border-box;height:var(--bar-size);display:flex;
+  align-items:center;gap:.55rem;padding:0 .8rem;background:var(--shell);border-top:1px solid var(--edge);
+}
+body.projecting #review-tools,#review-tools[hidden]{display:none}
+#review-tools button,#qc-dialog header button{
+  position:static; color:var(--ms-ink);border:1px solid var(--ms-boundary);background:var(--ms-control);
+  border-radius:2rem;padding:.38em 1em;font:600 clamp(14px,.85vw,21px)/1.35 system-ui,sans-serif;cursor:pointer;
+}
+#review-tools #qc-open{background:var(--ms-secondary);color:var(--ms-bg);border-color:var(--ms-secondary)}
+#review-tools button:is(:hover,:focus-visible),#qc-dialog header button:is(:hover,:focus-visible){background:var(--hot);color:#1b1020}
+#review-tools button:focus-visible,#qc-dialog header button:focus-visible{outline:2px solid white;outline-offset:3px}
+#qc-dialog header{background:var(--shell);border-bottom:1px solid var(--edge)}
+#qc-dialog header strong{color:var(--hot)}
+#qc-dialog header{font-size:clamp(16px,.76vw,24px)}
+body.standalone:not(.projecting) #voice-dock.solo{bottom:calc(var(--bar-size) / 2);transform:translateY(50%);right:.7rem}
+body.standalone #platform-status:not(:empty){top:var(--bar-size);z-index:3}
+@media(max-width:680px){
+  body.standalone:has(#review-tools:not([hidden])){--bar-size:96px}
+  body.standalone:not(.projecting) .workspace-title{height:54px}
+  body.standalone:not(.projecting) #display{height:calc(100vh - 54px - var(--bar-size))}
+  body.standalone #review-tools{align-items:flex-start;padding:7px;gap:5px}
+  body.standalone:not(.projecting) #voice-dock.solo{bottom:3px;transform:none}
+  .workspace-title span{display:none}
+}
+
+/* CATRINA profile editor inherits the same surface and controls as the other SOP forms. */
+@media screen {
+  dialog#sample-role-editor {
+    color-scheme:dark;background:var(--ms-panel);color:var(--ms-ink);
+    width:min(94vw,48em);border:2px solid var(--ms-boundary);border-radius:1em;
+    font:clamp(16px,.76vw,22px)/1.45 system-ui,sans-serif;
+    padding:1.15em;scroll-padding-bottom:5em
+  }
+  dialog#sample-role-editor h2 {margin-top:0;color:var(--ms-action);padding-bottom:.44em;border-bottom:2px solid var(--ms-boundary)}
+  dialog#sample-role-editor h3 {color:var(--ms-secondary);margin:1em 0 .2em}
+  dialog#sample-role-editor p {margin:.3em 0 .7em}
+  dialog#sample-role-editor summary {color:var(--ms-ink);cursor:pointer;padding:.4em 0;font-weight:650}
+  dialog#sample-role-editor .role-rule {display:grid;grid-template-columns:1fr 1.15fr auto;gap:.45em;padding:.2em 0}
+  dialog#sample-role-editor .role-tools {display:flex;flex-wrap:wrap;gap:.4em;margin:.65em 0}
+  dialog#sample-role-editor :is(input,select,button) {
+    background:var(--ms-bg);color:var(--ms-ink);
+    border:1px solid var(--ms-boundary);border-radius:.5em;min-height:44px;
+    min-width:0;margin:0;padding:.46em .7em
+  }
+  dialog#sample-role-editor .role-rule :is(input,select) {width:100%}
+  dialog#sample-role-editor button {border-radius:2em;padding-inline:1em;background:var(--ms-control);cursor:pointer;font-weight:600}
+  dialog#sample-role-editor :is(button,input,select,summary):focus-visible {
+    outline:3px solid var(--ms-focus);outline-offset:2px
+  }
+  dialog#sample-role-editor footer {gap:.6em;bottom:-1.15em;padding:.8em 0 .55em;background:var(--ms-panel);border-top:1px solid var(--ms-boundary)}
+  dialog#sample-role-editor footer button:last-child {color:var(--ms-bg);background:var(--ms-action);border-radius:2em}
+  dialog#sample-role-editor button:enabled:hover {color:var(--ms-bg);background:var(--ms-focus)}
+  @media(max-width:620px){
+    dialog#sample-role-editor .role-rule {grid-template-columns:1fr auto;border-top:1px solid var(--ms-boundary);padding:.7em 0}
+    dialog#sample-role-editor .role-rule input {grid-column:1/-1}
+    dialog#sample-role-editor {padding:.7em}
+    dialog#sample-role-editor footer {bottom:-.7em}
+  }
+}
+
+#sample-role-editor .prefix-labels {display:grid;grid-template-columns:1fr 1.15fr 5.6em;gap:.45em;color:var(--ms-action);padding-bottom:.3em}
+@media(max-width:620px){#sample-role-editor .prefix-labels{display:none}}

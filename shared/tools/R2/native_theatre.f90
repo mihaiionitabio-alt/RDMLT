@@ -1391,14 +1391,33 @@ contains
   if(.not.blue)continue
  end function
 ! @nativefn NR2-THE-F0091
- recursive subroutine trace_ray(p0,d0,blue,k)
+ subroutine trace_ray(p0,d0,blue,k)
+  ! An excitation can emit one green ray. Green rays cannot emit further rays.
+  real(c_double),intent(in)::p0(2),d0(2)
+  logical,intent(in)::blue
+  integer,intent(in)::k
+  real(c_double)::absorption(2),direction(2),endpoint(2)
+  logical::emitted
+  integer::secondary
+  call march_optical_ray(p0,d0,blue,k,emitted,absorption)
+  if(emitted)then
+   secondary=1+mod(k,nray)
+   direction=unit_dir()
+   call march_optical_ray(absorption,direction,.false.,secondary,emitted,endpoint)
+  end if
+ end subroutine
+
+ subroutine march_optical_ray(p0,d0,blue,k,emitted,endpoint)
   ! March the ray in small steps; refract (Snell) or reflect (total internal reflection)
   ! where the index changes; blue rays absorbed in the liquid spawn an isotropic green ray.
   real(c_double),intent(in)::p0(2),d0(2)
   logical,intent(in)::blue
   integer,intent(in)::k
   real(c_double)::p(2),d(2),n1,n2,nrm(2),ci,ct2,st,ds,tlen
-  integer::s,np,k2
+  integer::s,np
+  logical,intent(out)::emitted
+  real(c_double),intent(out)::endpoint(2)
+  emitted=.false.
   p=p0;d=d0;np=1;rpts(:,1,k)=p;tlen=0;ds=.05d0
   if(blue)then
    rcol(k)=0;nexc=nexc+1
@@ -1428,9 +1447,8 @@ contains
    if(abs(abs(p(1))-9.5d0)<=.5d0.and.p(2)>=6.and.p(2)<=15.and.blue)exit
    if(blue.and.same_value(n2,1.33d0))then
     if(urand()>=.012d0)cycle
-    if(np<8)np=np+1
-    rpts(:,np,k)=p;rnp(k)=np;rlen(k)=tlen
-    k2=1+mod(k,nray);call trace_ray(p,unit_dir(),.false.,k2);rnext=1+mod(k2,nray);return
+    emitted=.true.
+    exit
    end if
    if(.not.blue.and.abs(p(1))>=10.and.p(2)>=6.and.p(2)<=15)then
     ndet=ndet+1;exit
@@ -1439,6 +1457,7 @@ contains
   end do
   if(np<8)np=np+1
   rpts(:,np,k)=p;rnp(k)=np;rlen(k)=tlen;rnext=1+mod(k,nray)
+  endpoint=p
  end subroutine
 ! @nativefn NR2-THE-F0092
  function grad_n(p,blue) result(g)
@@ -2322,7 +2341,7 @@ contains
   function inum(m) result(t)
    integer,intent(in)::m
    character(len=12)::t
-   write(t,'(i0)')m
+   t=trim(integer_text(m))
   end function
   function atom_name(i) result(t)
    integer,intent(in)::i
@@ -2901,7 +2920,7 @@ contains
     cc=c_purple;if(id==4+i)cc=sel
    call exam_object(4+i,[20d0+24*mod(i,2),11d0,-25d0+50*(i/2)])
     call cuboid([20d0+24*mod(i,2),-1d0,-25d0+50*(i/2)],[18d0,24d0,22d0],cc)
-    write(ref,'(a,i1)')'Q',i+1
+    ref='Q'//achar(iachar('1')+i)
     call surface_mark([12d0+24*mod(i,2),11.2d0,-33d0+50*(i/2)],[1d0,0d0,0d0],[0d0,0d0,1d0],trim(ref),cer,.23d0)
     call surface_mark([11d0+24*mod(i,2),-12.8d0,-45d0+79*(i/2)],[1d0,0d0,0d0],[0d0,0d0,1d0],trim(ref),cer,.26d0)
    end do

@@ -120,7 +120,9 @@ contains
  function itxt(v) result(t)
   integer,intent(in)::v
   character(len=12)::t
-  write(t,'(i0)')max(0,v)
+  integer::ios
+  write(t,'(i0)',iostat=ios)max(0,v)
+  if(ios/=0)t='0'
  end function
 ! @nativefn NR2-AUD-F0004
  subroutine render(k,n)

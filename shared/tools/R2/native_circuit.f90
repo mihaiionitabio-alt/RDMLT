@@ -512,15 +512,25 @@ contains
   end select
  contains
   function rt(v) result(s)
+   use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
    real(dp),intent(in)::v
    character(len=16)::s
-   integer::q
+   integer::q,ios
+   s='NA'
+   if(.not.ieee_is_finite(v))return
+   if(abs(v)>=real(huge(q),dp)/100)return
    q=nint(v*100)
    if(mod(q,100)==0)then
-    write(s,'(i0)')q/100
+    write(s,'(i0)',iostat=ios)q/100
    else
-    write(s,'(f0.2)')v
-    if(s(1:1)=='.')s='0'//trim(s)
+    write(s,'(f0.2)',iostat=ios)v
+   end if
+   if(ios/=0)then
+    s='NA'
+   else if(index(s,'*')/=0)then
+    s='NA'
+   else if(s(1:1)=='.')then
+    s='0'//trim(s)
    end if
   end function
  end subroutine

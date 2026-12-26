@@ -1,8 +1,8 @@
 {
   "application": "MISSY R2 F90",
   "base": "RDMLT 7b99707ac9480f8dd895a890528485c3d971fc2e",
-  "sourceSha256": "794d835c716d9dd2fde7dc44b55f4a276591949754987a104d6966f5dfbb4528",
-  "generatedSha256": "a2f58a279995aae70535863d13202ffb6a236a975865d3d5ef1a4ad445bfdb18",
+  "sourceSha256": "a0057986fe9d18dffba46034e5732494bc3d6b855d4af9c0b51620de6ed51da7",
+  "generatedSha256": "c3e63ec8540afb14eda627fc999781148155b35c67d0fc7f15c63f4843022776",
   "compiler": "LFortran version: 0.69.0\nStatus: alpha (expected to fail on third-party codes)\nPlatform: Linux\nLLVM: 21.1.7\nDefault target: x86_64-conda-linux-gnu\nLSP Version: 3.17.0\nJSON_RPC Version: 2.0",
   "exports": [
     "native_blind_thermal",
@@ -62,117 +62,117 @@
   "moduleTimings": [
     {
       "module": "r2_math",
-      "seconds": 0.33,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 0.55,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "r2_chemistry",
-      "seconds": 0.53,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 0.54,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "r2_thermal",
-      "seconds": 0.3,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 0.55,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "r2_monitor",
-      "seconds": 0.13,
+      "seconds": 0.06,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "r2_statistics",
-      "seconds": 0.43,
+      "seconds": 0.03,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "r2_analysis",
-      "seconds": 0.84,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 1.05,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "r2_optics",
-      "seconds": 0.6,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 0.54,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "r2_oligo",
-      "seconds": 0.78,
+      "seconds": 0.02,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "r2_browser",
-      "seconds": 0.22,
+      "seconds": 0.02,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "r2_font",
-      "seconds": 0.47,
+      "seconds": 0.02,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "r2_framebuffer",
-      "seconds": 0.2,
+      "seconds": 0.02,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "json_fortran_browser_strings",
-      "seconds": 0.16,
+      "seconds": 0.02,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "stdlib_browser_stats",
-      "seconds": 0.16,
+      "seconds": 0.02,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "native_scenarios",
-      "seconds": 0.18,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 0.53,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "native_model",
-      "seconds": 0.12,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 157.36,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "native_codec",
-      "seconds": 0.07,
+      "seconds": 0.02,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "profile_codec",
-      "seconds": 0.13,
+      "seconds": 0.02,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "native_io",
-      "seconds": 0.15,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 22.57,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "native_rdmlt",
-      "seconds": 0.11,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 159.28,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "native_references",
@@ -182,61 +182,61 @@
     },
     {
       "module": "native_structure",
-      "seconds": 0.07,
+      "seconds": 0.06,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "native_anim",
-      "seconds": 0.13,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 30.57,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "native_circuit",
-      "seconds": 0.07,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 3.07,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "native_schematic",
-      "seconds": 0.13,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 29.56,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "native_theatre",
-      "seconds": 0.11,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 26.56,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "native_parts",
-      "seconds": 0.16,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 21.09,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "native_sys_wasm",
-      "seconds": 1.23,
+      "seconds": 0.57,
       "cacheHit": false,
       "meaning": "module compilation including fallback"
     },
     {
       "module": "native_audio_data",
-      "seconds": 0.08,
+      "seconds": 0.06,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "native_audio",
-      "seconds": 0.18,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 1.58,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "native_ui",
-      "seconds": 320.78,
+      "seconds": 131.81,
       "cacheHit": false,
       "meaning": "module compilation including fallback"
     }

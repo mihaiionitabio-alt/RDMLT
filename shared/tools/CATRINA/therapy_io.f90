@@ -8,6 +8,8 @@ module therapy_io
  use optical_qc, optical_add=>add, optical_number=>json_number
  use native_io,only:work,used,add,newline,set_name,put_byte,output_size,output,cap,max_output,zip_text,zip_entry,zip_directory,skip_space,json_number
  implicit none
+ ! The export owns the single-threaded native_io scratch buffer and its error state.
+ logical,private,save::measurement_failed=.false.
 contains
  subroutine therapy_profile_load(s,n)
   character(len=*),intent(in)::s
@@ -387,7 +389,10 @@ contains
   character(len=346)::s
   character(len=32)::scientific
   integer::i,pos,power
-  write(scientific,'(ES24.16E3)')abs(v)
+  scientific=profile_decimal(abs(v))
+  if(scientific=='null')then
+   measurement_failed=.true.;s='';return
+  end if
   scientific=adjustl(scientific);pos=index(scientific,'E')
   ! The native measurement grammar limits explicit exponents to +/-30. Retain
   ! very small accepted fixed-point inputs in a round-trippable fixed notation.
@@ -410,6 +415,7 @@ contains
   character(len=4)::role
   logical::found,with_program
   with_program=r%virtual==1.and..not.present(paired_note)
+  measurement_failed=.false.
   used=0;genes='';ng=0
   do w=1,r%nm
    found=.false.
@@ -484,6 +490,11 @@ contains
    call add('</data></react>')
   end do
   call add('</run></experiment></rdml>')
+  if(measurement_failed)call stop_measurement_export()
+ end subroutine
+ subroutine stop_measurement_export()
+  used=0;output_size=0
+  tmessage='Export stopped. A measurement could not be formatted.'
  end subroutine
  subroutine write_fault_details(r)
   type(therapy_run),intent(in)::r
@@ -640,21 +651,27 @@ contains
   real(c_double)::d,f
   ! Single-threaded browser scratch. Fully assigned before use.
   type(therapy_run),save::r
+  output_size=0
   if(which<1.or.which>hn)return
-  r=hist(which);n=0;output_size=0;created=iso_now()
+  r=hist(which);n=0;created=iso_now()
   if(len_trim(created)==0)then
    tmessage='Export requires an available converter clock.';return
   end if
   role_name=[character(len=16)::'sample','NTC','NAC','positive','no-RT']
   origin='reported';if(r%virtual==1)origin='derived'
-  call therapy_write_rdml(r);call entry('rdml_data.xml','core-file','application/xml')
+  call therapy_write_rdml(r)
+  if(measurement_failed)return
+  call entry('rdml_data.xml','core-file','application/xml')
   call therapy_write_profile(r%p);call entry('therapy-profile.json','therapy-profile','application/json')
   used=0;call add('<?xml version="1.0"?><researchQuality clinicalInterpretation="false" calibrator="sample-1">')
   do s=1,r%ns
    call assess_sample(r,s,st,d,f)
    call add('<sample name="'//trim(xe(r%samples(s)))//'" status="'//trim(integer_text(st))//'" deltaCq="'// &
     trim(real_text(d,6))//'"')
-   if(st==1)call add(' relativeIndex="'//trim(profile_decimal(f))//'"')
+   if(st==1)then
+    computed=profile_decimal(f)
+    if(computed/='null')call add(' relativeIndex="'//trim(computed)//'"')
+   end if
    call add('><finding>'//trim(xe(review_text(st)))//'</finding></sample>')
   end do
   call opt_evaluate(r,which)
@@ -843,6 +860,9 @@ contains
   end do
   call add('</run></experiment></rdmlt>')
   call entry('rdmlt_data.xml','manifest','application/xml')
+  if(measurement_failed)then
+   call stop_measurement_export();return
+  end if
   call zip_directory(names,offsets,crcs,sizes,n)
   call set_name('MISSY_CATRINA_PRAME_run_'//trim(integer_text(r%serial))//'.rdmlt')
   tmessage='RDMLt exported with raw measurements, profile, research QC and source/fault provenance.'
@@ -870,7 +890,8 @@ contains
   outer=0;completed=0
   do i=1,hn
    call therapy_export(i);n=output_size
-   if(n<=0.or.n>max_output-outer-4096)exit
+   if(n<=0)return
+   if(n>max_output-outer-4096)exit
    allocate(character(len=n)::member,stat=stat)
    if(stat/=0)exit
    do j=1,n

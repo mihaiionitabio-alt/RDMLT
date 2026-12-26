@@ -39,7 +39,7 @@ for key,names in [("runtime",runtime),("complete",files.keys())]:
 kit=out/"MISSY-Recovery.zip"
 with zipfile.ZipFile(kit,"w",zipfile.ZIP_DEFLATED) as z:
     for name in ("missy_transfer.py","release.py","repair-runtime.json","repair-complete.json","README.md","Start-Recovery.ps1"):
-        z.write(out/name,name)
+        z.write(out/("README-python-kit.md" if name=="README.md" else name),name)
 with zipfile.ZipFile(kit) as z:
     if z.testzip(): raise ValueError("Bad kit")
 print(kit.stat().st_size,m.sha(kit.read_bytes()))

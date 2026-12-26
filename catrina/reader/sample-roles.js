@@ -138,12 +138,29 @@
           cell.append(s);row.append(cell);preview.append(row);
         }
       }
+      const addPrefix=button('Add prefix',()=>addRule().focus());
+      const labels=el('div');labels.className='prefix-labels';
+      labels.append(el('strong','Sample prefix'),el('strong','Role'),el('span','Action'));
+      function labelRules(){
+        Array.from(rulesBox.children).forEach((row,i)=>{
+          const [field,role,remove]=row.children;
+          const label=field.value.trim()||'empty';
+          field.setAttribute('aria-label','Sample prefix '+(i+1));
+          role.setAttribute('aria-label','Prefix role for '+label+', row '+(i+1));
+          remove.setAttribute('aria-label','Remove prefix '+label+', row '+(i+1));
+        });
+      }
       function addRule(prefix='',role='sample'){
         const row=el('div');row.className='role-rule';
         const input=el('input');input.value=prefix;input.maxLength=64;input.placeholder='Sample prefix';input.setAttribute('aria-label','Sample prefix');
         const s=select(roles,role,'Prefix role');
-        input.oninput=redraw;s.onchange=redraw;
-        row.append(input,s,button('Remove',()=>{row.remove();redraw();}));rulesBox.append(row);
+        input.oninput=()=>{labelRules();redraw()};s.onchange=redraw;
+        row.append(input,s,button('Remove',()=>{
+          const next=row.nextElementSibling||row.previousElementSibling;
+          row.remove();labelRules();redraw();
+          (next?.firstElementChild||addPrefix).focus();
+        }));
+        rulesBox.append(row);labelRules();
         return input;
       }
       function load(p){name.value=p.name;rulesBox.replaceChildren();for(const r of p.rules)addRule(r.prefix,r.role);redraw();}
@@ -216,7 +233,7 @@
       advanced.open=!samples.size;
       advanced.append(el('summary','Edit sample rules'),nameLabel,layout,el('h3','Sample name prefixes'),
         el('p','Longest matching prefix wins, ignoring case. Unmatched names keep their source role.'),
-        rulesBox,button('Add prefix',()=>addRule().focus()));
+        labels,rulesBox,addPrefix);
       if(parsed.some(run=>run.lines[1]==='eds-template'))
         dialog.append(el('p','Unrun template: importing plate assignments with zero acquired readings.'));
       if(samples.size){

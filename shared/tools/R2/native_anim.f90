@@ -14,6 +14,7 @@ module native_anim
  use iso_c_binding
  use r2_framebuffer
  use r2_font
+ use native_model, only: real_text
  use native_structure
  use r2_oligo, only: r2_tm_nn
  implicit none
@@ -201,14 +202,14 @@ contains
   real(c_double),intent(in)::v
   integer,intent(in)::d
   character(len=16)::s
-  integer::q,sc,k
-  character(len=16)::a
-  sc=10**d;q=nint(abs(v)*sc);write(a,'(i0)')q/sc;s=trim(a)
-  if(d>0)then
-   write(a,'(i0)')mod(q,sc);k=len_trim(a)
-   s=trim(s)//'.'//repeat('0',d-k)//trim(a)
+  character(len=40)::formatted
+  formatted=real_text(v,d)
+  ! Preserve the animation convention that rounded zero has no minus sign.
+  if(formatted(1:1)=='-')then
+   if(verify(trim(formatted(2:)),'0.')==0)formatted=adjustl(formatted(2:))
   end if
-  if(v<0.and.q>0)s='-'//trim(s)
+  s='NA'
+  if(len_trim(formatted)<=len(s))s=trim(formatted)
  end function
 ! @nativefn NR2-ANI-F0013
  subroutine set_clip(x0,y0,x1,y1)

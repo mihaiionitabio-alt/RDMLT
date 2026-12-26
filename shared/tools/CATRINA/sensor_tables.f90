@@ -19,7 +19,7 @@ module sensor_tables
   character,parameter::tab=achar(9),lf=achar(10)
   integer::i,j,k,col,first(10),last(10),pos,eol,stop_at,vcol,n
   real(c_double)::ms,origin,previous,value
-  logical::ok,have_origin
+  logical::ok,have_origin,complete_row
   used=0;rows=0
   if(len(text)==0)return
   locator='logs/temperature.log';axis='unix'
@@ -50,16 +50,18 @@ module sensor_tables
    i=pos;pos=stop_at+2
    if(stop_at<i)cycle
    if(text(stop_at:stop_at)==achar(13))stop_at=stop_at-1
-   do col=1,10
+   complete_row=.false.
+   do col=1,size(first)
     first(col)=i
     j=index(text(i:stop_at),tab)
     if(j==0)then
      last(col)=stop_at
+     complete_row=col==size(first)
      exit
     end if
     last(col)=i+j-2;i=i+j
    end do
-   if(col/=10)cycle
+   if(.not.complete_row)cycle
    if(text(first(2):last(2))/=locator.or.text(first(4):last(4))/=axis)cycle
    ! Source times are nonnegative decimal milliseconds, including EDS Unix-ms
    ! values with 13 integer digits (outside the profile parser's input range).

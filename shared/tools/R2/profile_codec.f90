@@ -66,12 +66,13 @@ contains
   logical,intent(out)::ok,is_integer
   integer::start,d,frac,zeros,power,sign_exp,first
   logical::nonzero
+  real(c_double)::parsed
   ok=.false.;is_integer=.false.;value=0
   if(i<1.or.i>n.or.n>len(s))return
   start=i;frac=0;zeros=0;nonzero=.false.;power=0;sign_exp=1
   if(s(i:i)=='-')i=i+1
   first=i
-  do while(i<=n)
+  do while(i<=n.and.i-start<=512)
    d=index('0123456789',s(i:i))-1
    if(d<0)exit
    if(i>first.and.s(first:first)=='0')return
@@ -81,7 +82,7 @@ contains
   if(i<=n)then
    if(s(i:i)=='.')then
     i=i+1
-    do while(i<=n)
+    do while(i<=n.and.i-start<=512)
      d=index('0123456789',s(i:i))-1
      if(d<0)exit
      frac=frac+1;nonzero=nonzero.or.d/=0;zeros=merge(zeros+1,0,d==0);i=i+1
@@ -98,7 +99,7 @@ contains
      i=i+1
     end if
     first=i
-    do while(i<=n)
+    do while(i<=n.and.i-start<=512)
      d=index('0123456789',s(i:i))-1
      if(d<0)exit
      power=10*power+d
@@ -109,9 +110,11 @@ contains
    end if
   end if
   if(i-start>512)return
-  value=c_strtod(s(start:i-1)//c_null_char,c_null_ptr)
-  if(.not.ieee_is_finite(value))return
-  if(nonzero.and.abs(value)<=0d0)return
+  ! Keep failure outputs neutral even when conversion returns infinity.
+  parsed=c_strtod(s(start:i-1)//c_null_char,c_null_ptr)
+  if(.not.ieee_is_finite(parsed))return
+  if(nonzero.and.abs(parsed)<=0d0)return
+  value=parsed
   is_integer=.not.nonzero.or.zeros+sign_exp*power>=frac
   ok=.true.
  end subroutine
@@ -119,7 +122,16 @@ contains
   real(c_double),intent(in)::v
   character(len=32)::s
   ! 17 significant decimal digits round-trip a finite IEEE binary64.
-  write(s,'(ES24.16E3)')v
-  s=adjustl(s)
+  ! Use an explicit missing value rather than emitting an invented zero.
+  ! Reject asterisks separately because field overflow can return success.
+  character(len=32)::field
+  integer::status
+  s='null'
+  if(.not.ieee_is_finite(v))return
+  field=''
+  write(field,'(ES24.16E3)',iostat=status)v
+  if(status/=0)return
+  if(index(field,'*')/=0.or.len_trim(field)==0)return
+  s=adjustl(field)
  end function
 end module

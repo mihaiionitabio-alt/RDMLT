@@ -1,5 +1,12 @@
 <!DOCTYPE html>
-<html class="missy-starting"><head><meta charset="utf-8">
+<html class="reader-loading"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../shared/workspace.css">
+<style>
+html.reader-loading{background:#0d0910}
+html.reader-loading body{visibility:hidden}
+html.reader-loading::after{content:"Opening local reader…";position:fixed;inset:12% 8%;font:600 1.25rem system-ui;color:#ffad7c}
+html.reader-loading.reader-failed::after{content:"Reader could not start. Reload the page or open MISSY from the main menu."}
+</style>
 <meta name="missy-publication-version" content="2026.11.05.reviewfix1">
 <link rel="icon" href="data:,">
 <title>Missy, RUO - A single-file offline HTML page for .ixo, .eds/.edt, .rdml, .zpcr and .pcrd experiment runs</title>
@@ -869,7 +876,7 @@ html.missy-configuring body>:not(#missy-setup){visibility:hidden!important}html.
 </header>
 
 <nav>
-  <button data-tab="load" class="on">1 · Load files</button>
+  <button data-tab="load" class="on" aria-current="page">1 · Load files</button>
   <button data-tab="sop">2 · SOP</button>
   <button data-tab="results">3 · Results</button>
   <button data-tab="panel">4 · Control panel</button>
@@ -887,10 +894,9 @@ html.missy-configuring body>:not(#missy-setup){visibility:hidden!important}html.
   <div class="card">
     <h2>Load an experiment</h2>
     
-    <div class="drop" id="drop">
-      <b>Drop .ixo, .eds, .edt, .rdml, .zpcr, .pcrd or .zip here</b><br><span style="font-size:13px">or click to choose files</span>
-      <input type="file" id="file" multiple="" accept=".ixo,.eds,.edt,.rdml,.zpcr,.pcrd,.zip" hidden="">
-    </div>
+    <button type="button" class="drop" id="drop">
+      <b>Drop .ixo, .eds, .edt, .rdml, .zpcr, .pcrd or .zip here</b><br><span style="font-size:13px">or click to choose files</span></button>
+    <input type="file" id="file" multiple="" accept=".ixo,.eds,.edt,.rdml,.zpcr,.pcrd,.zip" hidden="">
     <div id="loadmsg" style="margin-top:11px;font-size:13.5px"></div>
     <div style="margin-top:13px"><button class="act" id="read" disabled="">Read the files</button></div>
     <div id="readmsg" style="margin-top:11px"></div>
@@ -3904,7 +3910,7 @@ const NON_RESULT_CLASSES=/^(StdCrvSam|StdCurve|TExternalStdHelper|QuantStat|Quan
           const v=cyc.map(/* @r2fn R2-C0086-F05354 */c=>channels[ci][c][p]).filter(Number.isFinite);
           return v.length?Math.max(...v)-Math.min(...v):0;
         }).sort(/* @r2fn R2-C0086-F05355 */(x,y)=>x-y);
-        return {channel:ci,median:rises[Math.floor(rises.length/2)],
+        return {channel:ci,median:median(rises),
           name:(acquisitionChannels[ci]||{}).name||("channel "+ci)};
       }).filter(/* @r2fn R2-C0086-F05356 */x=>x.median!=null);
       a.channelProfile=profile;
@@ -5440,10 +5446,10 @@ const CC_TARGET_ALIAS=[[/^(P-?35S|35S|CaMV ?P-?35S)$/i,"35S"],[/^T-?NOS$/i,"T-NO
       const cur=sampleRef.get(g.sample)||[];cur.push(g);sampleRef.set(g.sample,cur);}
     return g;
   });
-  const icMedian=icCqs.length?icCqs.slice().sort(/* @r2fn R2-C0086-F05812 */(a,b)=>a-b)[Math.floor(icCqs.length/2)]:NaN;
+  const icMedian=median(icCqs);
   const icMedians=new Map();
   pre.filter(/* @r2fn R2-C0086-F05813 */g=>g.spec.kind==="ic"&&!g.ctrl&&g.role!=="Standard"&&Number.isFinite(g.cqMean)).forEach(/* @r2fn R2-C0086-F05814 */g=>{if(!icMedians.has(g.target))icMedians.set(g.target,[]);icMedians.get(g.target).push(g.cqMean);});
-  icMedians.forEach(/* @r2fn R2-C0086-F05815 */(v,k)=>{v.sort(/* @r2fn R2-C0086-F05816 */(a,b)=>a-b);icMedians.set(k,v[Math.floor(v.length/2)]);});
+  icMedians.forEach(/* @r2fn R2-C0086-F05815 */(v,k)=>{icMedians.set(k,median(v));});
   pre.forEach(/* @r2fn R2-C0086-F05817 */g=>{g.icMedian=icMedians.get(g.target)??NaN;});
   const referencePolicy=String((SOP.run||{}).referencePolicy||"all-declared");
   const out=/* @r2fn R2-C0086-F05818 */(g,outcome,reason,rule)=>{g.outcome=outcome;g.reason=reason||"";g.rule=rule||"";rows.push(g);};
@@ -5662,22 +5668,64 @@ let FORENSIC_CACHE=null;
 }
 /* @r2fn R2-C0086-F05903 */function extraForensicEventsUncached(){
   const out=[],push=/* @r2fn R2-C0086-F05904 */(run,severity,area,finding,evidence)=>out.push({experiment:run?runName(run):"(all loaded runs)",severity,area,finding,evidence:evidence||""});
-  const bySha=byKey(RUNS.filter(/* @r2fn R2-C0086-F05905 */r=>r.meta&&r.meta.sourceSHA256),/* @r2fn R2-C0086-F05906 */r=>r.meta.sourceSHA256);
-  bySha.forEach(/* @r2fn R2-C0086-F05907 */rs=>{if(rs.length>1)push(null,"error","Duplicate file","The same file content was loaded under several names",rs.map(/* @r2fn R2-C0086-F05908 */r=>r.file).join(", "));});
-  const byName=byKey(RUNS,/* @r2fn R2-C0086-F05909 */r=>runName(r));
-  byName.forEach(/* @r2fn R2-C0086-F05910 */(rs,n)=>{if(rs.length>1&&new Set(rs.map(/* @r2fn R2-C0086-F05911 */r=>r.meta.sourceSHA256)).size>1)push(null,"review","Duplicate name","Different files carry the same experiment name",`${n}: ${rs.map(/* @r2fn R2-C0086-F05912 */r=>r.file).join(", ")}`);});
-  const curveHash=/* @r2fn R2-C0086-F05913 */c=>c.map(/* @r2fn R2-C0086-F05914 */v=>Number(v).toPrecision(7)).join(",");
-  const seen=new Map(),pairs=new Map();
-  RUNS.forEach(/* @r2fn R2-C0086-F05915 */run=>{
-    const phys=new Map();
-    (run.wells||[]).forEach(/* @r2fn R2-C0086-F05916 */w=>{if(w.curve&&w.curve.length>5&&Math.max(...w.curve)>Math.min(...w.curve))phys.set(`${w.channel}|${w.pos}`,{w,h:curveHash(w.curve)});});
-    phys.forEach(/* @r2fn R2-C0086-F05917 */({w,h})=>{const k=`${w.channel}|${h}`;const prev=seen.get(k);
-      if(prev){const pk=`${RUNS.indexOf(prev.run)}|${RUNS.indexOf(run)}`;if(!pairs.has(pk))pairs.set(pk,{a:prev.run,b:run,list:[]});pairs.get(pk).list.push(`${prev.w.well}=${w.well}`);}
-      else seen.set(k,{run,w});});
+  const sourceName=r=>(r.sourceArchive?r.sourceArchive+" / ":"")+(r.sourcePath||r.file);
+  const simulatedRun=r=>!!(r.simulatedTraining||r.rdmlDoc?.declaredSimulation);
+  // Establish a reproducible source order before collapsing renamed reimports.
+  const key=runOrderKey;
+  const keys=new Map(RUNS.map(r=>[r,key(r)]));
+  const ordered=RUNS.slice().sort((a,b)=>keys.get(a)<keys.get(b)?-1:keys.get(a)>keys.get(b)?1:0);
+  const bySha=byKey(ordered.filter(r=>r.meta?.sourceSHA256),r=>r.meta.sourceSHA256);
+  bySha.forEach(rs=>{
+    const names=uniq(rs.map(sourceName));
+    if(names.length>1)push(null,"error","Duplicate file","The same file content was loaded under several names",names.join(", "));
   });
-  pairs.forEach(/* @r2fn R2-C0086-F05918 */p=>out.push({experiment:runName(p.b),severity:"error",area:"Copied data",
-    finding:p.a===p.b?`${p.list.length} well pair(s) carry identical fluorescence curves`:`${p.list.length} curve(s) are identical to curves in another run`,
-    evidence:(p.a===p.b?"":`${runName(p.a)} ↔ ${runName(p.b)}: `)+p.list.slice(0,12).join(", ")+(p.list.length>12?" …":"")}));
+  const byName=byKey(ordered,rawRunLabel);
+  byName.forEach((rs,n)=>{if(rs.length>1&&new Set(rs.map(r=>r.meta?.sourceSHA256)).size>1)push(null,"review","Duplicate name","Different files carry the same experiment name",`${n}: ${rs.map(r=>r.file).join(", ")}`);});
+  const seen=new Map();
+  for(const run of ordered){
+    const phys=new Map();
+    for(const w of run.wells||[]){
+      if(w.curve?.length>5&&Math.max(...w.curve)>Math.min(...w.curve))
+        phys.set(`${w.channel}|${w.pos}`,w);
+    }
+    for(const w of phys.values()){
+      const signature=String(w.channel)+"|"+Array.from(w.curve,v=>Number(v).toPrecision(7)).join(",");
+      if(!seen.has(signature))seen.set(signature,[]);
+      seen.get(signature).push({run,w});
+    }
+  }
+  out.curveGroups=[];out.sameimport=0;
+  const copies=new Map();
+  for(const members of seen.values()){
+    if(members.length<2)continue;
+    const sources=new Map();
+    const group=members.filter(({run})=>{
+      if(!run.meta?.sourceSHA256)return true;
+      const origin=JSON.stringify([run.meta.sourceSHA256,run.meta.name,run.experimentId,run.runId]);
+      if(!sources.has(origin))sources.set(origin,sourceName(run));
+      return sources.get(origin)===sourceName(run);
+    });
+    out.sameimport+=members.length-group.length;
+    if(group.length<2)continue;
+    out.curveGroups.push(group);
+    const runs=uniq(group.map(m=>m.run)),simulated=runs.some(simulatedRun);
+    // Keep full matching groups for drill-down, bound text in the event list.
+    const preview=group.slice(0,12).map(m=>runName(m.run)+" "+m.w.well).join(" = ")+
+      (group.length>12?" +"+(group.length-12)+" more":"");
+    for(const run of runs){
+      if(!copies.has(run))copies.set(run,{lines:[],total:0,simulated:false});
+      const match=copies.get(run);
+      match.total++;match.simulated||=simulated;
+      if(match.lines.length<12)match.lines.push("channel "+group[0].w.channel+": "+preview);
+    }
+  }
+  for(const run of ordered){
+    const match=copies.get(run);
+    if(!match)continue;
+    push(run,"error","Copied data","Matching fluorescence curves in "+match.total+" group(s)",
+      match.lines.join(" · ")+(match.total>12?" · "+(match.total-12)+" more groups":"")+
+      (match.simulated?" · Simulated series":""));
+  }
   RUNS.forEach(/* @r2fn R2-C0086-F05919 */run=>{
     const T=runTimes(run);
     if(Number.isFinite(T.created)&&Number.isFinite(T.start)&&T.created>T.start+60000)
@@ -6475,7 +6523,7 @@ const GRAPHS=[
     const cm=new Map(),samples=uniq(rs.map(/* @r2fn R2-C0086-F06253 */r=>r.sample)),targets=uniq(rs.map(/* @r2fn R2-C0086-F06254 */r=>r.target));
     const series=targets.map(/* @r2fn R2-C0086-F06255 */t=>({type:"points",colour:catColour(cm,t),r:4.5,data:rs.filter(/* @r2fn R2-C0086-F06256 */r=>r.target===t).map(/* @r2fn R2-C0086-F06257 */r=>[samples.indexOf(r.sample),Number.isFinite(r.cqMean)?r.cqMean:NaN,graphHoverLabel(c.run,{well:r.wells&&r.wells[0]&&r.wells[0].well,sample:r.sample},`${t} · ${num(r.cqMean,2)} · ${r.label}`)])}));
     const med=byKey(rs,/* @r2fn R2-C0086-F06258 */r=>r.target),bands=[],hl=[];
-    med.forEach(/* @r2fn R2-C0086-F06259 */(list,t)=>{const v=list.map(/* @r2fn R2-C0086-F06260 */r=>r.cqMean).filter(Number.isFinite).sort(/* @r2fn R2-C0086-F06261 */(a,b)=>a-b);if(!v.length)return;const m=v[Math.floor(v.length/2)];
+    med.forEach(/* @r2fn R2-C0086-F06259 */(list,t)=>{const v=list.map(/* @r2fn R2-C0086-F06260 */r=>r.cqMean).filter(Number.isFinite);if(!v.length)return;const m=median(v);
       hl.push({y:m,label:`${t} median ${num(m,2)}`,colour:cm.get(t)});
       if(Number.isFinite(sopNum(SOP.ic.maxShift)))hl.push({y:m+sopNum(SOP.ic.maxShift),label:`${t} +${SOP.ic.maxShift}`,colour:"#b91c1c"});});
     const miss=rs.filter(/* @r2fn R2-C0086-F06262 */r=>!Number.isFinite(r.cqMean));
@@ -6636,7 +6684,7 @@ const GRAPHS=[
  {id:"x_signal",group:"Across runs",title:"Background and plateau fluorescence across runs",scope:"all",
   note:"Median background and median end-point fluorescence of every channel per run: slow drift here is an instrument or reagent trend.",
   render/* @r2fn R2-C0086-F06369 */(){
-    const med=/* @r2fn R2-C0086-F06370 */a=>{const v=a.filter(Number.isFinite).sort(/* @r2fn R2-C0086-F06371 */(x,y)=>x-y);return v.length?v[Math.floor(v.length/2)]:NaN;};
+    const med=/* @r2fn R2-C0086-F06370 */a=>median(a.filter(Number.isFinite));
     const rows=[],cm=new Map(),byCh=new Map();
     const RR=gByDate(RUNS,/* @r2fn R2-C0086-F06372 */r=>r),tk=gRunTicks(RR);
     RR.forEach(/* @r2fn R2-C0086-F06373 */(r,i)=>{const g=byKey(ssWells(r).filter(/* @r2fn R2-C0086-F06374 */w=>w.curve&&w.curve.length),/* @r2fn R2-C0086-F06375 */w=>w.filterComb||w.target||String(w.channel));
@@ -7045,11 +7093,11 @@ const REVIEW_RENDERERS={overview:/* @r2fn R2-C0086-F06471 */()=>{renderReviewOve
     else if(cur){(cur.d>0?up:dn).push(cur.m);cur=null;}
   }
   if(cur)(cur.d>0?up:dn).push(cur.m);
-  const med=/* @r2fn R2-C0086-F06507 */a=>{const v=a.slice().sort(/* @r2fn R2-C0086-F06508 */(p,q)=>p-q);return v.length?v[Math.floor(v.length/2)]:NaN;};
+  const med=/* @r2fn R2-C0086-F06507 */a=>median(a);
   return {heat:med(up),cool:med(dn),nUp:up.length,nDown:dn.length};
 }
 /* @r2fn R2-C0086-F06509 */function ccThermalSummary(steps,peaks){
-  const med=/* @r2fn R2-C0086-F06510 */a=>{const v=a.filter(Number.isFinite).sort(/* @r2fn R2-C0086-F06511 */(p,q)=>p-q);return v.length?v[Math.floor(v.length/2)]:NaN;};
+  const med=/* @r2fn R2-C0086-F06510 */a=>median(a.filter(Number.isFinite));
   const pk=peaks||{};
   if(!steps.length)return {heat_rate:pk.heat,cool_rate:pk.cool};
   const top=Math.max(...steps.map(/* @r2fn R2-C0086-F06512 */s=>s.to));
@@ -7132,7 +7180,7 @@ const CC_TZ={UTC:0,GMT:0,WET:0,WEST:1,CET:1,CEST:2,EET:2,EEST:3,MSK:3,SGT:8,CST:
 
 /* ---- the static part of the history row: hardware + software, computed once per file ---- */
 const ccQ=/* @r2fn R2-C0086-F06531 */(a,p)=>{const s=(a||[]).filter(Number.isFinite).sort(/* @r2fn R2-C0086-F06532 */(x,y)=>x-y);return s.length?s[Math.min(s.length-1,Math.floor(p*s.length))]:NaN;};
-const ccMedian=/* @r2fn R2-C0086-F06533 */a=>ccQ(a,0.5);
+const ccMedian=/* @r2fn R2-C0086-F06533 */a=>median((a||[]).filter(Number.isFinite));
 /* Measured log span, never inferred from the programmed holds or fluorescence
    acquisitions. A reversed time base is not a usable duration. */
 /* @r2fn R2-C0086-F06534 */function ccTemperatureLogSpan(run){
@@ -7532,8 +7580,24 @@ const CC_RULES_OFF=new Set(["bg_median","plateau_median","exposure","run_minutes
 const CC_C4=/* @r2fn R2-C0086-F06638 */n=>n>1?4*(n-1)/(4*n-3):1;
 /* @r2fn R2-C0086-F06639 */function ccPhase(v,n){const f=v.filter(Number.isFinite);return f.slice(0,Math.max(Math.min(n,f.length),Math.min(5,f.length)));}
 /* individuals chart; Western Electric rules 2–5 on top of the 3-sigma rule */
+// Inspect exactly the observations used by each estimator. A constant baseline
+// without a declared resolution cannot estimate statistical control limits.
+function ccConstant(base,cfg){
+  return !cfg.res&&base.length>1&&base.every(v=>v===base[0]);
+}
+function ccConstantChart(values,level,groups){
+  const pts=values.map((y,i)=>{
+    const flags=[],s=groups?.[i]?.sd;
+    if(Number.isFinite(y)&&y!==level)flags.push("differs from constant baseline (limits not estimable)");
+    if(Number.isFinite(s)&&s>0)flags.push("spread differs from constant baseline (limits not estimable)");
+    return {y,s,raw:y,ref:level,flags,cl:NaN,lcl:NaN,ucl:NaN,sUcl:NaN};
+  });
+  return {noVariation:true,cl:NaN,sigma:NaN,pts};
+}
 /* @r2fn R2-C0086-F06640 */function ccI(y,cfg){
-  const base=ccPhase(y,cfg.phase1),cl=mean(base),mr=base.slice(1).map(/* @r2fn R2-C0086-F06641 */(v,i)=>Math.abs(v-base[i])),
+  const base=ccPhase(y,cfg.phase1);
+  if(ccConstant(base,cfg))return ccConstantChart(y,base[0]);
+  const cl=mean(base),mr=base.slice(1).map(/* @r2fn R2-C0086-F06641 */(v,i)=>Math.abs(v-base[i])),
     sig=Math.max(mr.length?mean(mr)/1.128:(sd(base)||Math.abs(cl)*0.05||1),(cfg.res||0)/2)||1;
   const dead=(cfg.res||0)/2/sig,z=y.map(/* @r2fn R2-C0086-F06642 */v=>{const q=(v-cl)/sig;return Math.abs(q)<dead?0:q;});
   return {cl,sigma:sig,pts:y.map(/* @r2fn R2-C0086-F06643 */(v,i)=>{const f=[];if(!Number.isFinite(v))return {y:v,cl,ucl:cl+3*sig,lcl:cl-3*sig,flags:f};
@@ -7559,6 +7623,7 @@ const CC_C4=/* @r2fn R2-C0086-F06638 */n=>n>1?4*(n-1)/(4*n-3):1;
 }
 /* @r2fn R2-C0086-F06654 */function ccEWMA(y,cfg){
   const I=ccI(y,cfg),lam=+cfg.lambda,L=+cfg.L;let e=I.cl,k=0;
+  if(I.noVariation)return I;
   return {cl:I.cl,pts:y.map(/* @r2fn R2-C0086-F06655 */v=>{if(Number.isFinite(v)){e=lam*v+(1-lam)*e;k++;}
     const w=I.sigma*Math.sqrt(lam/(2-lam)*(1-Math.pow(1-lam,2*k)));
     return {y:e,raw:v,cl:I.cl,ucl:I.cl+L*w,lcl:I.cl-L*w,flags:Math.abs(e-I.cl)>L*w?["EWMA beyond limit"]:[]};})};
@@ -7569,6 +7634,7 @@ const CC_C4=/* @r2fn R2-C0086-F06638 */n=>n>1?4*(n-1)/(4*n-3):1;
      signal belongs to the sum that raised it (sigHi / sigLo), so the chart can colour the
      series that is actually outside and leave the other one alone. */
   const I=ccI(y,cfg),k=+cfg.k,h=+cfg.h;let hi=0,lo=0;
+  if(I.noVariation)return I;
   return {cl:0,pts:y.map(/* @r2fn R2-C0086-F06657 */v=>{
     let sigHi=false,sigLo=false;
     if(Number.isFinite(v)){const z=(v-I.cl)/I.sigma;
@@ -7581,9 +7647,10 @@ const CC_C4=/* @r2fn R2-C0086-F06638 */n=>n>1?4*(n-1)/(4*n-3):1;
 }
 /* trend chart after Oprime et al. (2025): limits along the fitted wear line, residuals charted */
 /* @r2fn R2-C0086-F06658 */function ccTrend(x,y,cfg,spec){
-  const idx=y.map(/* @r2fn R2-C0086-F06659 */(v,i)=>i).filter(/* @r2fn R2-C0086-F06660 */i=>Number.isFinite(y[i])&&Number.isFinite(x[i])),ph=cfg.trendFit==="phase1"?idx.slice(0,Math.max(Math.min(cfg.phase1,idx.length),Math.min(5,idx.length))):idx;   // default: refit on every run since the baseline
+  const idx=y.map(/* @r2fn R2-C0086-F06659 */(v,i)=>i).filter(/* @r2fn R2-C0086-F06660 */i=>Number.isFinite(y[i])&&Number.isFinite(x[i])),ph=cfg.trendFit==="phase1"?idx.slice(0,Math.max(Math.min(cfg.phase1,idx.length),Math.min(5,idx.length))):idx;
   if(ph.length<3)return ccI(y,cfg);
   const xs=ph.map(/* @r2fn R2-C0086-F06661 */i=>x[i]),ys=ph.map(/* @r2fn R2-C0086-F06662 */i=>y[i]),mx=mean(xs),my=mean(ys),sxx=xs.reduce(/* @r2fn R2-C0086-F06663 */(s,v)=>s+(v-mx)**2,0);
+  if(ccConstant(ys,cfg))return ccConstantChart(y,ys[0]);
   let b=sxx?xs.reduce(/* @r2fn R2-C0086-F06664 */(s,v,j)=>s+(v-mx)*(ys[j]-my),0)/sxx:0,a=my-b*mx;
   /* slope significance: t = b / SE(b). A slope estimated on a short or noisy baseline is noise; drawing it forward
      would put every later run "off the trend". Below |t| = 2 the fitted line is flat (the baseline mean). */
@@ -7616,6 +7683,8 @@ const CC_C4=/* @r2fn R2-C0086-F06638 */n=>n>1?4*(n-1)/(4*n-3):1;
   /* three-way chart (Wheeler): the limits of the run means use the larger of the within-run spread (A3·S̄) and the
      run-to-run moving range of the means (MR̄/1.128). With many readings per run the within-run S alone gives limits
      far narrower than the normal day-to-day variation and would flag almost every run. */
+  if(!(S>0)&&ccConstant(ph.map(g=>g.mean),cfg))
+    return {...ccConstantChart(groups.map(g=>g?.mean),ph[0].mean,groups),sbar:S,sigB:0};
   const mr=ph.slice(1).map(/* @r2fn R2-C0086-F06685 */(g,i)=>Math.abs(g.mean-ph[i].mean)),sigB=mr.length?mean(mr)/1.128:0;
   return {cl:X,sbar:S,sigB,pts:groups.map(/* @r2fn R2-C0086-F06686 */g=>{if(!g||!Number.isFinite(g.mean))return {y:NaN,cl:X,flags:[]};
     const n=Math.max(2,g.n||2),c4=CC_C4(n),A3=3/(c4*Math.sqrt(n)),B4=1+3*Math.sqrt(1-c4*c4)/c4,w=Math.max(A3*S,3*sigB,1.5*(cfg.res||0));
@@ -7700,7 +7769,7 @@ const CONSOLE_DICT=Object.freeze({
   if(res.type==="funnel"||["p","u","c"].includes(res.type))return "hi";
   if(/below specification|downward/.test(f))return "lo";
   if(/above specification|upward|spread/.test(f))return "hi";
-  const v=p.raw!==undefined&&res.type!=="ewma"?p.raw:p.y;return Number.isFinite(p.cl)&&v<p.cl?"lo":"hi";
+  const v=p.raw!==undefined&&res.type!=="ewma"?p.raw:p.y;const center=p.ref??p.cl;return Number.isFinite(center)&&v<center?"lo":"hi";
 }
 
 /* ============================================================
@@ -7789,7 +7858,7 @@ const CC_LIMIT_FLAG=/beyond 3σ|beyond limit|specification|^1-3s$|off the trend|
   else{
     const y=keep.map(/* @r2fn R2-C0086-F06749 */r=>{const v=ccValue(def,r,variant);return typeof v==="object"&&v?v.mean:Number(v);});
     const one=/* @r2fn R2-C0086-F06750 */(yy,xx)=>{const r=type==="trend"?ccTrend(xx,yy,cfg,spec):type==="ewma"?ccEWMA(yy,cfg):type==="cusum"?ccCUSUM(yy,cfg):ccI(yy,cfg);
-      if(def.westgard&&type==="i")ccWestgard(r);return r;};
+      if(!r.noVariation&&def.westgard&&type==="i")ccWestgard(r);return r;};
     /* control materials: each extract gets its own baseline and limits (a new extract is a new process) */
     const seg=def.segmentBy==="batch"?keep.map(/* @r2fn R2-C0086-F06751 */r=>((r.m.pc_batch||{})[variant])||"extract not recorded"):null;
     if(seg&&new Set(seg).size>1){
@@ -7800,7 +7869,7 @@ const CC_LIMIT_FLAG=/beyond 3σ|beyond limit|specification|^1-3s$|off the trend|
       groups.forEach(/* @r2fn R2-C0086-F06754 */g=>{const yy=g.idx.map(/* @r2fn R2-C0086-F06755 */i=>y[i]),xx=g.idx.map(/* @r2fn R2-C0086-F06756 */i=>X.x[i]),r=one(yy,xx),nn=yy.filter(Number.isFinite).length,ready=nn>=ccBaselineNeed(cfg);
         if(!ready){r.pts.forEach(/* @r2fn R2-C0086-F06757 */p=>{p.flags=[];p.cl=p.ucl=p.lcl=NaN;});delete r.reach;}
         r.pts.forEach(/* @r2fn R2-C0086-F06758 */(p,j)=>{p.segment=g.key;res.pts[g.idx[j]]=p;});res.segments.push({key:g.key,x:X.x[g.idx[0]],n:nn,ready,last:g.key===lastKey});
-        if(g.key===lastKey){res.cl=r.cl;res.sigma=r.sigma;res.slope=r.slope;res.intercept=r.intercept;if(r.reach)res.reach=r.reach;}});
+        if(g.key===lastKey){res.noVariation=ready&&!!r.noVariation;res.cl=r.cl;res.sigma=r.sigma;res.slope=r.slope;res.intercept=r.intercept;if(r.reach)res.reach=r.reach;}});
     }else{res=one(y,X.x);if(seg)res.pts.forEach(/* @r2fn R2-C0086-F06759 */p=>{p.segment=seg[0];});if(seg)res.segments=[{key:seg[0],x:X.x[0],n:y.filter(Number.isFinite).length,ready:true}];}
   }
   const eligible=res.pts.filter(/* @r2fn R2-C0086-F06760 */p=>Number.isFinite(p.raw!==undefined?p.raw:p.y)).length;
@@ -7826,7 +7895,7 @@ const CC_LIMIT_FLAG=/beyond 3σ|beyond limit|specification|^1-3s$|off the trend|
    70 % of all later runs stay outside on that side. Reported with the level before and after and whether the new level
    is still inside the specification. */
 /* @r2fn R2-C0086-F06766 */function ccShift(res){
-  if(!res.baselineReady||res.segmented||!["i","trend","xbars"].includes(res.type))return null;
+  if(!res.baselineReady||res.noVariation||res.segmented||!["i","trend","xbars"].includes(res.type))return null;
   const pts=res.pts.filter(/* @r2fn R2-C0086-F06767 */p=>!p.pre&&Number.isFinite(p.y)&&Number.isFinite(p.cl)),n=pts.length,run=8;
   const dir=/* @r2fn R2-C0086-F06768 */p=>ccSignal(p)==="limit"&&p.flags.some(/* @r2fn R2-C0086-F06769 */f=>!/specification/.test(f))?Math.sign(p.y-p.cl):0;
   for(let k=1;k+run<=n;k++){const d=dir(pts[k]);if(!d||dir(pts[k-1])===d)continue;
@@ -7850,6 +7919,8 @@ const CC_LIMIT_FLAG=/beyond 3σ|beyond limit|specification|^1-3s$|off the trend|
   const lastSeg=res.segmented&&res.segments?res.segments.find(/* @r2fn R2-C0086-F06780 */g=>g.last):null;
   if(lastSeg&&!lastSeg.ready){const sg=lastSeg;
     return {level:"none",text:`new control extract (${sg.key}): ${sg.n} of ${ccBaselineNeed(res.cfg)} runs — no limits yet for this extract`,last:last.raw!==undefined?last.raw:last.y};}
+  if(res.noVariation)return {level:last.flags.some(f=>f.includes("specification"))?"bad":recent.length?"warn":"none",
+    text:(last.flags.length?last.flags.join(", ")+" · ":"")+"No observed baseline variation. Limits not estimable.",last:last.y};
   let level=hard?"bad":lastSig?"warn":recent.some(/* @r2fn R2-C0086-F06781 */p=>ccSignal(p)==="limit")?"warn":recent.length?"warn":"ok",
     text=lastSig==="limit"?"outside the limits: "+last.flags.join(", "):lastSig==="rule"?"pattern inside the limits: "+last.flags.join(", "):recent.length?"signal in the last 5 runs":"in control";
   if(res.shift&&lastSig==="limit"){const h=res.shift,f=/* @r2fn R2-C0086-F06782 */v=>fmtTick(+Number(v).toPrecision(4));
@@ -7882,6 +7953,12 @@ const CC_LIMIT_FLAG=/beyond 3σ|beyond limit|specification|^1-3s$|off the trend|
 }
 /* @r2fn R2-C0086-F06796 */function ccChartSvg(res,title){
   const def=res.def,unit=def.unit||"";
+  // A flat segment has no CUSUM scale. Never mix raw values and standardised sums.
+  if(res.type==="cusum"&&res.pts.some(p=>p.ref!==undefined)){
+    if(res.pts.some(p=>!p.pre&&p.ref===undefined&&Number.isFinite(p.y)))
+      return svgMessage("A control extract has a constant baseline. Select the individuals chart to compare extracts.");
+    res={...res,type:"i"};
+  }
   if(res.type==="funnel"){
     if(!res.pts.length)return svgMessage("No operator data for this chart.");
     const nmax=Math.max(...res.pts.map(/* @r2fn R2-C0086-F06797 */p=>p.n))*1.1,grid=Array.from({length:60},/* @r2fn R2-C0086-F06798 */(_,i)=>1+i*(nmax-1)/59),p0=res.p0;
@@ -7898,7 +7975,7 @@ const CC_LIMIT_FLAG=/beyond 3σ|beyond limit|specification|^1-3s$|off the trend|
   const opCol=new Map(),byOp=def.byOperator&&uniq(pts.map(/* @r2fn R2-C0086-F06809 */p=>p.row.operator)).length>1;
   const segCol=new Map(),bySeg=!!res.segmented,segColour=/* @r2fn R2-C0086-F06810 */(m,k)=>{k=String(k||"—");if(!m.has(k))m.set(k,CC_SEG_PALETTE[m.size%CC_SEG_PALETTE.length]);return m.get(k);};
   const colourOf=/* @r2fn R2-C0086-F06811 */p=>p.pre?"#cbd5e1":ccSignal(p)==="limit"?CC_COL.bad:ccSignal(p)==="rule"?CC_COL.rule:byOp?catColour(opCol,p.row.operator):bySeg?segColour(segCol,p.segment):CC_COL.pt;
-  const tip=/* @r2fn R2-C0086-F06812 */(p,side)=>`${p.row.run} · ${sopFmtTime(p.row.date)} · ${p.row.operator}${side?" · "+(side==="lo"?"lower sum":"upper sum"):""}\n${fmtTick(+Number(p.raw!==undefined?p.raw:p.y).toPrecision(4))} ${unit}${p.segment?"\ncontrol extract: "+p.segment:""}${(p.flags.length&&(!side||(side==="lo"?p.sigLo:p.sigHi)))?"\n"+(ccSignal(p)==="limit"?"⚠ outside the limits: ":"△ pattern inside the limits: ")+p.flags.join(", "):""}`;
+  const tip=/* @r2fn R2-C0086-F06812 */(p,side)=>`${p.row.run} · ${sopFmtTime(p.row.date)} · ${p.row.operator}${side?" · "+(side==="lo"?"lower sum":"upper sum"):""}\n${fmtTick(+Number(p.raw!==undefined?p.raw:p.y).toPrecision(4))} ${unit}${p.segment?"\ncontrol extract: "+p.segment:""}${(p.flags.length&&(!side||(side==="lo"?p.sigLo:p.sigHi)))?"\n"+(ccSignal(p)==="limit"?"⚠ outside the limits: ":p.ref!==undefined?"△ ":"△ pattern inside the limits: ")+p.flags.join(", "):""}`;
   const series=[{type:"line",colour:"#94a3b8",width:1,data:pts.map(/* @r2fn R2-C0086-F06813 */p=>[p.x,p.y])}];
   [...byKey(pts,/* @r2fn R2-C0086-F06814 */p=>p.segment||"")].forEach(/* @r2fn R2-C0086-F06815 */([key,sp])=>{const L=/* @r2fn R2-C0086-F06816 */k=>sp.filter(/* @r2fn R2-C0086-F06817 */p=>Number.isFinite(p[k])).map(/* @r2fn R2-C0086-F06818 */p=>[p.x,p[k]]),c=bySeg?segColour(segCol,key):null;
     series.push({type:"line",colour:c||"#475569",dash:"6 4",width:1.2,data:L("ucl")},{type:"line",colour:c||"#475569",dash:"6 4",width:1.2,data:L("lcl")},
@@ -7931,7 +8008,11 @@ const CC_LIMIT_FLAG=/beyond 3σ|beyond limit|specification|^1-3s$|off the trend|
     :res.X.kind==="order"?niceTicks(xa,xb,8).filter(/* @r2fn R2-C0086-F06831 */v=>Number.isInteger(v)).map(/* @r2fn R2-C0086-F06832 */v=>({v,label:String(v)})):undefined;
   const legend=byOp?legendFromMap(opCol):bySeg?legendFromMap(segCol).concat([{label:"outside limits",colour:CC_COL.bad},{label:"pattern, in limits",colour:CC_COL.rule}])
     :[{label:"in control",colour:CC_COL.pt},{label:"outside limits",colour:CC_COL.bad},{label:"pattern, in limits",colour:CC_COL.rule},{label:"centre / fitted line",colour:"#16a34a"},{label:"control limits",colour:"#475569"}];
-  const ylab=res.type==="cusum"?"CUSUM (σ units): upper / lower":res.type==="ewma"?`EWMA of ${unit}`:res.type==="p"?`share (${unit})`:res.type==="u"?unit:unit;
+  if(pts.some(p=>p.ref!==undefined)){
+    if(pts.every(p=>p.pre||p.ref!==undefined)&&!byOp&&!bySeg)legend.length=0;
+    legend.push({label:"constant baseline · no statistical limits",colour:CC_COL.rule});
+  }
+  const ylab=res.noVariation?unit:res.type==="cusum"?"CUSUM (σ units): upper / lower":res.type==="ewma"?`EWMA of ${unit}`:res.type==="p"?`share (${unit})`:res.type==="u"?unit:unit;
   const vl=ccVersionMarks(res);if(res.shift)vl.push({x:res.shift.x-0.5*(res.X.kind==="order"?1:0),label:"shift starts",colour:"#7c3aed",dash:"3 3"});if(Number.isFinite(res.baseX))vl.push({x:res.baseX,label:"new baseline",colour:"#0f766e",dash:"6 3"});
   (res.segments||[]).slice(1).forEach(/* @r2fn R2-C0086-F06833 */(sg,i)=>vl.push({x:sg.x-0.5*(res.X.kind==="order"?1:0),label:"",colour:segColour(segCol,sg.key),dash:"2 4"}));
   const tx=[];
@@ -8188,7 +8269,7 @@ const CC_LIMIT_FLAG=/beyond 3σ|beyond limit|specification|^1-3s$|off the trend|
       (ccVariants(d,rows).length?ccVariants(d,rows):[""]).forEach(/* @r2fn R2-C0086-F06948 */v=>{const res=ccCompute(d,rows,v);
         res.pts.forEach(/* @r2fn R2-C0086-F06949 */p=>{if(p.row&&loadedKeys.has(p.row.key)&&p.flags.length&&Number.isFinite(p.y)&&rows.length>=5)
           out.push({experiment:p.row.run,severity:cfg.action==="reject"?"error":"review",area:`Control chart ${d.code}`,
-            finding:`${d.title}${v?" · "+v:""}: ${p.flags.join(", ")}`,evidence:`value ${fmtTick(+Number(p.raw!==undefined?p.raw:p.y).toPrecision(4))} ${d.unit}; centre ${fmtTick(+Number(p.cl).toPrecision(4))}; limits ${fmtTick(+Number(p.lcl).toPrecision(4))} – ${fmtTick(+Number(p.ucl).toPrecision(4))}${CC_LIMIT_TEXT[d.id]?` — ${ccAlarmDir(p,res)==="lo"?"below":"above"}: ${CC_LIMIT_TEXT[d.id][ccAlarmDir(p,res)]}`:""}`});});});});});}finally{CC_STATE.protocol=keepProto;}
+            finding:`${d.title}${v?" · "+v:""}: ${p.flags.join(", ")}`,evidence:`value ${fmtTick(+Number(p.raw!==undefined?p.raw:p.y).toPrecision(4))} ${d.unit}; ${p.ref!==undefined?`constant baseline ${fmtTick(+Number(p.ref).toPrecision(4))}, limits not estimable`:`centre ${fmtTick(+Number(p.cl).toPrecision(4))}; limits ${fmtTick(+Number(p.lcl).toPrecision(4))} – ${fmtTick(+Number(p.ucl).toPrecision(4))}`}${CC_LIMIT_TEXT[d.id]?` — ${ccAlarmDir(p,res)==="lo"?"below":"above"}: ${CC_LIMIT_TEXT[d.id][ccAlarmDir(p,res)]}`:""}`});});});});});}finally{CC_STATE.protocol=keepProto;}
   return out;
 }
 /* ---------- wiring ---------- */
@@ -10235,7 +10316,30 @@ const REVIEW_STATE={plateRun:0,plateTarget:"",curveRun:0,curveTarget:"",instrume
   comparison:[],statistics:[],forensic:[],controlSeries:[],controlCategoryOverrides:{},
   issueRuns:null,issueCategory:"all"};
 
-/* @r2fn R2-C0086-F07469 */function runName(run){return (run&&run.meta&&run.meta.name)||run.file||"Experiment";}
+function rawRunLabel(r){return r?.meta?.name||r?.file||"Experiment";}
+function runOrderKey(r){
+ // Distinguish files with identical basename, and repeated run IDs within a document.
+ // No path or digest is added to the displayed label.
+ return JSON.stringify([r.sourceArchive||"",r.sourcePath||r.file,r.meta?.name,
+    r.meta?.sourceSHA256||r.meta?.importedFileSha256,r.experimentId,r.runId,r.rdmlDoc?.documentIndex]);
+}
+function runName(run){
+ const label=rawRunLabel(run);
+ if(!run?.rdmlDoc||!RUNS.includes(run))return label;
+ const peers=RUNS.filter(other=>rawRunLabel(other)===label);
+ if(peers.length===1)return label;
+ // Assign a rank in the colliding group only. Indistinguishable repeated imports
+ // get consecutive labels in occurrence order, without reordering RUNS.
+ const key=runOrderKey(run);
+ let before=true,rank=1;
+ for(const other of peers){
+  if(other===run){before=false;continue;}
+  if(!other.rdmlDoc)continue;
+  const k=runOrderKey(other);
+  if(k<key||(k===key&&before))rank++;
+ }
+ return label+' / '+rank;
+}
 /* @r2fn R2-C0086-F07470 */function shortDate(value){
   const m=String(value||"").match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   return m?`${Number(m[3])}.${Number(m[2])}`:"";
@@ -11901,7 +12005,12 @@ const CSV_EXAMPLE=`Well,Sample Name,Cq
 }
 /* @r2fn R2-C0086-F07959 */function showTabBase(name){
   APP_STATE.activeTab=name;
-  $$("nav button").forEach(/* @r2fn R2-C0086-F07960 */b=>b.classList.toggle("on",b.dataset.tab===name));
+  $$("nav button").forEach(/* @r2fn R2-C0086-F07960 */b=>{
+    const current=b.dataset.tab===name;
+    b.classList.toggle("on",current);
+    if(current)b.setAttribute("aria-current","page");
+    else b.removeAttribute("aria-current");
+  });
   $$("main section").forEach(/* @r2fn R2-C0086-F07961 */s=>s.classList.toggle("on",s.id==="tab-"+name));
   renderTab(name);
   window.scrollTo({top:0,behavior:"smooth"});
@@ -12312,7 +12421,8 @@ const RDML_SAMPLE_ROLE={ntc:"NTC",neg:"Negative control",pos:"Positive control",
             .filter(/* @r2fn R2-C0086-F08074 */([t,f])=>t!==null&&f!==null).sort(/* @r2fn R2-C0086-F08075 */(a,b)=>a[0]-b[0]);
           if(mdp.length){anyMdp=true;maxMelt=Math.max(maxMelt,mdp.length);}
 
-          let cq=rdmlNum(data,"cq");
+          const reportedCq=rdmlNum(data,"cq");
+          let cq=reportedCq;
           const ampEffMet=rdmlText(data,"ampEffMet");
           /* A vendor export writes "no crossing" as a Cq equal to the cycle count: measured on
              CORPUS-RDML-1.rdml, 158 of 192 rows carry cq = 40.0 on a 40-cycle run, while the
@@ -12320,10 +12430,10 @@ const RDML_SAMPLE_ROLE={ntc:"NTC",neg:"Negative control",pos:"Positive control",
              at the cut-off would turn 82 % of that file into late detections. A re-analysis file
              does not do this (example_3_linregpcr: 0 of 90 at the ceiling, maximum 34), so the
              rule is applied only where there is no N0 and no efficiency to contradict it. */
-          let cqCeiling=false;
-          if(cq!==null&&Number.isFinite(maxCycleSeen)&&maxCycleSeen>0
-             &&Math.abs(cq-maxCycleSeen)<1e-9
-             &&rdmlNum(data,"N0")===null&&rdmlNum(data,"ampEff")===null){cqCeiling=true;cq=null;}
+          // Beyond recorded cycles the value cannot establish a crossing, even with N0.
+          const cqCeiling=cq!==null&&maxCycleSeen>0&&(cq>maxCycleSeen||
+            (Math.abs(cq-maxCycleSeen)<1e-9&&rdmlNum(data,"N0")===null&&rdmlNum(data,"ampEff")===null));
+          if(cqCeiling)cq=null;
           if(cq!==null)anyCq=true;
           if(cqCeiling)ceilingRows++;
           if(ampEffMet)methods.add(ampEffMet);
@@ -12346,7 +12456,7 @@ const RDML_SAMPLE_ROLE={ntc:"NTC",neg:"Negative control",pos:"Positive control",
             CpState:cq===null?"Undetermined":"",CrossingPointStatus:cq===null?"Undetermined":"",
             cqAtCycleCeiling:cqCeiling,
             CalcConc:"",ConcStatus:"",StandardConc:"",CalcConcUnc:"",
-            rdml:{N0:rdmlNum(data,"N0"),ampEff:rdmlNum(data,"ampEff"),ampEffSE:rdmlNum(data,"ampEffSE"),
+            rdml:{reportedCq,N0:rdmlNum(data,"N0"),ampEff:rdmlNum(data,"ampEff"),ampEffSE:rdmlNum(data,"ampEffSE"),
                   ampEffMet,bgFluor:rdmlNum(data,"bgFluor"),quantFluor:rdmlNum(data,"quantFluor"),
                   meltTemp:rdmlNum(data,"meltTemp"),excl,note,melt:mdp}
           };
@@ -12370,7 +12480,7 @@ const RDML_SAMPLE_ROLE={ntc:"NTC",neg:"Negative control",pos:"Positive control",
 
       runs.push({
         file:fileName,sourcePath:fileName,sourceArchive:null,zip:null,
-        platform:instrument||"RDML",eds:null,rdmlDoc:{version,experiment:expId,run:runId,instrument,
+        platform:instrument||"RDML",eds:null,rdmlDoc:{documentIndex:runs.length,version,experiment:expId,run:runId,instrument,
           cqDetectionMethod:cqMethod,backgroundDeterminationMethod:bgMethod,methods:[...methods],
           cqAtCycleCeiling:ceilingRows},
         isTemplate:false,
@@ -13386,6 +13496,18 @@ const AST={open:false};
   const a=document.getElementById("sb-assist");if(a)a.onclick=astToggle;
   cmdInit();astInit();
 }
+// This saved reader has no driver for its old startup overlay. Wire the direct
+// page once. The hidden import adapter needs neither UI startup nor voice.
+document.addEventListener("DOMContentLoaded",()=>{
+  const root=document.documentElement;
+  try{
+    if(!window.frameElement?.hidden){ boot(); modesInit(); }
+    root.classList.remove("reader-loading");
+  }catch(error){
+    root.classList.add("reader-failed");
+    throw error;
+  }
+},{once:true});
 
 
 
@@ -14672,8 +14794,8 @@ const CFX_RDML_BINDINGS=new WeakMap();
   r.cfxRDML={sha256:binding.sha256||'',source:entry||null,dye,protocolSHA256:entry?.protocolSHA256||'',protocolXML:rdmlKids(root,'thermalCyclingConditions').map(/* @r2fn R2-C0086-F09465 */x=>x.outerHTML).join(''),provenanceStatus:entry?'Local export manifest linked by exact RDML SHA-256':'REVIEW: original PCRD provenance manifest unavailable',issues:[]};
   if(info.BaseSerialNumber&&serial&&info.BaseSerialNumber!==serial)r.cfxRDML.issues.push('Conflicting instrument serial sources');r.meta.SerialNumber=serial||info.BaseSerialNumber||'';r.meta.InstrumentID=r.meta.SerialNumber;r.meta.sourceSHA256=binding.sha256||'';r.meta.Platform='OPTICALCYCLERC RDML';r.platform='OPTICALCYCLERC RDML';if(info.RunStartTime&&!r.meta.StartTime)r.meta.StartTime=r.meta.RunCreated=info.RunStartTime;
   const mapped=[];for(const react of rdmlKids(el,'react'))for(const d of rdmlKids(react,'data'))mapped.push({pos:Number(react.getAttribute('id'))-1,d});
-  for(const [i,w]of r.wells.entries()){const d=mapped[i]?.d;if(!d||mapped[i].pos!==w.pos)throw Error('OPTICALCYCLERC RDML reaction alignment error');w.rdml.originalTargetId=w.target;w.rdml.amplification=rdmlKids(d,'adp').map(/* @r2fn R2-C0086-F09466 */a=>[rdmlNum(a,'cyc'),rdmlNum(a,'fluor')]).filter(/* @r2fn R2-C0086-F09467 */p=>p.every(Number.isFinite)).sort(/* @r2fn R2-C0086-F09468 */(a,b)=>a[0]-b[0]);w.CpRaw=w.Cp=rdmlNum(d,'cq');w.cqAtCycleCeiling=false;w.callCode=w.Cp===null?0:1;w.CpState=w.CrossingPointStatus=w.Cp===null?'Undetermined':'';w.filterName=dye||'Unassigned dye';w.channel=channel;if(!w.target)w.target=w.targetName='Unassigned target'+(dye?' · '+dye:'');w.analysisShort=w.target;w.analysisUid='opticalcyclerc:'+w.target;w.analysis='OPTICALCYCLERC RDML · '+w.target;const alias=entry?.aliases?.find(/* @r2fn R2-C0086-F09469 */a=>Number(a.well_position)===w.pos&&(a.fluor===dye));w.rdml.exportAlias=alias||null;mapped[i].w=w;}
-  r.rdmlDoc.cqAtCycleCeiling=0;for(const rec of Object.values(r.plate))rec.channels={};for(const w of r.wells){r.plate[w.pos].channels[w.channel]={sampleType:w.instrType,targetName:w.target,targetType:w.targetType};}r.allCurves={};for(const w of r.wells)if(w.curve.length)r.allCurves[channel+'|'+w.pos]={channel,pos:w.pos,curve:w.curve,amplitude:Math.max(...w.curve)-Math.min(...w.curve)};
+  for(const [i,w]of r.wells.entries()){const d=mapped[i]?.d;if(!d||mapped[i].pos!==w.pos)throw Error('OPTICALCYCLERC RDML reaction alignment error');w.rdml.originalTargetId=w.target;w.rdml.amplification=rdmlKids(d,'adp').map(/* @r2fn R2-C0086-F09466 */a=>[rdmlNum(a,'cyc'),rdmlNum(a,'fluor')]).filter(/* @r2fn R2-C0086-F09467 */p=>p.every(Number.isFinite)).sort(/* @r2fn R2-C0086-F09468 */(a,b)=>a[0]-b[0]);w.filterName=dye||'Unassigned dye';w.channel=channel;if(!w.target)w.target=w.targetName='Unassigned target'+(dye?' · '+dye:'');w.analysisShort=w.target;w.analysisUid='opticalcyclerc:'+w.target;w.analysis='OPTICALCYCLERC RDML · '+w.target;const alias=entry?.aliases?.find(/* @r2fn R2-C0086-F09469 */a=>Number(a.well_position)===w.pos&&(a.fluor===dye));w.rdml.exportAlias=alias||null;mapped[i].w=w;}
+  for(const rec of Object.values(r.plate))rec.channels={};for(const w of r.wells){r.plate[w.pos].channels[w.channel]={sampleType:w.instrType,targetName:w.target,targetType:w.targetType};}r.allCurves={};for(const w of r.wells)if(w.curve.length)r.allCurves[channel+'|'+w.pos]={channel,pos:w.pos,curve:w.curve,amplitude:Math.max(...w.curve)-Math.min(...w.curve)};
   for(const w of r.tmWells){w.channel=channel;const original=w.target;w.target=original||'Unassigned target'+(dye?' · '+dye:'');}
   r.analyses=[...new Set(r.wells.map(/* @r2fn R2-C0086-F09470 */w=>w.target))].map(/* @r2fn R2-C0086-F09471 */t=>({name:'OPTICALCYCLERC RDML · '+t,shortName:t,uid:'opticalcyclerc:'+t,kind:'absquant',kindLabel:'Vendor RDML export',channelIdx:channel,channelName:dye,filterName:dye,calcState:'exported',settings:{},quantStats:[],stdCurve:null}));
  }return runs;
@@ -17856,7 +17978,7 @@ document.addEventListener('DOMContentLoaded',/* @r2fn R2-C0086-F11628 */()=>{
  screen=document.createElement('div');screen.id='missy-setup';screen.hidden=true;screen.setAttribute('data-i18n-skip','');screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');screen.innerHTML='<div class="setup-shell"><div class="setup-title" data-setup-text="heading"></div><div class="setup-rail" aria-hidden="true"><i></i><i></i><i></i></div><div class="setup-main"><img id="setup-logo" alt="MISSY · RUO · NOT VALIDATED"><p data-setup-text="offline"></p><form id="missy-setup-form"><div class="setup-identities"><label><span data-setup-text="lab"></span><input name="laboratory" id="setup-laboratory" autocomplete="organization" maxlength="160"></label><label><span data-setup-text="investigator"></span><input name="investigator" id="setup-investigator" autocomplete="name" maxlength="160"></label></div><p id="setup-profile-note"></p><div class="setup-tools"><label id="setup-language"><span data-setup-text="language"></span></label><div id="setup-download"></div></div><section class="setup-voice"><h2 data-setup-text="voice"></h2><p class="setup-pack-name" data-setup-text="pack"></p><p data-setup-text="once"></p><p class="setup-browser-note" data-setup-text="browser"></p><div id="setup-voice-settings"></div><progress id="setup-pack-progress" max="1" value="0" hidden aria-label="Voice pack installation"></progress><p id="setup-pack-status" role="status" aria-live="polite"></p><div class="setup-microphone-label" data-setup-text="microphone"></div><div id="setup-microphone"></div></section><div class="setup-actions"><button type="button" id="setup-back" data-setup-text="back"></button><button type="submit" id="setup-enter" data-setup-text="continue"></button></div></form></div></div>';document.body.append(screen);form=screen.querySelector('form');profileNote=screen.querySelector('#setup-profile-note');screen.querySelector('#setup-logo').src=document.querySelector('#missy-startup-enter img').src;
  const language=document.getElementById('language-select');screen.querySelector('#setup-language').append(language);screen.querySelector('#setup-download').append(document.getElementById('dl-site'));document.getElementById('dl-site').onclick=/* @r2fn R2-C0086-F11716 */()=>download(UI_LANG==='zh'?'Missy_离线.html':'Missy_offline.html',MISSY_PUBLIC_SOURCE.replace(/const DEFAULT_LANG="(?:en|zh)";/,'const DEFAULT_LANG="'+(UI_LANG==='zh'?'zh':'en')+'";'),'text/html');document.querySelector('.bottom-page-tools').hidden=true;
  voicePanel=document.getElementById('missy-console-voice');screen.querySelector('#setup-voice-settings').append(voicePanel);voicePanel.open=false;
- form.oninput=filled;form.onsubmit=/* @r2fn R2-C0086-F11717 */e=>{e.preventDefault();leave();};screen.querySelector('#setup-back').onclick=/* @r2fn R2-C0086-F11718 */()=>{if(MISSY_CONSOLE_VOICE.listening||MISSY_CONSOLE_VOICE.busy)MISSY_CONSOLE_VOICE.stop();mgClose();cmdClose();astClose();visible=false;screen.hidden=true;if(voicePanel)voicePanel.open=false;document.documentElement.classList.remove('missy-configuring');if(voiceControls&&voiceHome)voiceHome.append(voiceControls);document.documentElement.classList.add('missy-starting');};
+ form.oninput=filled;form.onsubmit=/* @r2fn R2-C0086-F11717 */e=>{e.preventDefault();leave();};screen.querySelector('#setup-back').onclick=/* @r2fn R2-C0086-F11718 */()=>{if(MISSY_CONSOLE_VOICE.listening||MISSY_CONSOLE_VOICE.busy)MISSY_CONSOLE_VOICE.stop();mgClose();cmdClose();astClose();visible=false;screen.hidden=true;if(voicePanel)voicePanel.open=false;document.documentElement.classList.remove('missy-configuring');if(voiceControls&&voiceHome)voiceHome.append(voiceControls);document.getElementById('missy-setup-reopen')?.focus();};
  // Re-entry uses the same prepared screen; it is not an authentication gate.
  const entry=document.getElementById('missy-startup-enter');entry.addEventListener('click',/* @r2fn R2-C0086-F11719 */()=>{if((!window.__MISSY_DEMO_FRAME||window.__MISSY_VOICE_DEMO_FRAME)&&!entry.disabled&&!document.documentElement.classList.contains('missy-configuring'))open();});
  const reopen=document.createElement('button');reopen.id='missy-setup-reopen';reopen.type='button';reopen.onclick=open;document.getElementById('missy-command-menu-items').append(reopen);
@@ -17870,10 +17992,13 @@ document.addEventListener('DOMContentLoaded',/* @r2fn R2-C0086-F11628 */()=>{
 /* Registration order does not override conflicting content signatures. */
 registerReader({id:'ixo',version:'zenodo-23437639',extensions:['.ixo'],probe:/* @r2fn R2-C0086-F11726 */s=>!s.zipNames&&/<objectstream\b[^>]*signature=["\']IXOS["\']/i.test(new TextDecoder().decode(s.bytes.subarray(0,2048))),decode:/* @r2fn R2-C0086-F11727 */async s=>{const source={...s,text:s.text||new TextDecoder().decode(s.bytes)},r=await decodeIxo(source,'auto');await ccExtractOnLoad(r,source);return r;}});
 registerReader({id:'eds',version:'zenodo-23437639',extensions:['.eds','.edt'],probe:/* @r2fn R2-C0086-F11728 */s=>s.zipNames?.some(/* @r2fn R2-C0086-F11729 */n=>/^apldbio\/sds\/experiment\.xml$/i.test(n)),decode:/* @r2fn R2-C0086-F11730 */async s=>{const r=await decodeEds(s);await ccExtractOnLoad(r,s);return r;}});
-registerReader({id:'rdml',version:'2026-10-21',extensions:['.rdml'],probe:/* @r2fn R2-C0086-F11731 */s=>s.zipNames?.some(/* @r2fn R2-C0086-F11732 */n=>/^rdml_data\.xml$/i.test(n))||!s.zipNames&&/<(?:\w+:)?rdml\b/.test(new TextDecoder().decode(s.bytes.subarray(0,4096))),decode:/* @r2fn R2-C0086-F11733 */async s=>{
+registerReader({id:'rdml',version:'2026-10-21',extensions:['.rdml'],probe:/* @r2fn R2-C0086-F11731 */s=>s.zipNames?.some(/* @r2fn R2-C0086-F11732 */n=>/^rdml_data\.xml$/i.test(n))||!s.zipNames&&/<(?:\w+:)?rdml\b/.test(new TextDecoder().decode(s.bytes.subarray(0,4096))),decode:/* @r2fn R2-C0086-F11733 */async (s,importedDigest)=>{
  let text;if(new TextDecoder().decode(s.bytes.subarray(0,100)).replace(/^\uFEFF/,'').trimStart().startsWith('<'))text=registeredXML(s.bytes);
  else{const entries=await rdmlEntries(s.bytes.buffer.slice(s.bytes.byteOffset,s.bytes.byteOffset+s.bytes.byteLength),s.archive);let e=entries.find(/* @r2fn R2-C0086-F11734 */e=>/^rdml_data\.xml$/i.test(e.name));if(!e){const candidates=entries.filter(/* @r2fn R2-C0086-F11735 */e=>{const d=new DOMParser().parseFromString(registeredXML(e.bytes),'application/xml');return !d.querySelector('parsererror')&&d.documentElement.localName==='rdml';});if(candidates.length!==1)throw Error('RDML requires exactly one unambiguous RDML XML document');e=candidates[0];}text=registeredXML(e.bytes);}
- return cfxNormalizeRDML(rdmlParse(text,s.name,s.bytes),text,s.name,s.bytes);
+ const runs=cfxNormalizeRDML(rdmlParse(text,s.name,s.bytes),text,s.name,s.bytes);
+ const digest=importedDigest||await sourceSha256(s.bytes);
+ for(const run of runs)run.meta.importedFileSha256=digest;
+ return runs;
 }});
 registerReader({id:'zpcr',version:'2026-10-21',extensions:['.zpcr'],probe:/* @r2fn R2-C0086-F11736 */s=>s.zipNames?.some(/* @r2fn R2-C0086-F11737 */n=>/^RunInfo\.xml$/i.test(n))&&s.zipNames.some(/* @r2fn R2-C0086-F11738 */n=>/\.plateread$/i.test(n)),decode:decodeZpcr});
 registerReader({id:'pcrd',version:'2026-10-21',extensions:['.pcrd','.pcrd.xml'],probe:/* @r2fn R2-C0086-F11739 */s=>!s.zipNames&&/<experimentalData2\b/.test(new TextDecoder().decode(s.bytes.subarray(0,2048))),decode:decodePcrd});

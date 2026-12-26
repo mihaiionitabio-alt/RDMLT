@@ -29,7 +29,15 @@ window.MissyLabRdml = (() => {
       const run = frequencies.get(runId) > 1 ? JSON.stringify([experiment,runId]) : runId;
       if (!runId || runKeys.has(run)) throw Error('Missing or ambiguous RDML run ID.');
       runKeys.add(run);
-      for (const react of elements(runNode,'react')) {
+      const reactions = elements(runNode,'react');
+      let lastCycle = 0;
+      for (const react of reactions) for (const data of elements(react,'data')) {
+        for (const point of elements(data,'adp')) {
+          const cycle = numeric(value(point,'cyc'));
+          if (Number.isFinite(cycle) && cycle > lastCycle) lastCycle = cycle;
+        }
+      }
+      for (const react of reactions) {
         const reaction = id(react), material = id(first(react,'sample'));
         for (const data of elements(react,'data')) {
           const target = id(first(data,'tar'));
@@ -40,10 +48,17 @@ window.MissyLabRdml = (() => {
           const exclusion = first(data,'excl') ? value(data,'excl') || 'Excluded by source' : '';
           const call = value(data,'cq');
           const n = numeric(call);
-          let status = 'missing', cq = null;
+          // Same conservative last-cycle convention as the MISSY RDML reader.
+          const atLimit = lastCycle > 0 && Math.abs(n-lastCycle) < 1e-9 &&
+            !Number.isFinite(numeric(value(data,'N0'))) && !Number.isFinite(numeric(value(data,'ampEff')));
+          let status = 'missing', cq = null, reason = exclusion;
           if (exclusion) status = 'invalid';
           else if (call && n !== -1) {
-            if (Number.isFinite(n) && n >= 0) { status = 'detected'; cq = n; }
+            if (Number.isFinite(n) && lastCycle > 0 && (n > lastCycle || atLimit)) {
+              status = 'invalid';
+              reason = n > lastCycle ? 'Reported Cq exceeds the last acquired cycle ('+lastCycle+').' :
+                'Reported Cq equals the last acquired cycle without N0 or efficiency. Treated as undetermined.';
+            } else if (Number.isFinite(n) && n >= 0) { status = 'detected'; cq = n; }
             else status = 'invalid';
           }
           const points = elements(data,'adp');
@@ -54,7 +69,7 @@ window.MissyLabRdml = (() => {
             engine.crossingEvidence(cycles, fluorescence, commonThreshold);
           rows.push({lab, source, fileName:file.name, experiment, run, reaction, material, target,
             instrument:value(runNode,'instrument'), method:value(runNode,'cqDetectionMethod'),
-            channel:dye.get(target)||'', status, cq, reason:exclusion || (status==='missing'?'No reported Cq':''),
+            channel:dye.get(target)||'', status, cq, reportedCq:Number.isFinite(n)?n:null, reason:reason || (status==='missing'?'No reported Cq':''),
             commonStatus:common.status, commonCq:common.cq, commonEvidence:common, commonThreshold, cycles, fluorescence});
         }
       }

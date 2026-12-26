@@ -10,6 +10,36 @@ add_compile_options(
   -std=f2018 -Wall -Wextra -fcheck=all -ffree-line-length-none
   -fmax-array-constructor=1000000 -fno-fast-math -ffp-contract=off
 )
+# The participant archive stores the shipping modules beside this file.
+# Build precisely the manifest list with a native host stub where required.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/wasm-product.json" AND NOT IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/fortran")
+  file(READ "${CMAKE_CURRENT_SOURCE_DIR}/wasm-product.json" product)
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS wasm-product.json)
+  string(JSON module_count LENGTH "${product}" modules)
+  math(EXPR last_module "${module_count} - 1")
+  set(sources "")
+  foreach(index RANGE ${last_module})
+    string(JSON source GET "${product}" modules ${index})
+    if(source STREQUAL "native_sys_wasm")
+      set(source "native_sys_gnu")
+    endif()
+    list(APPEND sources "${source}.f90")
+  endforeach()
+  add_library(missy_native STATIC ${sources})
+  include(CTest)
+  if(BUILD_TESTING)
+    foreach(check IN ITEMS profile_codec_check variation_check ui_display_check)
+      add_executable(${check} tests/${check}.f90)
+      target_link_libraries(${check} PRIVATE missy_native)
+      if(check STREQUAL "well_command_check")
+        target_compile_options(${check} PRIVATE -ffpe-trap=invalid,zero,overflow)
+      endif()
+      add_test(NAME ${check} COMMAND ${check})
+    endforeach()
+  endif()
+  return()
+endif()
+
 add_library(missy_native SHARED
   fortran/r2_math.f90
   fortran/r2_chemistry.f90
@@ -51,7 +81,7 @@ target_include_directories(missy_native PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/modu
 include(CTest)
 if(BUILD_TESTING)
   file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/test-output")
-  foreach(check IN ITEMS variation_check six_replicates lab_comparison_check upgrade_check observatory_check readout_inventory visual_pick_check board_examination_check)
+  foreach(check IN ITEMS profile_codec_check ui_display_check variation_check six_replicates lab_comparison_check upgrade_check observatory_check readout_inventory visual_pick_check board_examination_check)
     add_executable(${check} tests/${check}.f90)
     target_link_libraries(${check} PRIVATE missy_native)
     add_test(NAME ${check} COMMAND ${check})

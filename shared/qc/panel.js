@@ -27,12 +27,29 @@ function registerSeries(row){
       code:'T'+(definitions.filter(d=>d.id.startsWith('sensor.')).length+1),note:'Mean of the available source series. Selected run details show its source member, exact range and sampled time history.'});
   }
 }
-async function addArchive(bytes,name){
+let hostRequest=null;
+async function addArchive(bytes,name,request){
+  if(request!==undefined && request!==hostRequest)throw Error('Read cancelled.');
+  const counters=$('#qc-counters');
+  counters.setAttribute('aria-busy','true');
+  status('Reading '+name+'…');
+  const previous=Array.from(counters.querySelectorAll('strong'),el=>[el,el.textContent]);
+  for(const [el] of previous)el.textContent='…';
+  try{return await appendArchive(bytes,name,request);}
+  finally{
+    counters.setAttribute('aria-busy','false');
+    for(const [el,text] of previous)if(el.isConnected)el.textContent=text;
+  }
+}
+async function appendArchive(bytes,name,request){
   const results=await archiveStudies(bytes,String(name||'RDMLt run').slice(0,250));
-  for(const row of results){registerSeries(row);if(historyRows.size>=2000&&!historyRows.has(row.id))throw Error('History limit of 2,000 runs reached.');historyRows.set(row.id,row);sessionIds.add(row.id);}
+  if(request!==undefined && request!==hostRequest)throw Error('Read cancelled.');
+  if(!results.length)throw Error('No runs in this archive.');
+  if(new Set([...historyRows.keys(),...results.map(row=>row.id)]).size>2000)throw Error('History limit of 2,000 runs reached.');
+  for(const row of results){registerSeries(row);historyRows.set(row.id,row);sessionIds.add(row.id);}
   saveHistory();render(results[0].instrument);status(name+' · '+results.length+' run(s) read.');return results;
 }
-function enqueue(bytes,name){const result=queue.then(()=>addArchive(bytes,name));queue=result.catch(e=>status(e.message));return result;}
+function enqueue(bytes,name,request){const result=queue.then(()=>addArchive(bytes,name,request));queue=result.catch(e=>status(e.message));return result;}
 function metricValue(row,id,target){return target?row.targets.find(t=>t.label===target)?.metrics[id]:row.metrics[id];}
 function analysis(rows,def,target=''){
   // One instrument trace can accompany both its source run and a later reanalysis.
@@ -182,6 +199,20 @@ $('#cc-remember').onchange=e=>{if(e.target.checked)saveHistory();else try{localS
 for(const id of ['cc-inst','cc-proto','cc-filter'])$('#'+id).onchange=()=>{active=null;render();};
 try{const saved=localStorage.getItem(storageKey);if(saved){importHistory(JSON.parse(saved));$('#cc-remember').checked=true;}}catch(e){status('Saved instrument history could not be restored.');}
 window.MissyQC=Object.freeze({addArchive:enqueue});
-addEventListener('message',e=>{if(e.source!==parent||parent===window||e.data?.type!=='missy-qc-archive'||!(e.data.bytes instanceof ArrayBuffer))return;enqueue(e.data.bytes,e.data.name).catch(()=>{});});
+addEventListener('message',async event=>{
+  const target=location.protocol==='file:'?'*':location.origin;
+  if(event.source!==parent||parent===window||(target!=='*'&&event.origin!==target))return;
+  const {type,request,bytes,name}=event.data||{};
+  if(!Number.isSafeInteger(request))return;
+  if(type==='missy-qc-cancel'&&hostRequest===request){hostRequest=null;return;}
+  if(type!=='missy-qc-archive'||!(bytes instanceof ArrayBuffer))return;
+  hostRequest=request;
+  try{
+    const rows=await enqueue(bytes,name,request);
+    if(request===hostRequest)parent.postMessage({type:'missy-qc-read',request,count:rows.length},target);
+  }catch(error){
+    if(request===hostRequest)parent.postMessage({type:'missy-qc-failed',request,message:String(error.message||error)},target);
+  }finally{if(request===hostRequest)hostRequest=null;}
+});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&parent!==window){e.preventDefault();parent.postMessage({type:'missy-qc-close'},'*');}});
 render();if(parent!==window)parent.postMessage({type:'missy-qc-ready'},'*');

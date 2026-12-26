@@ -14,3 +14,11 @@
  b.onclick=()=>{if(history.length>1)history.back();else if(window.opener)window.close();else location.href=home};
  bar.append(b);document.body.prepend(bar);
 })();
+
+// A local file iframe is opaque to the console. Identify only an actual workspace.
+if(location.protocol==='file:' && parent!==self){
+ addEventListener('load',()=>{
+   const id=['lab-a-file','review','session-guide'].find(key=>document.getElementById(key));
+   if(id)parent.postMessage({type:'shell-local-marker',id},'*');
+ },{once:true});
+}

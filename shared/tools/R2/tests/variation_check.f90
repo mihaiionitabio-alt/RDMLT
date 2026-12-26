@@ -1,9 +1,19 @@
 program variation_check
  use iso_fortran_env, only: real64
+ use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf
+ use r2_math, only: rng_poisson
  use native_model, only: specimen_offset
  implicit none
  integer :: seed,extract,rep,count
  real(real64) :: offsets(6),pool,between,means(500),average
+ real(real64) :: state,value
+ state=42
+ value=rng_poisson(state,ieee_value(0d0,ieee_quiet_nan))
+ if(abs(value)>0.or.abs(state-42)>0)error stop 'NaN Poisson mean'
+ value=rng_poisson(state,ieee_value(0d0,ieee_positive_inf))
+ if(abs(value)>0.or.abs(state-42)>0)error stop 'infinite Poisson mean'
+ value=rng_poisson(state,1d30)
+ if(.not.(value>0.99999d30.and.value<1.00001d30))error stop 'large representable Poisson sample'
  pool=0;count=0;means=0
  do seed=1,size(means)
   do extract=1,3

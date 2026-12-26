@@ -11,9 +11,9 @@ const definitions=[
  ['late','B-S10','software','Temperature-log intervals over 500 ms','%','Fraction of intervals above 500 ms in a Roche TemperatureLog only.'],
  ['points','S-ACQ','software','Stored fluorescence points','points','Number of finite, explicitly stored RDML amplification observations.'],
  ['invalid','B-S11','software','Invalid fluorescence readings','%','Percentage of optical acquisition entries explicitly marked invalid by the source.'],
- ['cq','M-CQ','method','Median reported Cq','cycles','Median of positive, finite Cq values in RDML. Select a target to inspect its contribution.'],
- ['reported','M-CALL','method','Reactions with a reported Cq','%','Share of reaction-target records with a positive, finite Cq.'],
- ['control','O-NTC','operator','NTCs with a reported Cq','%','Share of source-assigned no-template control reactions with a positive, finite Cq.']
+ ['cq','M-CQ','method','Median reported Cq','cycles','Median of positive, finite Cq values in RDML. Excludes values beyond the last acquired cycle and values equal to it without N0 or efficiency. Select a target to inspect its contribution.'],
+ ['reported','M-CALL','method','Reactions with a reported Cq','%','Share of reaction-target records with a positive, finite Cq after the same cycle checks as M-CQ.'],
+ ['control','O-NTC','operator','NTCs with a reported Cq','%','Share of source-assigned no-template control reactions with a positive, finite Cq after the same cycle checks as M-CQ.']
 ].map(([id,code,group,title,unit,note])=>({id,code,group,title,unit,note}));
 const xml=s=>{const d=new DOMParser().parseFromString(s,'application/xml');if(d.querySelector('parsererror'))throw Error('Invalid archive XML.');return d;};
 const tag=(el,k)=>el?Array.from(el.children).find(c=>c.localName===k):null;
@@ -76,15 +76,26 @@ async function archiveStudies(bytes,name,depth=0){
     const protocolSig=protocolNode?await sha256(new TextEncoder().encode(new XMLSerializer().serializeToString(protocolNode))):'';
     const time=val(manifestRun,'runDate')||val(run,'runDate')||null;
     const records=[];
+    let lastCycle=0;
     for(const reaction of Array.from(run.children).filter(n=>n.localName==='react')){
       const sample=samples.get(tag(reaction,'sample')?.id);
       for(const data of Array.from(reaction.children).filter(n=>n.localName==='data')){
         const target=tag(data,'tar')?.id||'Target unrecorded';
         const sampleTypes=Array.from(sample?.children||[]).filter(n=>n.localName==='type'&&(!n.getAttribute('targetId')||n.getAttribute('targetId')===target));
         const values=Array.from(data.children).filter(n=>n.localName==='adp').map(n=>({x:finite(val(n,'cyc')),y:finite(val(n,'fluor'))})).filter(p=>p.x!==null&&p.y!==null).sort((a,b)=>a.x-b.x);
+        for(const point of Array.from(data.children).filter(n=>n.localName==='adp')){
+          const cycle=finite(val(point,'cyc'));
+          if(cycle>lastCycle)lastCycle=cycle;
+        }
         const cq=finite(val(data,'cq'));
-        records.push({target,first:values[0]?.y,last:values.at(-1)?.y,points:values.length,cq:cq>0?cq:null,ntc:sampleTypes.some(n=>n.textContent.trim()==='ntc')});
+        const hasEstimate=finite(val(data,'N0'))!==null||finite(val(data,'ampEff'))!==null;
+        records.push({target,first:values[0]?.y,last:values.at(-1)?.y,points:values.length,hasEstimate,cq:cq>0?cq:null,ntc:sampleTypes.some(n=>n.textContent.trim()==='ntc')});
       }
+    }
+    // Resolve only after reading all reactions in this run. Preserve the optical points.
+    if(lastCycle>0)for(const record of records){
+      const q=record.cq;
+      if(q!==null&&(q>lastCycle||(Math.abs(q-lastCycle)<1e-9&&!record.hasEstimate)))record.cq=null;
     }
     const metrics=getOptics(records),targets=Array.from(new Set(records.map(r=>r.target))).map(label=>({label,metrics:getOptics(records.filter(r=>r.target===label))}));
     const sensorStreams=new Map(),reading=[],validity=[];

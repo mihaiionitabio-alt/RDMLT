@@ -5,7 +5,13 @@ if(window.MissyVoice)return;
 const src=document.currentScript;
 const kind=src.dataset.voiceHost;
 let dock;
-try {dock=top.MissyVoiceDock}catch{}
+if(kind!=='shell')try{
+ // Keep controls in the nearest console footer, outside the drawing surface.
+ for(let w=parent;w!==self;w=w.parent){
+  if(w.MissyVoiceDock?.attach){dock=w.MissyVoiceDock;break}
+  if(w===w.parent)break;
+ }
+}catch{}
 if(!dock){
  const base=new URL('./voice/',src.src);
  const routes=new Set();
@@ -43,9 +49,13 @@ if(!dock){
   return did;
  }
  function escape(e){
-  if(e.key==='Escape'&&!e.repeat&&silence()){
-   e.preventDefault();e.stopImmediatePropagation();
-  }
+  if(e.key!=='Escape'||e.repeat||!silence())return;
+  // An opted-in local dialog handles the same key after narration stops.
+  if(e.target?.closest?.('dialog[open][data-escape-after-stop]'))return;
+  // R2 can consume this same key to leave the scenario view, even during its cue.
+  const owner=e.currentTarget.MissyVoice?.owner;
+  if(owner?.handlers?.routeEscapeAfterStop?.(e))return;
+  e.preventDefault();e.stopImmediatePropagation();
  }
  window.addEventListener('keydown',escape,true);
  function model(){
@@ -93,7 +103,7 @@ if(!dock){
   bar=document.createElement('div');bar.id='voice-dock';
   bar.innerHTML='<button type="button" class="vm" aria-label="Continuous microphone">Mic</button><meter aria-label="Microphone input level" min="0" max="1" value="0" hidden></meter><button type="button" class="vs" title="Stop speech (Esc)" aria-label="Stop speech">■ Stop</button><div class="line"><output>Offline English</output></div>';
   const style=document.createElement('style');
-  style.textContent='#voice-dock{display:flex;align-items:center;gap:5px;font:600 clamp(13px,.9vw,22px)/1.2 system-ui;color:#fff4ec;position:relative;z-index:40}#voice-dock [hidden],#voice-dock[hidden]{display:none!important}#voice-dock button{font:inherit;height:2em;min-height:0;padding:0 .72em;border:0;border-radius:1em;background:#d1acd2;color:#150e17;cursor:pointer}#voice-dock .vs{background:#ffbc91}#voice-dock .vm[aria-pressed=true]{background:#80e7da}#voice-dock meter{width:clamp(35px,5vw,160px);height:1.2em;accent-color:#70ddd5}#voice-dock .line{position:absolute;bottom:calc(100% + .55em);right:0;min-width:16em;width:max-content;max-width:min(65vw,38em);padding:.5em .9em;background:#201827;border:1px solid #856e90;border-left:5px solid #70ddd5;border-radius:.65em;overflow-wrap:anywhere;box-shadow:0 2px 12px #0006}#voice-dock .line:not(.open){display:none}footer:has(#voice-dock.listening),body:has(#voice-dock.listening) footer{opacity:1!important;pointer-events:auto!important}#voice-dock.host{margin-inline-end:.65em}#voice-actions{grid-column:3;grid-row:1;display:flex;justify-self:end;align-items:center}#voice-dock.solo{position:fixed;right:1em;bottom:3.2em;z-index:2147483600;background:#211826;padding:5px;border-radius:2em}@media(max-width:850px){#voice-dock.host{position:fixed;bottom:4em;right:.4em;background:#211826;padding:4px;border-radius:2em}}';
+  style.textContent='#voice-dock{display:flex;align-items:center;gap:5px;font:600 clamp(13px,.9vw,22px)/1.2 system-ui;color:var(--ms-ink,#fff4ec);position:relative;z-index:40}#voice-dock [hidden],#voice-dock[hidden]{display:none!important}#voice-dock button{font:inherit;height:2em;min-height:0;padding:0 .72em;border:0;border-radius:1em;background:var(--ms-secondary,#d1acd2);color:var(--ms-bg,#150e17);cursor:pointer}#voice-dock .vs{background:var(--ms-action,#ffbc91)}#voice-dock .vm[aria-pressed=true]{background:var(--ms-focus,#80e7da)}#voice-dock meter{width:clamp(35px,5vw,160px);height:1.2em;accent-color:var(--ms-missing,#70ddd5)}#voice-dock .line{position:absolute;bottom:calc(100% + .55em);right:0;min-width:16em;width:max-content;max-width:min(65vw,38em);padding:.5em .9em;background:var(--ms-panel,#201827);border:1px solid var(--ms-boundary,#856e90);border-left:5px solid var(--ms-missing,#70ddd5);border-radius:.65em;overflow-wrap:anywhere;box-shadow:0 2px 12px #0006}#voice-dock .line:not(.open){display:none}footer:has(#voice-dock.listening),body:has(#voice-dock.listening) footer{opacity:1!important;pointer-events:auto!important}#voice-dock.host{margin-inline-end:.65em}#voice-actions{grid-column:3;grid-row:1;display:flex;justify-self:end;align-items:center}#voice-dock.solo{position:fixed;right:1em;bottom:3.2em;z-index:2147483600;background:var(--ms-panel,#211826);padding:5px;border-radius:2em}';
   document.head.append(style);
   const menu=document.querySelector('footer #menu');
   if(menu){

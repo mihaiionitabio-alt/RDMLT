@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const src=document.currentScript, owner=src.dataset.owner, base=new URL('.',src.src);
-const build=Object.freeze({oi:'OI15.09',vi:'4.08'});
+const build=Object.freeze({oi:'OI15.21-P10l',vi:'4.20'});
 const isFileAlert=r=>['File evidence','Files and transfers'].includes(r.category)||['IQ-303','IQ-304'].includes(r.id.split('/')[0]);
 const names={AN:'MISSY',IQ:'MISSY IXO IQ',R2:'MISSY R2 F90',CA:'MISSY CATRINA'};
 const levels={E:'Emergency',W:'Warning',C:'Caution',A:'Advisory'};
@@ -92,9 +92,17 @@ const definitions={
 };
 for(const id of Object.keys(names))definitions[id+'-001']=['W','Workspace unavailable','This workspace could not start.','Check the local package and server.','Retry the workspace. Save other work before reloading.'];
 // A same-origin child gets a capability bound to its live Document, never a postMessage receiver.
-try{if(top!==self&&top.MissyAlerts?.connect){
- window.MissyAlerts=top.MissyAlerts.connect(document,owner);return;
-}}catch{}
+if(owner!=='shell'){
+ // A preview can wrap the console. Stop at the first origin boundary.
+ try{
+  for(let w=parent;w!==self;w=w.parent){
+   if(w.MissyAlerts?.connect){
+    window.MissyAlerts=w.MissyAlerts.connect(document,owner);return;
+   }
+   if(w===w.parent)break;
+  }
+ }catch{}
+}
 const sources=new Map(),records=[],active=new Map(),rank='EWCA';
 let detailRefresh=()=>{},serial=0,paint=()=>{},refresh=()=>{},view='',picked=null,filter='',category='',history=false,query='',sort='priority',timer=0,onlyNew=false;
 const severities=new Set(),severityShown=r=>!severities.size||severities.has(r.level);
@@ -197,7 +205,12 @@ function tone(level,preview=false,repeat=false){
  stop();const clip=playing=new Audio(new URL('MISSY-'+levels[level]+'.wav',base));
  const covered=repeat&&level==='C'?owed().filter(r=>r.level==='C'):[];
  clip.dataset.level=level;clip.dataset.preview=preview?'yes':'no';clip.onended=()=>{if(playing===clip){playing=null;for(const r of covered)r.repeats=(r.repeats||0)+1;repeatLater();refresh()}};clip.onerror=()=>{if(playing===clip){playing=null;blocked=true;refresh()}};
- clip.volume=.28;clip.play().then(()=>{blocked=false;refresh()}).catch(()=>{if(playing===clip){playing=null;blocked=true;refresh()}});
+ clip.volume=.28;
+ clip.missyPlayResult=clip.play().then(()=>{blocked=false;refresh();return true}).catch(()=>{
+   if(playing===clip){playing=null;blocked=true;refresh()}
+   return false;
+ });
+ return clip;
 }
 function live(d){try{return d.defaultView?.document===d&&d.defaultView.top===top}catch{return false}}
 function visible(d){
@@ -290,7 +303,7 @@ function connect(d,mod){
  }
  refresh();return Object.freeze({set,ready,fail,coverage,charts});
 }
-window.MissyAlerts=Object.freeze({connect,audio,view:k=>{if(view!==k){view=k;filter='';category='';query='';history=false;picked=null;severities.clear();onlyNew=false}},...(owner==='shell'?{}:connect(document,owner))});
+window.MissyAlerts=Object.freeze({connect,audio,refreshFeed:()=>refresh(),view:k=>{if(view!==k){view=k;filter='';category='';query='';history=false;picked=null;severities.clear();onlyNew=false}},...(owner==='shell'?{}:connect(document,owner))});
 function init(){
  const host=document.createElement('div');host.id='missy-alerts';host.style.cssText='display:block!important;visibility:visible!important;position:fixed!important;z-index:2147483647!important;pointer-events:auto!important';
  const root=host.attachShadow({mode:'open'});
@@ -841,7 +854,18 @@ function init(){
  mount();
  const mo=new MutationObserver(mount);mo.observe(document.body,{attributes:true,subtree:true,attributeFilter:['open']});
  document.addEventListener('fullscreenchange',mount);
- const headerStyle=document.createElement('style');headerStyle.textContent='body #evidence{padding-right:clamp(185px,12vw,325px)!important;min-height:clamp(44px,2.1vw,64px)}';if(owner==='shell')document.head.append(headerStyle);
+ const headerStyle=document.createElement('style');if(owner==='shell'){
+  // Reserve the live width, including any muted and unacknowledged counts.
+  headerStyle.textContent='body #evidence{padding-right:var(--alerts-space,185px)!important;min-height:max(48px,2.1vw)}@media(max-width:680px){body #evidence{padding-right:8px!important;padding-top:var(--alerts-height,50px)!important}}';
+  document.head.append(headerStyle);
+  if(window.ResizeObserver)new ResizeObserver(()=>{
+   const box=chip.getBoundingClientRect();
+   if(!box.width)return;
+   const style=document.documentElement.style;
+   style.setProperty('--alerts-space',Math.ceil(box.width+20)+'px');
+   style.setProperty('--alerts-height',Math.ceil(box.height+6)+'px');
+  }).observe(chip);
+ }
  function openPanel(){
   if(dlg.open)return;
   const top=ordered()[0];
@@ -853,6 +877,57 @@ function init(){
  dlg.addEventListener('keydown',e=>{e.stopPropagation();if(e.key!=='Escape')return;e.preventDefault();
    if(page!=='wheel')returnToWheel();else if(group)leaveGroups();else dlg.close()});
  const badge=l=>node('span',l,'badge '+l);
+// Preview uses the real badge and tone renderers without entering the findings store.
+ const signalTest=node('dialog',null,'signal-test');
+ signalTest.setAttribute('aria-label','Test alert signals');
+ const signalRows=node('div',null,'signal-list');
+ const checkSignals=btn('Test signals',()=>{
+   signalRows.replaceChildren();
+   for(const level of rank)signalRows.append(signalRow(level));
+   signalTest.showModal();
+   inspectSignals();
+ });
+ const exitTest=btn('Back to alerts',()=>signalTest.close(),'primary');
+ signalTest.append(node('h2','Test alert signals'),node('p','Preview only. No finding is created. Check each symbol and play the tones you want to hear.'),signalRows,
+   node('p','Playback confirms browser output only. If you hear nothing, check your device volume and audio output.','note'),btn('Check display',inspectSignals),exitTest);
+ root.append(signalTest);
+ header.insertBefore(checkSignals,close);
+ signalTest.addEventListener('close',()=>{
+   if(playing?.dataset.preview==='yes')stop();
+   repeatLater();
+   if(dlg.open)checkSignals.focus();
+ });
+ function signalRow(level){
+   const row=node('section',null,'signal-row');
+   row.dataset.level=level;
+   const mark=badge(level),status=node('span','Checking…','lamp-result');
+   const title=node('strong',levels[level]),feedback=node('output','Not played');
+   row.append(mark,title,status);
+   if(level==='A')row.append(node('span','Silent by design'));
+   else row.append(btn('Play '+levels[level].toLowerCase(),()=>testClip(level,feedback)),feedback);
+   return row;
+ }
+ function inspectSignals(){
+   for(const row of signalRows.children){
+     const level=row.dataset.level,mark=row.querySelector('.badge');
+     const ok=mark?.textContent===level && mark.getClientRects().length &&
+       mark.clientWidth>0 && mark.clientHeight>0 && getComputedStyle(mark).visibility==='visible' &&
+       getComputedStyle(mark).opacity!=='0' && getComputedStyle(mark).backgroundColor!=='rgba(0, 0, 0, 0)';
+     row.querySelector('.lamp-result').textContent=ok?'Displayed':'Display failed';
+   }
+ }
+ function testClip(level,out){
+   if(Date.now()<mutedUntil){out.textContent='Silenced';return}
+   if(playing&&!playing.ended){out.textContent='Audio busy';return}
+   out.textContent='Starting…';
+   const clip=tone(level,true);
+   if(!clip){out.textContent='Unavailable';return}
+   clip.addEventListener('playing',()=>out.textContent='Playing',{once:true});
+   clip.addEventListener('ended',()=>out.textContent='Playback complete',{once:true});
+   clip.addEventListener('pause',()=>{if(!clip.ended)out.textContent='Interrupted'},{once:true});
+   clip.addEventListener('error',()=>out.textContent='Playback failed',{once:true});
+   clip.missyPlayResult.then(ok=>{if(!ok)out.textContent='Playback failed'});
+ }
  // Header counts are the severity filter. All off means every severity.
  // The numbers stay unfiltered so hidden alerts remain visible.
  const severityToggles=[...rank].map(l=>{

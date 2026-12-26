@@ -244,6 +244,8 @@
     // Exposed for diagnostics only; all UI decisions are made by exported Fortran procedures.
     window.NativeTransport={engine};
     window.MissyVoice?.bind({
+      routeEscapeAfterStop:e=>e.target===canvas && !e.altKey && !e.ctrlKey && !e.metaKey &&
+        !document.querySelector('dialog[open]') && engine._native_console_location()===2,
       listen:()=>engine._native_event(10,0,0,16),
       command(text){
         const line=/^(computer|missy)\b/i.test(text)?text:'computer '+text;
@@ -270,7 +272,22 @@
       const y=Math.floor((e.clientY-r.top-(r.height-canvas.height*scale)/2)/scale);
       canvas.style.cursor=engine._native_visual_part_at(x,y)>0?'pointer':'';
     });
-    canvas.addEventListener('keydown',e=>{e.preventDefault();engine._native_event(4,e.key.length===1?e.key.codePointAt(0):0,0,e.keyCode);requests();});
+    canvas.addEventListener('keydown',e=>{
+      // Leave traversal, browser shortcuts and function keys except Help to the browser.
+      if(e.defaultPrevented||e.key==='Tab'||e.ctrlKey||e.metaKey||e.altKey||/^F(?:[2-9]|1[0-2])$/.test(e.key))return;
+      e.preventDefault();
+      const escape=e.key==='Escape';
+      if(escape&&e.repeat)return;
+      const scenario=escape&&engine._native_console_location()===2;
+      engine._native_event(4,e.key.length===1?e.key.codePointAt(0):0,0,escape?27:e.keyCode);
+      if(scenario&&engine._native_console_location()===1){
+        // Native Escape returned home. Retire the closed branch, including any previews.
+        // Help and numeric edits stay in Scenarios and keep their original history.
+        if(inConsole)trail.length=0;
+        MissyBrowser.blit(engine,canvas);
+      }
+      requests();
+    });
     if(inConsole)engine._native_event(5,1920,1080,0);else MissyBrowser.bindResize(engine);
     const faults = new Map(Object.entries({cooling:11, led:6, noise:9}));
     const faultId = faults.get(new URLSearchParams(location.search).get('fault-game'));

@@ -33,6 +33,7 @@ use native_audio
  logical,save::nar_live=.false.
  integer,save::result_sheet=0
  logical,save::shell_navigation=.false.
+ integer(c_int32_t),parameter::unavailable=int(z'FFB8ABB6',c_int32_t)
  integer,save::width=1280,height=820,page=-2,graphmode=0,catalog_page=0,edit_param=0,nb=0,buttons(7,200)=0,request=0
  integer,save::matrix_edit=0,storage_state=0,electrical_part=0
  integer,save :: drawn_part=0,structure_return=0,structure_location=0,model_focus=0,detail_return=12,detail_location=13
@@ -86,9 +87,9 @@ use native_audio
  integer,save::theatre_k=1
  real(c_double),save::theatre_t=0,theatre_dt=0,console_theatre_time(9)=0
  logical,save::theatre_pause=.false.
- integer(c_int32_t),parameter::bg=int(z'FF10090D',c_int32_t),orange=int(z'FF649BFF',c_int32_t)
- integer(c_int32_t),parameter::purple=int(z'FFC99ACB',c_int32_t),ink=int(z'FFF3E0EA',c_int32_t)
- integer(c_int32_t),parameter::panel=int(z'FF281723',c_int32_t),cyan=int(z'FFDCDC60',c_int32_t)
+ integer(c_int32_t),parameter::bg=int(z'FF140B0E',c_int32_t),orange=int(z'FF76ABFF',c_int32_t)
+ integer(c_int32_t),parameter::purple=int(z'FFE0B2D6',c_int32_t),ink=int(z'FFF5ECF2',c_int32_t)
+ integer(c_int32_t),parameter::panel=int(z'FF26161F',c_int32_t),cyan=int(z'FFDCDC60',c_int32_t)
 contains
  function grouped_readout(raw) result(out)
   ! Group a fixed-point readout in the English UI. Files keep their original representation.
@@ -186,13 +187,25 @@ contains
   logical,intent(in)::enabled
   integer(c_int32_t),intent(in)::accent
   integer(c_int32_t)::edge
-  edge=accent;if(.not.enabled)edge=purple
-  call button(id,0,'',x,y,w,110,enabled);blabel(nb)=title
-  call soft_panel(x,y,w,110,20,edge)
-  call soft_panel(x+2,y+10,w-4,98,18,panel)
-  call label('0'//trim(integer_text(number)),x+18,y+25,edge,2)
-  call label(title,x+75,y+25,ink,2)
-  call label(detail,x+20,y+76,purple,1)
+  integer::previous_count
+  edge=accent
+  if(.not.enabled)edge=unavailable
+  previous_count=nb
+  call button(id,0,'',x,y,w,110,enabled)
+  if(nb<=previous_count)return
+  blabel(nb)=title
+  call soft_panel(x,y,w,110,18,edge)
+  call soft_panel(x+2,y+2,w-4,106,16,panel)
+  call soft_panel(x+14,y+16,56,44,12,edge)
+  call label('0'//trim(integer_text(number)),x+24,y+22,bg,2)
+  call label(title,x+84,y+22,ink,2)
+  if(enabled)then
+   call label(detail,x+20,y+73,ink,1)
+  else if(id==3)then
+   call label('No runs yet',x+20,y+73,edge,1)
+  else
+   call label('Unavailable',x+20,y+73,edge,1)
+  end if
  end subroutine
 ! @nativefn NR2-M03-F0002
  subroutine hotspot(id,arg,x,y,w,h)
@@ -1114,11 +1127,17 @@ contains
   nb=nb+1;buttons(:,nb)=[id,arg,x,y,w,h,0];if(enabled)buttons(7,nb)=1;blabel(nb)=s
   c=panel;if(enabled)c=purple
   if((id==2.or.id==53).and.enabled)c=orange
-  call soft_panel(x,y,w,h,min(20,h/2),c)
   if(enabled)then
+   call soft_panel(x,y,w,h,min(20,h/2),c)
    call label(s,x+12,y+max(0,(h-18)/2),bg,1)
   else
+   ! Match CATRINA. Use shape as well as colour to indicate availability.
+   call soft_panel(x,y,w,h,min(20,h/2),unavailable)
+   if(w>4.and.h>4)call soft_panel(x+2,y+2,w-4,h-4,max(0,min(20,h/2)-2),panel)
    call label(s,x+12,y+max(0,(h-18)/2),ink,1)
+   if(len_trim(s)>0.and.w>=label_width(s,1)+48.and.h>=20)then
+    call rectangle(x+w-24,y+h/2-1,12,2,unavailable)
+   end if
   end if
  end subroutine
 ! @nativefn NR2-M03-F0003
@@ -1550,9 +1569,8 @@ contains
   integer::i,code,x,y,col,row,cw,free,ncase,nrun,c
   integer(c_int32_t)::edge
   character(len=200)::info
-  call label('qPCR error scenarios - editable Fortran configurations',60,128,orange,2)
-  call label('Tick cards to queue them and set how many runs each. Click a card to see its animation, '// &
-   'fault-versus-normal curves and settings.',60,173,ink,1)
+  call label('PCR fault scenarios',60,128,orange,2)
+  call label('Select a card to inspect its animation, curves and settings. Tick to queue runs. Use + or - to change the count.',60,173,ink,1)
   cw=(width-150)/2
   do i=1,6
    code=catalog_page*6+i;if(code>51)exit
@@ -1560,16 +1578,18 @@ contains
    call button(21,code,'',x,y,cw,134,.not.ui_busy())
    edge=purple;if(sel_n(code)>0)edge=orange
    call soft_panel(x,y,cw,134,20,edge)
-   call soft_panel(x+4,y+4,cw-8,126,17,purple)
-   call label(trim(integer_text(code))//' | '//trim(scenario_ids(code))//' | '//trim(scenario_kinds(code)),x+14,y+9,bg,1)
-   call label(trim(category_name(code)),x+cw-14-text_px(trim(category_name(code)),1),y+9,panel,1)
-   call wrapped_px(trim(scenario_titles(code)),x+14,y+34,cw-36,bg)
-   call label('Scene: '//trim(scene_name(code))//'  |  curves: full model vs normal',x+14,y+60+22*(min(2,wrap_rows(trim(scenario_titles(code)),cw-36))-1),panel,1)
+   call soft_panel(x+2,y+2,cw-4,130,18,panel)
+   call soft_panel(x+12,y+7,36,23,7,edge)
+   call label(two_digits(code),x+21,y+9,bg,1)
+   call label(trim(scenario_ids(code))//' | '//trim(scenario_kinds(code)),x+58,y+9,ink,1)
+   call label(trim(category_name(code)),x+cw-14-text_px(trim(category_name(code)),1),y+9,edge,1)
+   call wrapped_px(trim(scenario_titles(code)),x+14,y+34,cw-36,ink)
+   call label('Scene: '//trim(scene_name(code))//'  |  curves: full model vs normal',x+14,y+60+22*(min(2,wrap_rows(trim(scenario_titles(code)),cw-36))-1),purple,1)
    info=param_summary(code)
-   call label(info(1:max(1,min(len_trim(info),(cw-240)/7))),x+14,y+104,panel,1)
+   call label(info(1:max(1,min(len_trim(info),(cw-240)/7))),x+14,y+104,ink,1)
    call check_box(50,code,x+cw-208,y+96,sel_n(code)>0,.not.ui_busy().and.scenario_available(code))
    call button(51,code,'-',x+cw-168,y+96,38,30,.not.ui_busy())
-   call label(char(195)//char(151)//trim(integer_text(sel_n(code))),x+cw-122,y+102,bg,1)
+   call label(char(195)//char(151)//trim(integer_text(sel_n(code))),x+cw-122,y+102,ink,1)
    call button(52,code,'+',x+cw-70,y+96,38,30,.not.ui_busy().and.scenario_available(code))
   end do
   y=640
@@ -1804,7 +1824,7 @@ contains
     y1=y+h-24-(tt(k+1)-40)/60*(h-46)
     call aa_line(x+k*cw-6,yl,x+k*cw+6,y1,cyan,1.4d0,.false.,[0d0,0d0,1d4,1d4])
    end if
-   write(tm,'(i0,a,i2.2)')int(dd(k))/60,':',mod(int(dd(k)),60)
+   tm=clock_text(real(int(dd(k)),c_double),.false.)
    call label(trim(real_text(tt(k),1))//' C  '//trim(tm),nint(x+(k-1)*cw)+8,y+h-20,ink,1)
   end do
   call disc_mark(nint(x+n*cw)-14,y+12)
@@ -1822,7 +1842,7 @@ contains
   integer::t,hh,mm,ss
   character(len=2)::a,b
   t=max(0,nint(sec));hh=t/3600;mm=mod(t/60,60);ss=mod(t,60)
-  write(a,'(i2.2)')mm;write(b,'(i2.2)')ss
+  a=two_digits(mm);b=two_digits(ss)
   if(hours)then
    s=trim(integer_text(hh))//':'//a//':'//b
   else
@@ -2289,14 +2309,17 @@ contains
   character(len=8)::tag
   tag='[LOADED]';if(k>20)tag='[READY] '
   if(boot_failed==k)tag='[FAILED]'
-  s=trim(tag)//' '//d2(k)//'/'//d2(nboot)//' '//char(194)//char(183)//' '//trim(boot_label(k))//' '//char(194)//char(183)//' '// &
+  s=trim(tag)//' '//two_digits(k)//'/'//two_digits(nboot)//' '//char(194)//char(183)//' '//trim(boot_label(k))//' '//char(194)//char(183)//' '// &
    trim(real_text(boot_el(k),1))//' ms elapsed (+'//trim(real_text(boot_el(k)-boot_el(k-1),1))//' ms)'
- contains
-  function d2(i) result(t)
-   integer,intent(in)::i
-   character(len=2)::t
-   t=achar(48+i/10)//achar(48+mod(i,10))
-  end function
+ end function
+
+ ! Fixed two-digit fields for elapsed time, sequence numbers and startup progress.
+ function two_digits(i) result(t)
+  integer,intent(in)::i
+  character(len=2)::t
+  t='--'
+  if(i<0.or.i>99)return
+  t=achar(48+i/10)//achar(48+mod(i,10))
  end function
 ! @nativefn NR2-M03-F0052
  subroutine ring_segment(cx,cy,r0,r1,a0,a1,color,alpha)
@@ -3303,7 +3326,37 @@ contains
 ! @nativefn NR2-M03-F0011
  subroutine action(id,arg)
   integer,intent(in)::id,arg
-  integer::nbk,vbk(4)
+  select case(id)
+  case(501,502,503,504,505,506,510,511,500)
+   call action_part_detail(id,arg)
+  case(452,410,400,401,402,408,405)
+   call action_instrument_tools(id,arg)
+  case(1,2,3,5,6,41,42,90,7,8,9)
+   call action_navigation(id)
+  case(10,11,12,13,14,15,18,120,122)
+   call action_run_profile(id,arg)
+  case(20,21,50,51,52,53,55,54)
+   call action_run_queue(id,arg)
+  case(57,58,59,60,73,70,71,72,74,95,96,105)
+   call action_theatre(id,arg)
+  case(103,104,100,101,102,97,109,108,107,106)
+   call action_theatre_camera(id,arg)
+  case(98,99,93,94,76)
+   call action_theatre_pose(id,arg)
+  case(80,81,82,83,84,85,86,87,88,89,91)
+   call action_structure(id)
+  case(75,63,64,62,61)
+   call action_scene_options(id)
+  case(22,23,24,25,26,27)
+   call action_scenario(id,arg)
+  case(40,912,33,34,36,37,38,39,35,30,28)
+   call action_results(id,arg)
+  end select
+  dirty=.true.
+ end subroutine
+
+ subroutine action_part_detail(id,arg)
+  integer,intent(in)::id,arg
   select case(id)
   case(501);detail_paused=.not.detail_paused
   case(502);call part_clear()
@@ -3314,6 +3367,12 @@ contains
   case(510);detail_metric(electrical_part)=max(1,min(5,arg))
   case(511);page=structure_return;structure_return=0;model_focus=0;structure_location=0
   case(500);page=detail_return;detail_return=12;detail_location=13
+  end select
+ end subroutine
+
+ subroutine action_instrument_tools(id,arg)
+  integer,intent(in)::id,arg
+  select case(id)
   case(452);request=4
   case(410)
    if(arg>=1.and.arg<=5)chart_groups(arg)=.not.chart_groups(arg)
@@ -3338,6 +3397,13 @@ contains
     call cancel_preview();matrix_edit=arg;edit_buffer=''
    end if
 
+  end select
+ end subroutine
+
+ subroutine action_navigation(id)
+  integer,intent(in)::id
+  integer::nbk,vbk(4)
+  select case(id)
   case(1)
    ! Go back one level: case page -> catalogue (same catalogue page), view -> view menu ->
    ! case page; everything else -> home.
@@ -3379,6 +3445,12 @@ contains
    selected=max(1,selected-1)
   case(9)
    selected=min(nh,selected+1)
+  end select
+ end subroutine
+
+ subroutine action_run_profile(id,arg)
+  integer,intent(in)::id,arg
+  select case(id)
   case(10)
    if(graphmode==1)then
     graphmode=0
@@ -3405,6 +3477,12 @@ contains
    call voice_toggle()
   case(122)
    help_on=.not.help_on
+  end select
+ end subroutine
+
+ subroutine action_run_queue(id,arg)
+  integer,intent(in)::id,arg
+  select case(id)
   case(20)
    if(.not.ui_busy())page=6
   case(21)
@@ -3448,6 +3526,12 @@ contains
    end if
   case(54)
    if(.not.ui_busy())sel_n=0
+  end select
+ end subroutine
+
+ subroutine action_theatre(id,arg)
+  integer,intent(in)::id,arg
+  select case(id)
   case(57)
    if(.not.ui_busy().and.p_scenario>0)then
     pv_force=.true.;call start_preview(p_scenario)
@@ -3474,6 +3558,13 @@ contains
    page=11;view_mv=.false.
   case(105)
    card_page=card_page+arg
+  end select
+ end subroutine
+
+ subroutine action_theatre_camera(id,arg)
+  integer,intent(in)::id,arg
+  integer::nbk,vbk(4)
+  select case(id)
   case(103)
    view_mv=.false.;page=12
    if(show_3d)then
@@ -3514,6 +3605,12 @@ contains
    else
     view_k=vbk(1);page=12;call enter_view()
    end if
+  end select
+ end subroutine
+
+ subroutine action_theatre_pose(id,arg)
+  integer,intent(in)::id,arg
+  select case(id)
   case(98)
    page=7;view_mv=.false.
    if(pv_state==0.and.p_scenario>0)call start_preview(p_scenario)
@@ -3536,6 +3633,12 @@ contains
    voice_on=.not.voice_on
   case(76)
    call mv_open(arg);mv_spin=.true.;page=10
+  end select
+ end subroutine
+
+ subroutine action_structure(id)
+  integer,intent(in)::id
+  select case(id)
   case(80)
    call mv_open(1+mod(mv_si-2+st_count,st_count))
   case(81)
@@ -3558,6 +3661,12 @@ contains
    call mv_open(mv_si)
   case(91)
    call mv_clear()
+  end select
+ end subroutine
+
+ subroutine action_scene_options(id)
+  integer,intent(in)::id
+  select case(id)
   case(75)
    show_tags=.not.show_tags
   case(63)
@@ -3572,6 +3681,12 @@ contains
    end if
   case(61)
    struct_idx=1+mod(struct_idx,st_count)
+  end select
+ end subroutine
+
+ subroutine action_scenario(id,arg)
+  integer,intent(in)::id,arg
+  select case(id)
   case(22)
    catalog_page=max(0,catalog_page-1)
   case(23)
@@ -3588,6 +3703,12 @@ contains
    if(p_scenario>0.and..not.ui_busy())then
     scenario_bank(:,p_scenario)=scenario_defaults(:,p_scenario);call start_preview(p_scenario)
    end if
+  end select
+ end subroutine
+
+ subroutine action_results(id,arg)
+  integer,intent(in)::id,arg
+  select case(id)
   case(40)
    if(nh>0.and..not.ui_busy().and.remaining==0)then
     call export_all_runs()
@@ -3624,8 +3745,8 @@ contains
     graphmode=0
    end if
   end select
-  dirty=.true.
  end subroutine
+
 ! @nativefn NR2-M03-F0012
  integer(c_int) function native_visual_part_at(x,y)result(id) bind(c)
   integer(c_int),value :: x,y

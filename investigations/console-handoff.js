@@ -1,7 +1,7 @@
 "use strict";
 const CaseConsole=(()=>{
  let resource, verification;
- const digest='4ba76be71817ac3ddd8b706c70753953afb46e286d5989a36a5f380bb583901e';
+ const digest='dea197d0e4ba76968ea165839b0e2d903d6fa6eff2205939763f481604720ce5';
  function loadDocument(){
   if(!resource)resource=(async()=>{
    if(!window.missyConsoleDocument)await new Promise((ok,fail)=>{
@@ -13,9 +13,39 @@ const CaseConsole=(()=>{
    const computed=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
    if(computed!==digest)throw Error('The bundled MISSY document failed its checksum.');
    verification={digest:computed,bytes:bytes.byteLength};
-   return window.missyConsoleDocument.replace('src="../../shared/alerts.js"', 'src="'+new URL('../shared/alerts.js',location.href).href+'"');
+   // srcdoc inherits the wrapper URL, one directory above the source document.
+   const shared=new URL('../shared/',location.href).href;
+   return window.missyConsoleDocument.replace(/(src|href)="\.\.\/\.\.\/shared\//g, (_,attr)=>attr+'="'+shared);
   })().catch(e=>{resource=null;throw e;});
   return resource;
+ }
+ async function mount(frame){
+  const html=await loadDocument();
+  if(!frame.isConnected)return;
+  // Keep the original verified srcdoc for local files and online-only use.
+  // Installed pages also verify the cached HTML on the navigation response.
+  if(navigator.serviceWorker?.controller && 'caches' in window){
+   const root=new URL('../',location.href);
+   const names=await caches.keys();
+   for(const kind of ['control','rescue']){
+    const name='missy-'+kind+'-v162-p10l:'+root.pathname;
+    if(!names.includes(name) || !await (await caches.open(name)).match(new URL('recovery/manifest.json',root)))continue;
+    await new Promise((ok,fail)=>{
+     function loaded(){
+      const doc=frame.contentDocument;
+      if(doc?.URL==='about:blank')return;
+      frame.removeEventListener('load',loaded);
+      if(!doc?.querySelector('#missy-startup-enter') || !frame.contentWindow.MissyAlerts)
+       fail(Error('The saved analysis workspace is incomplete. Open Status and repair the offline copy.'));
+      else ok();
+     }
+     frame.addEventListener('load',loaded);
+     frame.src='missy/index.html?verified='+digest;
+    });
+    return;
+   }
+  }
+  frame.srcdoc=html;
  }
  function start(host,id,bytes){
   return startRuns(host,[{name:'MISSY-case-'+id+'.rdml',content:bytes}]);
@@ -24,9 +54,8 @@ const CaseConsole=(()=>{
   if(!runs.length)throw Error('Select at least one RDML run.');
   const frame=document.createElement('iframe');frame.id='console-frame';frame.title='MISSY analysis console';
   frame.style.opacity='0';frame.inert=true;host.setAttribute('aria-busy','true');host.replaceChildren(frame);
-  const html=await loadDocument();if(!frame.isConnected)return;
   frame.allow='microphone; autoplay';
-  frame.srcdoc=html.replace('src="../../shared/voice.js?gate=2"', 'src="'+new URL('../shared/voice.js?gate=2',location.href).href+'"');
+  await mount(frame);
   async function until(find,label){
    const start=performance.now();
    while(performance.now()-start<60000){
@@ -59,5 +88,5 @@ const CaseConsole=(()=>{
   await new Promise(resolve=>requestAnimationFrame(resolve));
   frame.style.opacity='1';frame.inert=false;host.setAttribute('aria-busy','false');
  }
- return {start,startRuns,loadDocument,get verification(){return verification;}};
+ return {start,startRuns,loadDocument,mount,get verification(){return verification;}};
 })();

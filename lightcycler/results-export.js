@@ -308,3 +308,11 @@ window.MissyIQExports = (() => {
   }
   return {install};
 })();
+
+// A local file iframe is opaque to the console. Identify only an actual workspace.
+if(location.protocol==='file:' && parent!==self){
+ addEventListener('load',()=>{
+   const id=['qc-main'].find(key=>document.getElementById(key)?.dataset.iqReady==='yes' && document.querySelector('link[href$="shared/workspace.css"]')?.sheet);
+   if(id)parent.postMessage({type:'shell-local-marker',id},'*');
+ },{once:true});
+}

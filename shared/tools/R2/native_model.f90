@@ -79,9 +79,14 @@ contains
   character(len=32) :: s
   character(len=32) :: rev
   integer :: q,n,k,d
-  q=abs(v);n=0;s='';rev=''
-  do
-   n=n+1;d=mod(q,10);rev(n:n)=achar(48+d);q=q/10;if(q==0)exit
+  ! Convert a digit at a time. ABS of the most negative integer would overflow.
+  q=v;n=0;s='';rev=''
+  do k=1,len(rev)-1
+   n=k
+   d=abs(mod(q,10))
+   rev(n:n)=achar(48+d)
+   q=q/10
+   if(q==0)exit
   end do
   k=1;if(v<0)then
    s(1:1)='-';k=2
@@ -101,13 +106,35 @@ contains
   integer,intent(in)::decimals
   character(len=40)::s
   character(len=32)::a,b
-  integer::q,scale,j,rem
-  s='NA';if(.not.ieee_is_finite(v))return
-  scale=10**decimals;q=nint(abs(v)*scale);a=integer_text(q/scale);s=trim(a)
+  integer(c_int64_t)::q,scale,rem,whole
+  integer::j,k,digit
+  real(c_double)::scaled
+  ! Limit the requested decimal field before exponentiation. Keep values in
+  ! the signed 64-bit range, including when huge(q) rounds up in binary64.
+  s='NA'
+  if(.not.ieee_is_finite(v))return
+  if(decimals<0.or.decimals>9)return
+  scale=10_c_int64_t**decimals
+  if(abs(v)>=real(huge(q),c_double)/real(scale,c_double))return
+  scaled=abs(v)*real(scale,c_double)
+  if(scaled>=real(huge(q),c_double))return
+  q=nint(scaled,kind=c_int64_t)
+  whole=q/scale
+  a=''
+  do k=len(a),1,-1
+   digit=int(mod(whole,10_c_int64_t))
+   a(k:k)=achar(48+digit)
+   whole=whole/10
+   if(whole==0)exit
+  end do
+  a=adjustl(a)
+  s=trim(a)
   if(decimals>0)then
-   b='';rem=mod(q,scale)
+   b=''
+   rem=mod(q,scale)
    do j=decimals,1,-1
-    b(j:j)=achar(48+mod(rem,10));rem=rem/10
+    b(j:j)=achar(48+int(mod(rem,10_c_int64_t)))
+    rem=rem/10
    end do
    s=trim(a)//'.'//b(1:decimals)
   end if

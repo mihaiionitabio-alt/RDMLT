@@ -15,7 +15,7 @@
   "description": "Review real-time PCR runs, Cq values and control charts, check IXO equipment qualification, or simulate qPCR with MISSY R2 F90 and CATRINA in your browser. Update 162 combines Fortran simulation engines compiled to WebAssembly with an HTML, CSS and JavaScript interface.",
   "applicationCategory": "ScienceApplication",
   "operatingSystem": "Web browser with WebAssembly",
-  "softwareVersion": "Update 162 (OI15.09)",
+  "softwareVersion": "Update 162 (OI15.21-P10l)",
   "identifier": "https://doi.org/10.5281/zenodo.25479913",
   "featureList": [
     "MISSY — qPCR data analysis and control charts",
@@ -175,9 +175,10 @@ body.story-view footer button{min-height:29px;padding:1px .75em}
 body.demo-screen #evidence,body.demo-screen footer,#mode-chip[hidden]{display:none!important}
 body.demo-screen{grid-template-rows:minmax(0,1fr)!important}
 body.demo-screen #stage{grid-row:1!important;height:100dvh}
-#settings-hub{cursor:pointer}#settings-hub .hub{font:600 7px system-ui;fill:#fff;text-anchor:middle;pointer-events:none}#settings-hub:is(:hover,:focus-visible,[aria-pressed=true]) circle{stroke:#94ede8;stroke-width:2;fill:#654675}@media(min-width:3000px) and (min-height:1600px){iframe.instrument-qc{width:62.5%;height:62.5%;transform:scale(1.6);transform-origin:top left}}
+#settings-hub{cursor:pointer}#settings-hub .hub{font:600 7px system-ui;fill:#fff;text-anchor:middle;pointer-events:none}#settings-hub:is(:hover,:focus-visible,[aria-pressed=true]) circle{stroke:#94ede8;stroke-width:2;fill:#654675}@media(min-width:3000px) and (min-height:1600px){iframe:is(.instrument-qc,.analysis-workspace){width:62.5%;height:62.5%;transform:scale(1.6);transform-origin:top left}}
 </style>
-<header data-group-by="purpose" id="evidence"><strong id="view-id"></strong><span id="origin"></span><span id="chapter-claim" hidden></span><span id="selection"></span><span id="mode-readout" aria-hidden="true"></span><button id="quick-workbench"  data-contextual="workspace" hidden aria-label="CATRINA workbench">Workbench</button><button data-contextual="workspace-mode"  id="mode-chip" aria-haspopup="dialog">Story</button><div id="caption-band" hidden><span id="caption-text" aria-label="Narration subtitles"></span><span id="overview-inspection" role="status" hidden><strong id="overview-part-name"></strong> <span id="overview-part-description"></span> <button id="overview-structure" data-contextual="chapter-part" hidden>Inspect peptide–HLA</button></span><span id="sound-hint" hidden>Activate the scene to hear narration.</span><span id="clock">Presentation <span id="presentation-clock"></span></span><label id="part-select-label" hidden>Model part <select id="part-select" data-contextual="chapter-part" aria-label="Inspect a visible model part"></select></label><span id="exam-mode-label" aria-live="polite" hidden></span><button id="scene-controls" data-contextual="chapter-controls" aria-controls="stage" aria-expanded="false">Controls</button><button id="chapter-inspect" data-contextual="chapter-evidence" hidden>Inspect</button></div><section id="exam-panel" data-contextual="model-examination" aria-label="Model examination" hidden>
+<link rel="stylesheet" href="shared/display.css">
+<header data-group-by="purpose" id="evidence"><strong id="view-id" aria-live="polite" aria-atomic="true"></strong><span id="origin"></span><span id="chapter-claim" hidden></span><span id="selection"></span><span id="mode-readout" aria-hidden="true"></span><button id="quick-workbench"  data-contextual="workspace" hidden aria-label="CATRINA workbench">Workbench</button><button data-contextual="workspace-mode"  id="mode-chip" aria-haspopup="dialog">Story</button><button id="system-open" aria-haspopup="dialog" aria-label="Status" aria-describedby="workspace-state">Status<span id="workspace-state">Opening</span></button><div id="caption-band" hidden><span id="caption-text" aria-label="Narration subtitles"></span><span id="overview-inspection" role="status" hidden><strong id="overview-part-name"></strong> <span id="overview-part-description"></span> <button id="overview-structure" data-contextual="chapter-part" hidden>Inspect peptide–HLA</button></span><span id="sound-hint" hidden>Activate the scene to hear narration.</span><span id="clock" aria-label="Presentation time"><span class="clock-label">Presentation </span><span id="presentation-clock"></span></span><label id="part-select-label" hidden>Model part <select id="part-select" data-contextual="chapter-part" aria-label="Inspect a visible model part"></select></label><span id="exam-mode-label" aria-live="polite" hidden></span><button id="scene-controls" data-contextual="chapter-controls" aria-controls="stage" aria-expanded="false">Controls</button><button id="chapter-inspect" data-contextual="chapter-evidence" hidden>Inspect</button></div><section id="exam-panel" data-contextual="model-examination" aria-label="Model examination" hidden>
   <div class="exam-row">
     <label>Tool <select id="exam-mode" aria-label="Examination mode"></select></label>
     <label id="exam-plane-label" hidden>Plane <select id="exam-plane" aria-label="Section plane"><option value="off">Off</option><option value="x">Model X</option><option value="y">Model Y</option><option value="z">Model Z</option><option value="view">Perpendicular to view</option></select></label>
@@ -204,7 +205,7 @@ body.demo-screen #stage{grid-row:1!important;height:100dvh}
 </aside><dialog id="story-tools" aria-label="Chapters">
 <div class="tool-group" id="story-chapters"><h2>Chapters</h2></div>
 </dialog>
-<dialog id="mode-picker" aria-labelledby="mode-title"><div class="deck"><h1 id="mode-title">MISSY mode</h1><p><button data-operator="command">Command mode</button> <button data-operator="console">Console mode</button> <button data-operator="assisted">Assisted mode</button></p><button id="mode-close">Close</button></div></dialog><dialog id="source-picker" aria-labelledby="source-title"><section class="deck"><h1 id="source-title">Choose a data source</h1><p>Select your experiment files in MISSY.</p><div role="group" data-group-by="purpose" aria-label="Data sources"><button id="file-source">Load experiment files</button></div><p><button id="cancel-source">Cancel</button></p></section></dialog><div id="shell-notice" hidden role="status"></div><main id="stage"><noscript><h1>MISSY real-time PCR workspaces</h1><p>Review real-time PCR runs, Cq values and control charts, check IXO equipment qualification, or simulate qPCR with MISSY R2 F90 and CATRINA in your browser. Enable JavaScript to open the console.</p></noscript></main><footer aria-label="Story navigation" data-group-by="sequence"><button id="back" disabled>Back</button><div id="transport" data-group-by="sequence" role="group" aria-label="Chapter playback"><button id="prev-chapter" aria-label="Previous chapter" title="Previous chapter">◀◀</button><button id="play">Pause</button><button id="next-chapter" aria-label="Next chapter" title="Next chapter">▶▶</button></div><span id="netstat" hidden></span><button id="menu">Menu</button></footer>
+<dialog id="mode-picker" aria-labelledby="mode-title"><div class="deck"><h1 id="mode-title">MISSY mode</h1><p><button data-operator="command">Command mode</button> <button data-operator="console">Console mode</button> <button data-operator="assisted">Assisted mode</button></p><button id="mode-close">Close</button></div></dialog><dialog id="source-picker" aria-labelledby="source-title"><section class="deck"><h1 id="source-title">Choose a data source</h1><p>Select your experiment files in MISSY.</p><div role="group" data-group-by="purpose" aria-label="Data sources"><button id="file-source">Load experiment files</button></div><p><button id="cancel-source">Cancel</button></p></section></dialog><div id="shell-notice" hidden role="status"></div><main id="stage"><noscript><h1>MISSY real-time PCR workspaces</h1><p>Review real-time PCR runs, Cq values and control charts, check IXO equipment qualification, or simulate qPCR with MISSY R2 F90 and CATRINA in your browser. Enable JavaScript to open the console.</p></noscript></main><footer aria-label="Workspace navigation" data-group-by="sequence"><button id="back" disabled>Back</button><div id="transport" data-group-by="sequence" role="group" aria-label="Chapter playback"><button id="prev-chapter" aria-label="Previous chapter" title="Previous chapter">◀◀</button><button id="play">Pause</button><button id="next-chapter" aria-label="Next chapter" title="Next chapter">▶▶</button></div><span id="netstat" hidden></span><span id="offline-transfer" hidden><span>Offline <strong id="transfer-percent"></strong></span><span id="transfer-rate"></span></span><button id="menu">Menu</button></footer>
 <dialog id="replace-qc" aria-labelledby="replace-heading"><form class="deck" method="dialog">
 <h2 id="replace-heading">Replace the current MISSY analysis and SOP?</h2>
 <p id="replace-text"></p><p style="white-space:pre-line;overflow:auto;max-height:30vh;overflow-wrap:anywhere" id="replace-files"></p>
@@ -223,7 +224,61 @@ body.demo-screen #stage{grid-row:1!important;height:100dvh}
 </form></dialog><dialog id="animal-settings"  aria-labelledby="animal-title"><div class="deck"><h1 id="animal-title">Animal shortcuts</h1><div data-group-by="function" id="animal-fields"></div><p><button id="animal-save">Save shortcuts</button> <button id="animal-reset">Restore defaults</button> <button id="animal-cancel">Cancel</button></p></div></dialog>
 <dialog id="wheel" aria-labelledby="wheel-title"><div class="deck wheel-deck"><header><h1 id="wheel-title">Navigation</h1><p><span id="where"></span> · <span id="ring-count" role="status" aria-live="polite"></span></p></header>
 <svg viewBox="-180 -180 360 360" aria-label="Three-ring navigation"><g data-group-by="purpose" id="modules" role="group" aria-label="Modules"></g><g data-group-by="function" id="topics" role="group" aria-label="Topics"></g><g data-group-by="function" id="destinations" role="group" aria-label="Destinations"></g><g id="settings-hub" tabindex="0" role="button" aria-label="Settings" aria-pressed="false"><circle r="23.8" fill="#473450"/><text class="hub" y="2">Settings</text></g></svg>
-<div class="ring-key">Module <span>›</span> <span id="topic-step">Topic › </span>Destination &nbsp;&middot;&nbsp; Tab between rings, &larr; &rarr; to browse, Enter to open</div><div data-group-by="function" id="tools" aria-label="Workspace shortcuts"><button id="animal-toggle" aria-controls="animals" aria-expanded="false">Animal shortcuts</button><span id="animals" hidden></span><button id="detail">Chapter controls</button><button id="close">Resume view</button></div></div></dialog>
+<div class="ring-key">Module <span>›</span> <span id="topic-step">Topic › </span>Destination &nbsp;&middot;&nbsp; Tab between rings, &larr; &rarr; to browse, Enter to open</div><div data-group-by="function" id="tools" aria-label="Workspace shortcuts"><button id="find-view" aria-haspopup="dialog">Find a view</button><button id="animal-toggle" aria-controls="animals" aria-expanded="false">Animal shortcuts</button><span id="animals" hidden></span><button id="detail">Chapter controls</button><button id="close">Resume view</button></div></div></dialog>
+<dialog id="view-finder" aria-labelledby="finder-title">
+ <div class="finder-top"><h2 id="finder-title">Find a view</h2><button id="finder-back">Back to menu</button></div>
+ <label for="finder-query">Search all four modules</label>
+ <input id="finder-query" type="search" autocomplete="off" placeholder="Type a view or module name" autofocus>
+ <p id="finder-count" role="status"></p>
+ <div id="finder-list"></div>
+</dialog>
+<style>
+#copy-state{grid-column:1/-1;color:#92e6e2;font-variant-numeric:tabular-nums;line-height:1.35;overflow-wrap:anywhere}
+#system-status .deck{overflow-y:auto}
+</style><dialog id="system-status" data-escape-after-stop aria-labelledby="system-heading">
+ <form method="dialog" class="deck">
+  <div class="system-bar"><h1 id="system-heading">Workspace status</h1><button autofocus>Close</button></div>
+  <section id="workspace-summary" aria-label="Current workspace">
+   <strong id="system-view"></strong><span id="system-source"></span>
+   <span id="system-copy"></span>
+  </section>
+  <section id="storage-card" aria-label="Offline copy">
+   <div id="system-link"></div><div id="copy-source"></div>
+   <div id="system-storage" role="status">Checking saved files…</div>
+   <div id="copy-state">Waiting for the first view</div>
+   <div id="transfer-detail" hidden><progress id="transfer-progress" aria-label="Overall website download" max="100"></progress><span id="transfer-summary"></span></div>
+   <button id="speed-open" type="button" aria-haspopup="dialog">Download speed</button>
+   <a id="open-recovery" href="recovery/" target="_blank" rel="noopener">Install, verify or repair ↗</a>
+  </section>
+  <ul id="system-list"></ul>
+  <p id="system-recent" role="status"></p>
+  <p id="prepare-help">Pause the offline copy to save bandwidth. Your open workspace stays available.</p>
+
+  <div class="system-bar"><button type="button" id="system-prepare"></button><button type="button" id="system-save">Save status (JSON)</button></div>
+  <small>OI15.21-P10l · This session only. The file includes up to 30 startup events. It excludes names of imported files and sample data.</small>
+ </form>
+</dialog>
+<dialog id="download-settings" aria-labelledby="speed-title">
+ <form id="speed-form" method="dialog">
+  <h1 id="speed-title">Background download speed</h1>
+  <p>Set the maximum speed for each connection. Opening a workspace or choosing a file takes priority.</p>
+  <div class="speed-pair">
+   <label>Slow or unknown link<input type="number" min="1" step="1" required id="limited-rate" aria-describedby="speed-unit"></label>
+   <label>Normal link<input type="number" min="1" step="1" required id="normal-rate" aria-describedby="speed-unit"></label>
+  </div>
+  <small id="speed-unit">Both values are in KiB/s. Set them equal for one fixed limit. Actual speed depends on the network.</small>
+  <div class="speed-pair">
+   <button id="speed-reset" type="button">Default · 1–4</button>
+   <button id="speed-fast" type="button">Faster · 200–400</button>
+  </div>
+  <div id="speed-error" role="alert"></div>
+  <div class="speed-pair">
+   <button type="button" id="speed-cancel">Cancel</button>
+   <button type="submit" id="speed-save">Save settings</button>
+  </div>
+ </form>
+</dialog>
+
 <dialog id="boot-report" aria-labelledby="boot-report-title"><section class="deck boot"><h1 id="boot-report-title">Startup log</h1><p>Elapsed and stage interval times are measured on this device.</p><pre id="boot-report-body"></pre><button id="boot-report-close">Close</button></section></dialog>
 <dialog id="loading" aria-labelledby="load-title">
   <section class="transfer-panel">
@@ -235,11 +290,12 @@ body.demo-screen #stage{grid-row:1!important;height:100dvh}
       <span data-startup="catrina-home">Workbench<small>Idle</small><em>62 demos</em></span>
       <span data-startup="r2">R2<small>Idle</small><em>27 views</em></span>
       <span data-startup="analysis">Analysis<small>Idle</small><em>8 sections</em></span>
+      <span data-startup="lc480">IXO IQ<small>On demand</small><em>Qualification</em></span>
     </div>
     <div id="load-phase"></div>
     <p id="status"  role="status"></p>
     <ol id="log" aria-label="Loading steps"></ol>
-    <div class="transfer-actions"><button id="retry" hidden>Retry</button><button id="load-menu">Menu</button></div>
+    <p id="load-confirmed" hidden></p><div class="transfer-actions"><button id="retry" hidden>Retry</button><button id="load-back" hidden>Back</button><button id="load-menu">Menu</button></div>
   </section>
   <span id="netstat-load" hidden></span>
 </dialog>

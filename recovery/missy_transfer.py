@@ -47,7 +47,8 @@ def read_index(profile):
         raise ValueError("Repair index differs from this installer. Re-extract the original kit.")
     meta = json.loads(data)
     if (meta["block"] != BLOCK or meta["profile"] != profile or
-            not re.fullmatch("[0-9a-f]{40}", meta["commit"])):
+            not (meta.get("build")=="OI15.21-P10l" and meta.get("local_only") and meta["commit"] is None) and
+            not re.fullmatch("[0-9a-f]{40}", meta["commit"] or "")):
         raise ValueError("Unsupported index")
     return meta, PINS[profile]
 
@@ -263,6 +264,11 @@ class Transfer:
 
     def run(self, home, profile, mirrors=(), check_only=False):
         meta, pin = read_index(profile)
+        local = meta.get("local_only", False)
+        if local:
+            self.offline = True
+            if not mirrors and (HERE.parent/"console.html").is_file():
+                mirrors = [HERE.parent]
         files = meta["files"]
         self.total = sum(v["size"] for v in files.values())
         home = home.resolve()
@@ -295,8 +301,15 @@ class Transfer:
                 raise RuntimeError("Insufficient free space for a separate, verified copy")
             for name, info in files.items():
                 self.check()
+                # This scoped browser inventory excludes the kit containing it.
+                if local and name == "recovery/manifest.json":
+                    target = safe(stage,name)
+                    target.parent.mkdir(exist_ok=True)
+                    target.write_bytes(meta["inventory"].encode())
+                    self.count += info["size"]
+                    continue
                 encoded = quote(name)
-                urls = [PAGES + encoded + "?release=" + meta["commit"],
+                urls = [] if local else [PAGES + encoded + "?release=" + meta["commit"],
                         RAW + meta["commit"] + "/" + encoded]
                 self.file(safe(stage,name), [safe(p,name) for p in roots], name, info, urls, bool(active))
             self.show("Checking every file and the MISSY analysis launcher", True)
@@ -331,23 +344,23 @@ def launch(home):
         verify(site, meta["files"])
         with socket.socket() as test:
             try:
-                test.bind(("127.0.0.1",8027))
+                test.bind(("127.0.0.1",8038))
             except OSError as err:
-                raise RuntimeError("Port 8027 is busy. Close the previous MISSY server and try again.") from err
+                raise RuntimeError("Port 8038 is busy. Close the previous MISSY server and try again.") from err
         proc = subprocess.Popen([sys.executable,"-I",str(site/"Start-MISSY.py")],cwd=site)
         for _ in range(60):
             time.sleep(.1)
             if proc.poll() is not None:
                 raise RuntimeError("Server stopped before startup")
             try:
-                with socket.create_connection(("127.0.0.1",8027),timeout=.3):
+                with socket.create_connection(("127.0.0.1",8038),timeout=.3):
                     break
             except OSError:
                 continue
         else:
             proc.terminate()
             raise RuntimeError("Local server did not start")
-        webbrowser.open("http://127.0.0.1:8027/console.html")
+        webbrowser.open("http://127.0.0.1:8038/console.html")
         return proc
 
 
@@ -413,7 +426,7 @@ def gui(home):
             return
         path, kind = Path(dest.get()).expanduser(), profile.get()
         mirrors = []
-        if mode in ("usb","reuse"):
+        if mode in ("usb","reuse") or (mode=="install" and read_index(kind)[0].get("local_only") and not (HERE.parent/"console.html").is_file()):
             folder = filedialog.askdirectory(title="Choose an extracted MISSY website")
             if not folder:
                 return
@@ -430,7 +443,7 @@ def gui(home):
             try:
                 if mode=="open":
                     process = launch(path)
-                    events.put(("Local site running on port 8027. Close this installer to stop it.",100))
+                    events.put(("Local site running on port 8038. Close this installer to stop it.",100))
                 else:
                     def report(message):
                         events.put((message,100*job.count/max(1,job.total)))
@@ -445,13 +458,15 @@ def gui(home):
     actions = row()
     button(actions,"Install / Resume",lambda:start("install"),True)
     button(actions,"Verify",lambda:start("verify"))
-    button(actions,"Repair online",lambda:start("install"))
+    if not read_index("runtime")[0].get("local_only"):
+        button(actions,"Repair online",lambda:start("install"))
     button(actions,"Repair from USB",lambda:start("usb"))
     pause = button(actions,"Pause",stop.set)
     pause.config(state="disabled")
     controls.remove(pause)
     other = row()
-    button(other,"Reuse local files + download gaps",lambda:start("reuse"))
+    if not read_index("runtime")[0].get("local_only"):
+        button(other,"Reuse local files + download gaps",lambda:start("reuse"))
     button(other,"Open installed version",lambda:start("open"),True)
     progress = ttk.Progressbar(panel,maximum=100)
     progress.pack(fill="x",pady=10)

@@ -455,7 +455,7 @@ contains
   character(len=*),intent(in)::s
   character(len=32)::key,fmt
   character(len=16),parameter::keys(8)=[character(len=16)::'runs','extractions','replicates','copies','threshold','seed','fault','speed']
-  integer::i,j,k,idx,values(8),seen(14),sc,countv,mixmode
+  integer::i,k,idx,values(8),seen(14),sc,countv,mixmode
   real(c_double)::v,pars(6),bank(6,51),arr(306),mixrates(2)
   logical::ok,integral
   values=[p_runs,p_ext,p_rep,p_copies,p_threshold,p_seed,p_fault,p_speed]

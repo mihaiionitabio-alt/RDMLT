@@ -55,21 +55,35 @@ contains
   end function
 ! @r2fn R2-C0117-F00007
   real(c_double) function rng_poisson(state,mean) result(v)
+    use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
     real(c_double), intent(inout) :: state
     real(c_double), intent(in) :: mean
     real(c_double) :: p,l
+    ! The 32-bit uniform stream has at most 30 consecutive draws above 1/2
+    ! (exhaustive oracle in tests/poisson_bound.c). For mean <= 50, 73
+    ! halvings take p below exp(-mean), even for the most adverse seed.
+    integer, parameter :: max_draws=31*73
     integer :: k
-    v=0; if(mean<=0) return
-    if(mean>50) then
-      v=max(0.0_c_double,floor(mean+sqrt(mean)*rng_gauss(state)+0.5_c_double,kind=c_int64_t)*1.0_c_double)
+    v=0
+    if(.not.ieee_is_finite(mean).or..not.ieee_is_finite(state))return
+    if(mean<=0)return
+    ! The uniform generator stores its unsigned 32-bit state in binary64.
+    ! Reduce oversized user-supplied seeds before its signed conversion.
+    if(abs(state)>=real(huge(0_c_int64_t)-1831565813_c_int64_t,c_double)) &
+      state=modulo(aint(state),4294967296.0_c_double)
+    if(mean>50)then
+      ! After clamping at zero, truncation equals floor without a narrow integer conversion.
+      v=aint(max(0.0_c_double,mean+sqrt(mean)*rng_gauss(state)+0.5_c_double))
       return
     end if
-    l=exp(-mean); p=1; k=0
-    do
-      k=k+1; p=p*rng_uniform(state)
-      if(p<=l) exit
+    l=exp(-mean); p=1
+    do k=1,max_draws
+      p=p*rng_uniform(state)
+      if(p<=l)then
+        v=real(k-1,c_double)
+        return
+      end if
     end do
-    v=real(k-1,c_double)
   end function
 ! @r2fn R2-C0117-F00008
   function r2_clamp(x,lo,hi) result(v) bind(c)

@@ -4,6 +4,7 @@
 ! Source: local MISSY-CATRINA-review Fortran reference; provenance in review notes.
 module native_molecule_view
  use iso_c_binding
+ use native_model, only:integer_text,real_text
  use r2_framebuffer
  use r2_font
  use native_structure
@@ -12,7 +13,7 @@ module native_molecule_view
  public :: molecule_icon,mv_prepare,mv_si,mv_yaw,mv_pitch,mv_dist,mv_show,mv_col,mv_spin,mv_cut,mv_clip,mv_open,mv_draw,mv_pick,mv_clear,mv_tick,mv_show_name,mv_col_name,mv_np,mv_pk,mv_sx,mv_sy,mv_sz,mv_rg
  integer,save::logo_structure=1
  real(c_double),parameter::pi=3.141592653589793d0
- integer(c_int32_t),parameter::c_ink=int(z'FFF3E0EA',c_int32_t),c_orange=int(z'FF649BFF',c_int32_t),c_purple=int(z'FFC99ACB',c_int32_t),c_cyan=int(z'FFDCDC60',c_int32_t),c_green=int(z'FF8CFF6E',c_int32_t),c_yellow=int(z'FF46D2FF',c_int32_t)
+ integer(c_int32_t),parameter::c_ink=int(z'FFF5ECF2',c_int32_t),c_orange=int(z'FF76ABFF',c_int32_t),c_purple=int(z'FFE0B2D6',c_int32_t),c_cyan=int(z'FFDCDC60',c_int32_t),c_green=int(z'FF8CFF6E',c_int32_t),c_yellow=int(z'FF46D2FF',c_int32_t)
  real(c_double),save::vx,vy,vw,vh,fcam,dcam,qcam(4)=[1d0,0d0,0d0,0d0],lit(3),woff(3)=0,wsc=1,cb(4)=[0d0,0d0,1d4,1d4]
  real(4),allocatable,save::zb(:,:)
  integer,save::zx0,zy0,zw=0,zh=0
@@ -195,8 +196,8 @@ contains
  contains
   function inum(m) result(t)
    integer,intent(in)::m
-   character(len=12)::t
-   write(t,'(i0)')m
+   character(len=32)::t
+   t=integer_text(m)
   end function
   function atom_name(i) result(t)
    integer,intent(in)::i
@@ -335,14 +336,17 @@ contains
   real(c_double),intent(in)::v
   integer,intent(in)::d
   character(len=16)::s
-  integer::q,sc,k
-  character(len=16)::a
-  sc=10**d;q=nint(abs(v)*sc);write(a,'(i0)')q/sc;s=trim(a)
-  if(d>0)then
-   write(a,'(i0)')mod(q,sc);k=len_trim(a)
-   s=trim(s)//'.'//repeat('0',d-k)//trim(a)
-  end if
-  if(v<0.and.q>0)s='-'//trim(s)
+  character(len=40)::field
+  integer::k
+  ! Fixed-width label. Never clip a number or display a rounded negative zero.
+  field=real_text(v,d);s='NA'
+  if(len_trim(field)>len(s))return
+  s=field(1:len(s))
+  if(field(1:1)/='-')return
+  do k=2,len_trim(field)
+   if(field(k:k)/='0'.and.field(k:k)/='.')return
+  end do
+  s=field(2:len(s)+1)
  end function
 ! @nativefn NR2-ANI-F0013
 

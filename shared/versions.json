@@ -1,14 +1,14 @@
 {
- "oi": "OI15.09",
+ "oi": "OI15.21-P10l",
  "update": 162,
- "siteFiles": 633,
- "payloadSha256": "7ac438b230326d59ada4173e38f48f000fb61d7d8383ccf3b257fe6d33acd182",
+ "siteFiles": 637,
+ "payloadSha256": "7260670ac7830f45ad3c7a0b838526050e935d05bbfe055bcb214de11b92bd77",
  "components": [
   {
    "name": "Console and navigation",
-   "vi": "2.08",
-   "files": 71,
-   "sha256": "c6609ae00cbf48ae41bfa42b12b1512994f2793ae28e74cf07368a7d55734bad",
+   "vi": "2.20",
+   "files": 68,
+   "sha256": "0e8c31b4818579b522c926c3930c1449cc86611086b59b275296f5da311cc40d",
    "depends": [],
    "paths": [
     "NAMES.md",
@@ -29,10 +29,6 @@
     "linked-curve.js",
     "native-destinations.js",
     "radial-layout.js",
-    "research/persistence.png",
-    "research/prame-qpcr.html",
-    "research/prame.html",
-    "research/timeline.png",
     "shared/browser-platform.js",
     "shared/chapter-evidence/audit-fixture.js",
     "shared/chapter-evidence/audit.css",
@@ -43,6 +39,7 @@
     "shared/chapter-evidence/thermal.html",
     "shared/chapter-evidence/thermal.js",
     "shared/console-native.js",
+    "shared/display.css",
     "shared/document-back.js",
     "shared/examination-models.js",
     "shared/examination.js",
@@ -80,14 +77,15 @@
     "shared/voice/en-us-0.15.tar.gz",
     "shared/voice/vosk.js",
     "shared/workspace-transfer.js",
+    "shared/workspace.css",
     "tests/iq_exports.py"
    ]
   },
   {
    "name": "MISSY analysis",
-   "vi": "5.09",
+   "vi": "5.21",
    "files": 53,
-   "sha256": "d53882b3a89dffca78084e1e813052baddfa341e433be8733415a801b18af1ca",
+   "sha256": "cd949f70815937e4c6caf27f1e9e32a56bc875c6cc96e97ae7bc75fcf7a218b7",
    "depends": [],
    "paths": [
     "investigations/analysis-steps.js",
@@ -147,9 +145,9 @@
   },
   {
    "name": "MISSY IXO IQ",
-   "vi": "3.09",
+   "vi": "3.12",
    "files": 2,
-   "sha256": "3eddb26a6c05367183e551e3ad6a384d942316c850e31030bd237890a0182f7b",
+   "sha256": "c8dda8d0174e69f77b4db111c804bf8032d313998e1b576bfc27e4ff17f2ef6d",
    "depends": [],
    "paths": [
     "lightcycler/LightCycler480_Instrument_QC_Verification_Improved.html",
@@ -158,9 +156,9 @@
   },
   {
    "name": "R2 workspace",
-   "vi": "1.04",
+   "vi": "1.16",
    "files": 41,
-   "sha256": "17db5e3279165b1ba5e9026762ee163b8977619cb1bd4ed85786c51d603ca1a8",
+   "sha256": "74e2939eabb9d81a7b136106e8aa31232a8384501149e750e1898740a4c8fb1b",
    "depends": [],
    "paths": [
     "r2/LICENSE",
@@ -208,9 +206,9 @@
   },
   {
    "name": "CATRINA workspace",
-   "vi": "1.02",
+   "vi": "1.08",
    "files": 388,
-   "sha256": "aa921e78774df832de52155965af59ea5be762bbf2094e744c5e7d660347399f",
+   "sha256": "049d031a2b2379a5ebbd939064de87684178d932ae669bb42dcce11039411c46",
    "depends": [],
    "paths": [
     "catrina/LICENSE",
@@ -605,9 +603,9 @@
   },
   {
    "name": "R2 Fortran",
-   "vi": "1.13",
-   "files": 34,
-   "sha256": "101dd82bba22cb9ce555afd628d6230936744395b46294ea9492a9a36207f44e",
+   "vi": "1.16",
+   "files": 38,
+   "sha256": "15c87e51656938744b3a00d2c8b669dcd75424926ea3c6b0beec4c09f06ea59b",
    "depends": [
     "profile_codec"
    ],
@@ -629,6 +627,7 @@
     "shared/tools/R2/native_scenarios.f90",
     "shared/tools/R2/native_schematic.f90",
     "shared/tools/R2/native_structure.f90",
+    "shared/tools/R2/native_sys_gnu.f90",
     "shared/tools/R2/native_sys_wasm.f90",
     "shared/tools/R2/native_theatre.f90",
     "shared/tools/R2/native_ui.f90",
@@ -644,15 +643,18 @@
     "shared/tools/R2/r2_statistics.f90",
     "shared/tools/R2/r2_thermal.f90",
     "shared/tools/R2/stdlib_browser_stats.f90",
+    "shared/tools/R2/tests/poisson_bound.c",
+    "shared/tools/R2/tests/profile_codec_check.f90",
+    "shared/tools/R2/tests/ui_display_check.f90",
     "shared/tools/R2/tests/variation_check.f90",
     "shared/tools/R2/wasm-product.json"
    ]
   },
   {
    "name": "CATRINA Fortran",
-   "vi": "1.13",
-   "files": 30,
-   "sha256": "bf0946a8ad099355eef8fca936fb1ed5ae85740a9ad6c821869ee69c1470c02f",
+   "vi": "1.16",
+   "files": 33,
+   "sha256": "006b4c93f9e2a15674ec7fb2c23f3523f30598a393702508e60117d9418d4af3",
    "depends": [
     "profile_codec"
    ],
@@ -684,6 +686,9 @@
     "shared/tools/CATRINA/run_sidecars.f90",
     "shared/tools/CATRINA/sensor_tables.f90",
     "shared/tools/CATRINA/tests/cq_variation_check.f90",
+    "shared/tools/CATRINA/tests/profile_codec_check.f90",
+    "shared/tools/CATRINA/tests/ui_display_check.f90",
+    "shared/tools/CATRINA/tests/well_command_check.f90",
     "shared/tools/CATRINA/therapy_io.f90",
     "shared/tools/CATRINA/therapy_model.f90",
     "shared/tools/CATRINA/wasm-product.json"
@@ -691,9 +696,9 @@
   },
   {
    "name": "Shared alerts",
-   "vi": "4.08",
+   "vi": "4.20",
    "files": 6,
-   "sha256": "ad0ec0456be7a1be0f84706a3f9354f8c3668401d0ba735e20acbd30c5b4e738",
+   "sha256": "d9e3e11805d8c28d2d6fc8d6eb32ccb96cf236e08061ead4e5e7981a973d4feb",
    "depends": [],
    "paths": [
     "ALERTS.md",
@@ -706,9 +711,9 @@
   },
   {
    "name": "profile_codec",
-   "vi": "1.00",
+   "vi": "1.01",
    "files": 2,
-   "sha256": "721364af644dc64e41e16ea85865063862fbe839119bc8d0ad2ef5ae07e94bd3",
+   "sha256": "38d2ffd8e6ae394d18bad58785eff4d617074d93a7194b14bc8af7df9c45b3e7",
    "depends": [],
    "paths": [
     "shared/tools/CATRINA/profile_codec.f90",

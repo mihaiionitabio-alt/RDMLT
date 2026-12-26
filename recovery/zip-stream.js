@@ -195,4 +195,4 @@ function createWriter (underlyingSource) {
   })
 }
 
-window.ZIP = createWriter
+export {createWriter}
