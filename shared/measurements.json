@@ -1,0 +1,2422 @@
+{
+  "schema": "missy.measurements/1",
+  "version": "1.1.0",
+  "description": "Field meanings in selected MISSY exports. Match by artifact and exact field name. A shared ID describes a quantity, not equivalence of runs or sources.",
+  "policy": {
+    "missing": [
+      null,
+      ""
+    ],
+    "absent": "missing",
+    "nonFinite": "invalid",
+    "zero": "preserve",
+    "duplicates": "preserve",
+    "conversion": "none",
+    "key": [
+      "artifact",
+      "field"
+    ],
+    "scope": "Selected numerical fields. Source paths are relative to the installed site. Anchors are literal strings in the cited writer. Legacy aliases are marked.",
+    "paths": "Use keys on a selected record. Dots in a field denote a nested object. Array fields preserve position and null entries.",
+    "workspaces": "Shared exports specify all applicable workspaces in workspaces. Otherwise use module.",
+    "units": "For chart-dependent units use the column named by unitField or axisField. Comparison grid scales use the metric header. Never assume a unit when it is absent."
+  },
+  "units": {
+    "cycles": "cycles",
+    "degC": "°C",
+    "ms": "ms",
+    "s": "s",
+    "count": "count",
+    "mA": "mA",
+    "rpm": "rpm",
+    "counts": "net counts",
+    "source": "source units",
+    "sourcePerDegC": "source units/°C",
+    "degCPerS": "°C/s",
+    "h": "hours",
+    "min": "minutes",
+    "unix": "Unix ms",
+    "ratio": "factor",
+    "fraction": "fraction",
+    "raw": "raw counts",
+    "squared": "counts²",
+    "slope": "net counts/cycle",
+    "mC": "m°C",
+    "ng": "ng/reaction",
+    "uL": "µL",
+    "uM": "µM",
+    "pct": "%",
+    "msCycle": "ms/cycle",
+    "stdSlope": "cycles/log10(copies)",
+    "axis": "axis units",
+    "metric": "metric units",
+    "chart": "chart units",
+    "x": "×"
+  },
+  "modules": {
+    "MISSY": {
+      "name": "MISSY",
+      "source": "investigations/missy/index.html",
+      "scope": "Imported or training runs. Preserve the active SOP, target and sample grouping.",
+      "workspaceKeys": [
+        "analysis"
+      ]
+    },
+    "IQ": {
+      "name": "MISSY IXO IQ",
+      "source": "lightcycler/LightCycler480_Instrument_QC_Verification_Improved.html",
+      "scope": "Qualification runs or practice data. Preserve instrument, protocol, lot and date.",
+      "workspaceKeys": [
+        "lc480"
+      ]
+    },
+    "R2": {
+      "name": "MISSY R2 F90",
+      "source": "shared/tools/R2/native_rdmlt.f90",
+      "scope": "Native simulator outputs. Keep the filed run, assay, well and acquisition index.",
+      "workspaceKeys": [
+        "r2"
+      ]
+    },
+    "CATRINA": {
+      "name": "MISSY CATRINA",
+      "source": "shared/tools/CATRINA/therapy_io.f90",
+      "scope": "Teaching or imported traces. Preserve run origin, reaction, channel and analysis origin.",
+      "workspaceKeys": [
+        "catrina",
+        "catrina-home"
+      ]
+    }
+  },
+  "artifacts": {
+    "missy.target": {
+      "module": "MISSY",
+      "name": "results_by_target.csv",
+      "anchor": "function sopInterpretationRowsBase("
+    },
+    "iq.summary": {
+      "module": "IQ",
+      "name": "qc_summary.csv",
+      "anchor": "function csvSummary("
+    },
+    "iq.well": {
+      "module": "IQ",
+      "name": "per_well_metrics.csv",
+      "anchor": "function csvMetrics("
+    },
+    "iq.amp": {
+      "module": "IQ",
+      "name": "amplification_curves.csv",
+      "anchor": "function csvAmp("
+    },
+    "iq.melt": {
+      "module": "IQ",
+      "name": "melting_curves.csv",
+      "anchor": "function csvMelt("
+    },
+    "iq.grid": {
+      "module": "IQ",
+      "name": "Instrument comparison CSV",
+      "anchor": "metric.value==='cq'?'cq_mean_cycles'",
+      "source": "lightcycler/results-export.js"
+    },
+    "iq.trend": {
+      "module": "IQ",
+      "name": "Trend CSV",
+      "anchor": "function trendRows(",
+      "evidence": "run._tmpMed=tmp.mean"
+    },
+    "r2.telemetry": {
+      "module": "R2",
+      "name": "source/simulator-record.json",
+      "anchor": "subroutine write_record_json(",
+      "records": "$.telemetry[*]"
+    },
+    "r2.wells": {
+      "module": "R2",
+      "name": "analysis/assay-detail.json",
+      "anchor": "subroutine write_assay_detail(",
+      "records": "$.*.amp.wells[*]",
+      "arrayFields": [
+        "baseline.corrected",
+        "baseline.window"
+      ]
+    },
+    "cat.reactions": {
+      "module": "CATRINA",
+      "name": "analysis/reactions.tsv",
+      "anchor": "'acquired_points'//tab//'stored_Cq'"
+    },
+    "cat.amp": {
+      "module": "CATRINA",
+      "name": "telemetry/fluorescence.tsv",
+      "anchor": "'reaction'//tab//'cycle'//tab//'fluorescence'"
+    },
+    "cat.profile": {
+      "module": "CATRINA",
+      "name": "therapy-profile.json",
+      "anchor": "subroutine therapy_write_profile(",
+      "records": "$",
+      "arrayFields": [
+        "crosstalkMatrix",
+        "oligoStockUM",
+        "oligoFinalUM"
+      ]
+    },
+    "missy.runs": {
+      "module": "MISSY",
+      "name": "runs.csv",
+      "anchor": "function sopRunRows("
+    },
+    "missy.pairs": {
+      "module": "MISSY",
+      "name": "MISSY-matched-runs.csv",
+      "anchor": "function savePairs(",
+      "source": "shared/alerts.js"
+    },
+    "alerts.log": {
+      "module": "MISSY",
+      "name": "MISSY-alerts.json",
+      "anchor": "const data=records.map(",
+      "source": "shared/alerts.js",
+      "records": "$.records[*]",
+      "workspaces": [
+        "MISSY",
+        "IQ",
+        "R2",
+        "CATRINA"
+      ]
+    },
+    "alerts.review": {
+      "module": "MISSY",
+      "name": "MISSY-alerts.json · assessments",
+      "anchor": "const data=records.map(",
+      "source": "shared/alerts.js",
+      "records": "$.records[*].assessments[*]",
+      "workspaces": [
+        "MISSY",
+        "IQ",
+        "R2",
+        "CATRINA"
+      ]
+    },
+    "iq.acquire": {
+      "module": "IQ",
+      "name": "acquisition_records_v2.csv",
+      "anchor": "function csvAcquisitionRecords("
+    },
+    "iq.plot": {
+      "module": "IQ",
+      "name": "Chart points CSV",
+      "anchor": "window.missyExportRows=function(el)"
+    },
+    "iq.plate": {
+      "module": "IQ",
+      "name": "Plate CSV",
+      "anchor": "function plate(r,metric)",
+      "source": "lightcycler/results-export.js"
+    },
+    "iq.figure.amp": {
+      "module": "IQ",
+      "name": "Amplification figure CSV",
+      "anchor": "return [output.amp, output.melt].map(",
+      "source": "lightcycler/results-export.js"
+    },
+    "iq.figure.melt": {
+      "module": "IQ",
+      "name": "Melting figure CSV",
+      "anchor": "return [output.amp, output.melt].map(",
+      "source": "lightcycler/results-export.js"
+    },
+    "r2.optics": {
+      "module": "R2",
+      "name": "Simulator record / optical",
+      "anchor": "subroutine write_record_json(",
+      "records": "$.optical[*]"
+    },
+    "r2.sensors": {
+      "module": "R2",
+      "name": "Simulator record / sensorObservations",
+      "anchor": "subroutine write_record_json(",
+      "records": "$.sensorObservations[*]"
+    },
+    "r2.events": {
+      "module": "R2",
+      "name": "Simulator record / events",
+      "anchor": "subroutine write_record_json(",
+      "records": "$.events[*]"
+    },
+    "r2.assay": {
+      "module": "R2",
+      "name": "Assay detail / channel",
+      "anchor": "subroutine write_assay_detail(",
+      "records": "$.*",
+      "arrayFields": [
+        "tables.cycles",
+        "tables.amp",
+        "amp.cycles"
+      ]
+    }
+  },
+  "measurements": [
+    {
+      "id": "cq.mean",
+      "label": "Mean Cq",
+      "unit": "cycles",
+      "kind": "number",
+      "note": "The averaging group depends on the export. Group size and the active rule matter."
+    },
+    {
+      "id": "cq.sd",
+      "label": "Cq standard deviation",
+      "unit": "cycles",
+      "kind": "number",
+      "note": "Spread of the Cq values in the group. A reported zero is distinct from a missing estimate."
+    },
+    {
+      "id": "cq.cutoff",
+      "label": "Cq cut-off",
+      "unit": "cycles",
+      "kind": "number",
+      "note": "Configured comparison limit for an SOP target. This is a rule parameter."
+    },
+    {
+      "id": "cq.stored",
+      "label": "Source Cq",
+      "unit": "cycles",
+      "kind": "number",
+      "note": "A crossing point reported by the source file."
+    },
+    {
+      "id": "cq.analysis",
+      "label": "Analysis Cq",
+      "unit": "cycles",
+      "kind": "number",
+      "note": "Inspect the origin before treating this value as recalculated."
+    },
+    {
+      "id": "counts.replicates",
+      "label": "Replicates used",
+      "unit": "count",
+      "kind": "integer",
+      "note": "Number of replicates included in the group."
+    },
+    {
+      "id": "counts.detected",
+      "label": "Replicates detected",
+      "unit": "count",
+      "kind": "integer",
+      "note": "Count under the active group rule. Zero remains zero."
+    },
+    {
+      "id": "counts.cq",
+      "label": "Cq observations",
+      "unit": "count",
+      "kind": "integer",
+      "note": "Number of Cq observations in the qualification summary."
+    },
+    {
+      "id": "counts.tm",
+      "label": "Tm observations",
+      "unit": "count",
+      "kind": "integer",
+      "note": "Number of melting temperatures in the qualification summary."
+    },
+    {
+      "id": "counts.acquired",
+      "label": "Acquired points",
+      "unit": "count",
+      "kind": "integer",
+      "note": "Recorded points for the reaction. Zero can coexist with a source Cq."
+    },
+    {
+      "id": "amp.cycle",
+      "label": "Acquisition cycle",
+      "unit": "cycles",
+      "kind": "number",
+      "note": "Cycle coordinate on an amplification trace. Use the actual acquired points."
+    },
+    {
+      "id": "amp.signal",
+      "label": "Amplification fluorescence",
+      "unit": "source",
+      "kind": "number",
+      "note": "The fluorescence scale comes from the source and channel. Do not equate different detector scales."
+    },
+    {
+      "id": "amp.corrected",
+      "label": "Baseline-corrected net signal",
+      "unit": "counts",
+      "kind": "number",
+      "note": "Simulated net detector counts after baseline subtraction. A negative corrected signal can be valid."
+    },
+    {
+      "id": "melt.signal",
+      "label": "Melting fluorescence",
+      "unit": "source",
+      "kind": "number",
+      "note": "Signal paired with a temperature in a specific melt set and channel."
+    },
+    {
+      "id": "melt.temperature",
+      "label": "Melt scan temperature",
+      "unit": "degC",
+      "kind": "number",
+      "note": "Temperature coordinate of a reading in the melting trace."
+    },
+    {
+      "id": "melt.slope",
+      "label": "Negative fluorescence derivative",
+      "unit": "sourcePerDegC",
+      "kind": "number",
+      "note": "Change in the source signal per degree, with sign reversed. Keep the original channel and melt set."
+    },
+    {
+      "id": "tm.well",
+      "label": "Well amplicon Tm",
+      "unit": "degC",
+      "kind": "number",
+      "note": "Melting temperature for an individual well."
+    },
+    {
+      "id": "tm.mean",
+      "label": "Mean amplicon Tm",
+      "unit": "degC",
+      "kind": "number",
+      "note": "Mean melting temperature across included PCR wells."
+    },
+    {
+      "id": "tm.sd",
+      "label": "Amplicon Tm standard deviation",
+      "unit": "degC",
+      "kind": "number",
+      "note": "Spread of melting temperatures across included PCR wells."
+    },
+    {
+      "id": "tm.delta",
+      "label": "Melting temperature difference",
+      "unit": "degC",
+      "kind": "number",
+      "note": "Temperature difference between the specified melt sets. Keep the subtraction order."
+    },
+    {
+      "id": "sim.time",
+      "label": "Simulation time",
+      "unit": "ms",
+      "kind": "integer",
+      "note": "Elapsed simulation time. Never use a timestamp alone as a unique reading ID."
+    },
+    {
+      "id": "sim.cycle",
+      "label": "Instrument cycle",
+      "unit": "cycles",
+      "kind": "integer",
+      "note": "Cycle recorded with the simulator state. Several telemetry records can share the same cycle."
+    },
+    {
+      "id": "thermal.setpoint",
+      "label": "Programmed setpoint",
+      "unit": "degC",
+      "kind": "number",
+      "note": "Controller target temperature. Compare with measurements from the same time and run."
+    },
+    {
+      "id": "thermal.block",
+      "label": "Block zone temperature",
+      "unit": "degC",
+      "kind": "number",
+      "note": "Simulated block temperature for the indicated zone. Keep zone identity."
+    },
+    {
+      "id": "thermal.lid",
+      "label": "Lid temperature",
+      "unit": "degC",
+      "kind": "number",
+      "note": "Simulated temperature of the lid."
+    },
+    {
+      "id": "thermal.heatsink",
+      "label": "Heatsink temperature",
+      "unit": "degC",
+      "kind": "number",
+      "note": "Simulated heatsink reading. Ambient and block temperatures are separate quantities."
+    },
+    {
+      "id": "thermal.current",
+      "label": "Thermoelectric current",
+      "unit": "mA",
+      "kind": "number",
+      "note": "Current for the indicated simulated thermoelectric channel."
+    },
+    {
+      "id": "thermal.fan",
+      "label": "Fan speed",
+      "unit": "rpm",
+      "kind": "integer",
+      "note": "Simulated rotational speed."
+    },
+    {
+      "id": "config.lid",
+      "label": "Configured lid temperature",
+      "unit": "degC",
+      "kind": "number",
+      "note": "Temperature in the profile. A configured value does not establish a measurement."
+    },
+    {
+      "id": "config.ramp",
+      "label": "Configured ramp rate",
+      "unit": "degCPerS",
+      "kind": "number",
+      "note": "Temperature ramp setting in the exported profile."
+    },
+    {
+      "id": "config.hold",
+      "label": "Configured hold duration",
+      "unit": "s",
+      "kind": "number",
+      "note": "Duration in the exported profile for the specified step."
+    },
+    {
+      "id": "counts.omit",
+      "unit": "count",
+      "label": "Omitted replicates",
+      "note": "Blank when none are recorded by this writer. Consult the run evidence before substituting a zero.",
+      "kind": "integer"
+    },
+    {
+      "id": "counts.above",
+      "unit": "count",
+      "label": "Above cut-off",
+      "note": "The writer leaves zero counts blank. Interpret in the context of this target.",
+      "kind": "integer"
+    },
+    {
+      "id": "quantity.source",
+      "unit": "source",
+      "label": "Reported quantity",
+      "note": "Use only with the source calibration and unit.",
+      "kind": "number"
+    },
+    {
+      "id": "counts.outcome",
+      "unit": "count",
+      "label": "Outcome rows",
+      "note": "Counts rows with this outcome. Invalid includes invalid runs. Excludes controls and standards.",
+      "kind": "integer"
+    },
+    {
+      "id": "counts.failure",
+      "unit": "count",
+      "label": "Control failures",
+      "note": "Counts control failure rows separately from other outcomes.",
+      "kind": "integer"
+    },
+    {
+      "id": "time.duration",
+      "unit": "min",
+      "label": "Run duration",
+      "note": "Elapsed time in minutes, rounded to one decimal place.",
+      "kind": "number"
+    },
+    {
+      "id": "time.delay",
+      "unit": "h",
+      "label": "Edit interval",
+      "note": "Time from run end to last change, rounded to two decimal places.",
+      "kind": "number"
+    },
+    {
+      "id": "chart.value",
+      "unit": "chart",
+      "label": "Chart observation",
+      "note": "Read the unit in the same side of this row. Cumulative sums use standard deviations.",
+      "kind": "number"
+    },
+    {
+      "id": "chart.limit",
+      "unit": "chart",
+      "label": "Chart limit",
+      "note": "Same unit as the associated observation. Blank when unavailable.",
+      "kind": "number"
+    },
+    {
+      "id": "chart.spread",
+      "unit": "chart",
+      "label": "Spread",
+      "note": "Read the unit on the same side of the row. Omitted on charts without spread.",
+      "kind": "number"
+    },
+    {
+      "id": "counts.flags",
+      "unit": "count",
+      "label": "Point flags",
+      "note": "Number of flags on this observation. Do not equate this with the number of affected runs.",
+      "kind": "integer"
+    },
+    {
+      "id": "alarm.time",
+      "unit": "unix",
+      "label": "Event time",
+      "note": "Absolute timestamp in milliseconds since the Unix epoch. Use the record sequence to distinguish simultaneous events.",
+      "kind": "integer"
+    },
+    {
+      "id": "counts.lines",
+      "unit": "count",
+      "label": "Evidence lines",
+      "note": "Evidence lines in this record.",
+      "kind": "integer"
+    },
+    {
+      "id": "counts.recurrence",
+      "unit": "count",
+      "label": "Alert recurrences",
+      "note": "Returns of the same event in the source session after the first occurrence. A continuing alert is not a recurrence.",
+      "kind": "integer"
+    },
+    {
+      "id": "tm.median",
+      "unit": "degC",
+      "label": "Median melt temperature",
+      "note": "Keep the named melt set and peak.",
+      "kind": "number"
+    },
+    {
+      "id": "tm.range",
+      "unit": "degC",
+      "label": "Melt temperature range",
+      "note": "Maximum minus minimum for this set and peak.",
+      "kind": "number"
+    },
+    {
+      "id": "tm.deltaMedian",
+      "unit": "degC",
+      "label": "Median paired difference",
+      "note": "Median of B minus A for the specified peak.",
+      "kind": "number"
+    },
+    {
+      "id": "tm.deltaRange",
+      "unit": "degC",
+      "label": "Paired difference range",
+      "note": "Maximum minus minimum of B minus A for the specified peak.",
+      "kind": "number"
+    },
+    {
+      "id": "tm.peak",
+      "unit": "degC",
+      "label": "Melt peak temperature",
+      "note": "Well temperature for the indicated melt set and peak.",
+      "kind": "number"
+    },
+    {
+      "id": "counts.excluded",
+      "unit": "count",
+      "label": "Excluded wells",
+      "note": "Keep the exclusion scope and instrument run.",
+      "kind": "integer"
+    },
+    {
+      "id": "amp.background",
+      "unit": "raw",
+      "label": "Background signal",
+      "note": "Raw 510 signal over cycles 2 to 6.",
+      "kind": "number"
+    },
+    {
+      "id": "amp.dynamics",
+      "unit": "raw",
+      "label": "Signal dynamics",
+      "note": "Raw 640 signal dynamics.",
+      "kind": "number"
+    },
+    {
+      "id": "cq.limit",
+      "unit": "cycles",
+      "label": "Cq profile limit",
+      "note": "Use the active qualification profile for this run.",
+      "kind": "number"
+    },
+    {
+      "id": "tm.limit",
+      "unit": "degC",
+      "label": "Tm profile limit",
+      "note": "Use the active qualification profile for this run.",
+      "kind": "number"
+    },
+    {
+      "id": "plot.scale",
+      "unit": "metric",
+      "label": "Comparison scale",
+      "note": "Axis boundary shared within a comparable group. Use cycles for Cq and °C for Tm. This is not a pass criterion.",
+      "kind": "number"
+    },
+    {
+      "id": "acq.time",
+      "unit": "ms",
+      "label": "Acquisition time",
+      "note": "Recorded time in milliseconds. Use acquisition index, channel and well for identity.",
+      "kind": "number"
+    },
+    {
+      "id": "acq.integration",
+      "unit": "ms",
+      "label": "Integration duration",
+      "note": "Recorded integration interval.",
+      "kind": "number"
+    },
+    {
+      "id": "acq.ref",
+      "unit": "source",
+      "label": "Recorded reference",
+      "note": "Reference from the instrument record.",
+      "kind": "number"
+    },
+    {
+      "id": "acq.factor",
+      "unit": "ratio",
+      "label": "Recorded scaling factor",
+      "note": "Read directly from the acquisition record.",
+      "kind": "number"
+    },
+    {
+      "id": "acq.signal",
+      "unit": "source",
+      "label": "Raw fluorescence",
+      "note": "Recorded value for this acquisition, channel and plate position.",
+      "kind": "number"
+    },
+    {
+      "id": "plot.coordinate",
+      "unit": "axis",
+      "label": "Plot coordinate",
+      "note": "Use the associated axis label for the quantity and unit.",
+      "kind": "number"
+    },
+    {
+      "id": "plot.plate",
+      "unit": "metric",
+      "label": "Plate reading",
+      "note": "Keep metric and unit from this row.",
+      "kind": "number"
+    },
+    {
+      "id": "acq.temperature",
+      "unit": "degC",
+      "label": "Acquisition temperature",
+      "note": "Recorded temperature for this acquisition.",
+      "kind": "number"
+    },
+    {
+      "id": "thermal.ref",
+      "unit": "degC",
+      "label": "Reference temperature",
+      "note": "Mean of independent secondary block sensors.",
+      "kind": "number"
+    },
+    {
+      "id": "thermal.drive",
+      "unit": "fraction",
+      "label": "Drive duty",
+      "note": "Signed for zone drives. Keep the device and zone.",
+      "kind": "number"
+    },
+    {
+      "id": "thermal.gap",
+      "unit": "degC",
+      "label": "Sensor gap",
+      "note": "Difference between primary and secondary sensors.",
+      "kind": "number"
+    },
+    {
+      "id": "thermal.zone",
+      "unit": "mC",
+      "label": "Optical window temperature",
+      "note": "Zone temperature in millidegrees Celsius at a window boundary.",
+      "kind": "number"
+    },
+    {
+      "id": "thermal.max",
+      "unit": "degC",
+      "label": "Maximum hold error",
+      "note": "Largest temperature error in the recorded holds.",
+      "kind": "number"
+    },
+    {
+      "id": "thermal.rms",
+      "unit": "degC",
+      "label": "RMS hold error",
+      "note": "Root mean square temperature error across holds.",
+      "kind": "number"
+    },
+    {
+      "id": "thermal.diff",
+      "unit": "degC",
+      "label": "Maximum zone difference",
+      "note": "Largest separation of block temperatures.",
+      "kind": "number"
+    },
+    {
+      "id": "thermal.peak",
+      "unit": "degC",
+      "label": "Maximum block temperature",
+      "note": "Highest recorded block temperature.",
+      "kind": "number"
+    },
+    {
+      "id": "opt.periods",
+      "unit": "count",
+      "label": "Optical periods",
+      "note": "Periods in this optical integration.",
+      "kind": "integer"
+    },
+    {
+      "id": "opt.sum",
+      "unit": "raw",
+      "label": "Detector sum",
+      "note": "Total detector counts for the specified illumination state.",
+      "kind": "number"
+    },
+    {
+      "id": "opt.ref",
+      "unit": "source",
+      "label": "Instrument reference sum",
+      "note": "Reference total for the specified illumination state.",
+      "kind": "number"
+    },
+    {
+      "id": "opt.square",
+      "unit": "squared",
+      "label": "Net sum of squares",
+      "note": "Sum of squared net readings.",
+      "kind": "number"
+    },
+    {
+      "id": "opt.net",
+      "unit": "counts",
+      "label": "Net signal",
+      "note": "Keep the indicated channel, cycle and statistic.",
+      "kind": "number"
+    },
+    {
+      "id": "opt.sat",
+      "unit": "count",
+      "label": "Saturated samples",
+      "note": "Number of saturated readings in the integration.",
+      "kind": "integer"
+    },
+    {
+      "id": "opt.cut",
+      "unit": "fraction",
+      "label": "Cleaved fraction",
+      "note": "Simulated fraction for this cycle, well and channel.",
+      "kind": "number"
+    },
+    {
+      "id": "opt.factor",
+      "unit": "ratio",
+      "label": "Light factor",
+      "note": "Simulation multiplier for this cycle and well.",
+      "kind": "number"
+    },
+    {
+      "id": "opt.model",
+      "unit": "raw",
+      "label": "Model signal",
+      "note": "Simulator detector model output.",
+      "kind": "number"
+    },
+    {
+      "id": "baseline.offset",
+      "unit": "counts",
+      "label": "Baseline intercept",
+      "note": "Fitted net signal intercept.",
+      "kind": "number"
+    },
+    {
+      "id": "baseline.slope",
+      "unit": "slope",
+      "label": "Baseline slope",
+      "note": "Fitted change in net signal per cycle.",
+      "kind": "number"
+    },
+    {
+      "id": "baseline.sd",
+      "unit": "counts",
+      "label": "Baseline residual SD",
+      "note": "Residual standard deviation of the baseline fit.",
+      "kind": "number"
+    },
+    {
+      "id": "baseline.takeoff",
+      "unit": "cycles",
+      "label": "Takeoff cycle",
+      "note": "Integer part of the positive analysis Cq. Missing without a positive crossing.",
+      "kind": "number"
+    },
+    {
+      "id": "amp.threshold",
+      "unit": "counts",
+      "label": "Net signal threshold",
+      "note": "Native fixed threshold in LED-on minus LED-off counts.",
+      "kind": "number"
+    },
+    {
+      "id": "counts.capacity",
+      "unit": "count",
+      "label": "Plate capacity",
+      "note": "Positions in the full exported plate, including unused positions.",
+      "kind": "integer"
+    },
+    {
+      "id": "config.n",
+      "unit": "count",
+      "label": "Configured count",
+      "note": "Use the indicated profile field. A planned count can differ from acquired data.",
+      "kind": "integer"
+    },
+    {
+      "id": "config.cq",
+      "unit": "cycles",
+      "label": "Configured baseline Cq",
+      "note": "Profile setting for the simulated target or reference.",
+      "kind": "number"
+    },
+    {
+      "id": "config.eff",
+      "unit": "ratio",
+      "label": "Amplification factor",
+      "note": "Factor per cycle, not a percent.",
+      "kind": "number"
+    },
+    {
+      "id": "config.signal",
+      "unit": "source",
+      "label": "Net threshold",
+      "note": "Net signal on the simulation scale.",
+      "kind": "number"
+    },
+    {
+      "id": "config.yield",
+      "unit": "fraction",
+      "label": "RT yield",
+      "note": "Fraction in the profile.",
+      "kind": "number"
+    },
+    {
+      "id": "config.sd",
+      "unit": "cycles",
+      "label": "Maximum replicate SD",
+      "note": "Profile threshold for replicate variability.",
+      "kind": "number"
+    },
+    {
+      "id": "config.speed",
+      "unit": "msCycle",
+      "label": "Playback interval",
+      "note": "Simulation timing per cycle. Distinct from a physical hold.",
+      "kind": "number"
+    },
+    {
+      "id": "config.copy",
+      "unit": "ratio",
+      "label": "Copy calibration",
+      "note": "Research model calibration factor.",
+      "kind": "number"
+    },
+    {
+      "id": "config.slope",
+      "unit": "stdSlope",
+      "label": "Standard curve slope",
+      "note": "Configured change in Cq per log10 copy increment.",
+      "kind": "number"
+    },
+    {
+      "id": "config.intercept",
+      "unit": "cycles",
+      "label": "Standard curve intercept",
+      "note": "Configured Cq at one copy.",
+      "kind": "number"
+    },
+    {
+      "id": "config.mass",
+      "unit": "ng",
+      "label": "DNA mass",
+      "note": "Configured mass per reaction.",
+      "kind": "number"
+    },
+    {
+      "id": "config.cross",
+      "unit": "fraction",
+      "label": "Crosstalk coefficient",
+      "note": "Keep matrix order and channel labels.",
+      "kind": "number"
+    },
+    {
+      "id": "config.shift",
+      "unit": "cycles",
+      "label": "Multiplex shift",
+      "note": "Configured Cq penalty.",
+      "kind": "number"
+    },
+    {
+      "id": "config.volume",
+      "unit": "uL",
+      "label": "Configured volume",
+      "note": "Keep reaction, template and dead volumes separate.",
+      "kind": "number"
+    },
+    {
+      "id": "config.mix",
+      "unit": "x",
+      "label": "Mix strength",
+      "note": "Stock multiple in the exported profile.",
+      "kind": "number"
+    },
+    {
+      "id": "config.excess",
+      "unit": "pct",
+      "label": "Excess",
+      "note": "Percentage in the exported profile.",
+      "kind": "number"
+    },
+    {
+      "id": "config.concentration",
+      "unit": "uM",
+      "label": "Oligo concentration",
+      "note": "Preserve array order and stock versus final scope.",
+      "kind": "number"
+    },
+    {
+      "id": "config.temp",
+      "unit": "degC",
+      "label": "Step temperature",
+      "note": "Profile setpoint for the named step.",
+      "kind": "number"
+    }
+  ],
+  "crosswalk": [
+    {
+      "artifact": "missy.target",
+      "field": "cq_mean",
+      "measurement": "cq.mean",
+      "context": "Included detected replicates for one sample and target."
+    },
+    {
+      "artifact": "missy.target",
+      "field": "cq_sd",
+      "measurement": "cq.sd",
+      "context": "Detected replicates for one sample and target."
+    },
+    {
+      "artifact": "missy.target",
+      "field": "cq_cutoff",
+      "measurement": "cq.cutoff"
+    },
+    {
+      "artifact": "missy.target",
+      "field": "replicates",
+      "measurement": "counts.replicates"
+    },
+    {
+      "artifact": "missy.target",
+      "field": "detected",
+      "measurement": "counts.detected"
+    },
+    {
+      "artifact": "missy.target",
+      "field": "omitted",
+      "measurement": "counts.omit"
+    },
+    {
+      "artifact": "missy.target",
+      "field": "above_cutoff",
+      "measurement": "counts.above"
+    },
+    {
+      "artifact": "missy.target",
+      "field": "quantity",
+      "measurement": "quantity.source"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "cq_n",
+      "measurement": "counts.cq"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "cq_mean",
+      "measurement": "cq.mean",
+      "context": "Included PCR wells on one instrument run."
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "cq_sd",
+      "measurement": "cq.sd",
+      "context": "Included PCR wells on one instrument run."
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "tm_pcr_n",
+      "measurement": "counts.tm"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "tm_pcr_mean",
+      "measurement": "tm.mean"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "tm_pcr_sd",
+      "measurement": "tm.sd"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "tmA1_median",
+      "measurement": "tm.median"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "tmA1_range",
+      "measurement": "tm.range"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "tmB1_median",
+      "measurement": "tm.median"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "tmB1_range",
+      "measurement": "tm.range"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "dTm1_median",
+      "measurement": "tm.deltaMedian"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "dTm1_range",
+      "measurement": "tm.deltaRange"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "tmA2_median",
+      "measurement": "tm.median"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "tmA2_range",
+      "measurement": "tm.range"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "tmB2_median",
+      "measurement": "tm.median"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "tmB2_range",
+      "measurement": "tm.range"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "dTm2_median",
+      "measurement": "tm.deltaMedian"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "dTm2_range",
+      "measurement": "tm.deltaRange"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "pcr_excluded",
+      "measurement": "counts.excluded"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "melt_excluded",
+      "measurement": "counts.excluded"
+    },
+    {
+      "artifact": "iq.summary",
+      "field": "total_excluded",
+      "measurement": "counts.excluded"
+    },
+    {
+      "artifact": "iq.well",
+      "field": "crossing_point",
+      "measurement": "cq.stored",
+      "context": "Available for included PCR wells. The reader excludes ambiguous positions."
+    },
+    {
+      "artifact": "iq.well",
+      "field": "tm_pcr_mix_640",
+      "measurement": "tm.well"
+    },
+    {
+      "artifact": "iq.well",
+      "field": "dTm1_B1_minus_A1",
+      "measurement": "tm.delta",
+      "context": "B1 minus A1"
+    },
+    {
+      "artifact": "iq.well",
+      "field": "dTm2_B2_minus_A2",
+      "measurement": "tm.delta",
+      "context": "B2 minus A2"
+    },
+    {
+      "artifact": "iq.well",
+      "field": "meltA_TmA1",
+      "measurement": "tm.peak"
+    },
+    {
+      "artifact": "iq.well",
+      "field": "meltB_TmB1",
+      "measurement": "tm.peak"
+    },
+    {
+      "artifact": "iq.well",
+      "field": "meltA_TmA2",
+      "measurement": "tm.peak"
+    },
+    {
+      "artifact": "iq.well",
+      "field": "meltB_TmB2",
+      "measurement": "tm.peak"
+    },
+    {
+      "artifact": "iq.well",
+      "field": "fluor510_bg_cyc2_6_raw",
+      "measurement": "amp.background"
+    },
+    {
+      "artifact": "iq.well",
+      "field": "fluor640_dynamics_raw",
+      "measurement": "amp.dynamics"
+    },
+    {
+      "artifact": "iq.amp",
+      "field": "cycle",
+      "measurement": "amp.cycle"
+    },
+    {
+      "artifact": "iq.amp",
+      "field": "fluorescence",
+      "measurement": "amp.signal"
+    },
+    {
+      "artifact": "iq.melt",
+      "field": "temperature",
+      "measurement": "melt.temperature"
+    },
+    {
+      "artifact": "iq.melt",
+      "field": "fluorescence",
+      "measurement": "melt.signal"
+    },
+    {
+      "artifact": "iq.melt",
+      "field": "neg_dF_dT",
+      "measurement": "melt.slope"
+    },
+    {
+      "artifact": "iq.grid",
+      "field": "cq_mean_cycles",
+      "measurement": "cq.mean",
+      "context": "Instrument run mean."
+    },
+    {
+      "artifact": "iq.grid",
+      "field": "amplicon_tm_mean_C",
+      "measurement": "tm.mean"
+    },
+    {
+      "artifact": "iq.grid",
+      "field": "scale_min",
+      "measurement": "plot.scale"
+    },
+    {
+      "artifact": "iq.grid",
+      "field": "scale_max",
+      "measurement": "plot.scale"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "amplicon_tm_mean_C",
+      "measurement": "tm.mean"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "amplicon_tm_median_C",
+      "measurement": "tm.mean",
+      "context": "Legacy header. The value comes from the mean despite the historical column name.",
+      "legacy": true
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_mean",
+      "measurement": "cq.mean",
+      "context": "Instrument run mean."
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_sd",
+      "measurement": "cq.sd",
+      "context": "Instrument run variation."
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_low",
+      "measurement": "cq.limit"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_high",
+      "measurement": "cq.limit"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "tm_low_C",
+      "measurement": "tm.limit"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "tm_high_C",
+      "measurement": "tm.limit"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_A2",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well A2.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_A4",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well A4.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_A7",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well A7.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_A9",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well A9.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_A11",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well A11.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_B2",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well B2.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_B4",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well B4.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_B7",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well B7.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_B9",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well B9.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_B11",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well B11.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_C2",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well C2.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_C4",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well C4.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_C7",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well C7.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_C9",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well C9.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_C11",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well C11.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_D2",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well D2.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_D4",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well D4.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_D7",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well D7.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_D9",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well D9.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_D11",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well D11.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_E2",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well E2.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_E4",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well E4.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_E7",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well E7.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_E9",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well E9.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_E11",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well E11.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_F2",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well F2.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_F4",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well F4.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_F7",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well F7.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_F9",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well F9.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_F11",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well F11.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_G2",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well G2.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_G4",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well G4.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_G7",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well G7.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_G9",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well G9.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_G11",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well G11.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_H2",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well H2.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_H4",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well H4.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_H7",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well H7.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_H9",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well H9.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "iq.trend",
+      "field": "cq_H11",
+      "measurement": "cq.stored",
+      "context": "Cq trend chart, well H11.",
+      "pattern": "well"
+    },
+    {
+      "artifact": "r2.telemetry",
+      "field": "t_ms",
+      "measurement": "sim.time"
+    },
+    {
+      "artifact": "r2.telemetry",
+      "field": "cycle",
+      "measurement": "sim.cycle"
+    },
+    {
+      "artifact": "r2.telemetry",
+      "field": "setpoint_c",
+      "measurement": "thermal.setpoint"
+    },
+    {
+      "artifact": "r2.telemetry",
+      "field": "zone1_c",
+      "measurement": "thermal.block",
+      "context": "Zone 1"
+    },
+    {
+      "artifact": "r2.telemetry",
+      "field": "zone2_c",
+      "measurement": "thermal.block",
+      "context": "Zone 2"
+    },
+    {
+      "artifact": "r2.telemetry",
+      "field": "lid_c",
+      "measurement": "thermal.lid"
+    },
+    {
+      "artifact": "r2.telemetry",
+      "field": "heatsink_c",
+      "measurement": "thermal.heatsink"
+    },
+    {
+      "artifact": "r2.telemetry",
+      "field": "i_tec1_mA",
+      "measurement": "thermal.current",
+      "context": "Channel 1"
+    },
+    {
+      "artifact": "r2.telemetry",
+      "field": "i_tec2_mA",
+      "measurement": "thermal.current",
+      "context": "Channel 2"
+    },
+    {
+      "artifact": "r2.telemetry",
+      "field": "fan_rpm",
+      "measurement": "thermal.fan"
+    },
+    {
+      "artifact": "r2.telemetry",
+      "field": "ref_c",
+      "measurement": "thermal.ref"
+    },
+    {
+      "artifact": "r2.telemetry",
+      "field": "duty1",
+      "measurement": "thermal.drive"
+    },
+    {
+      "artifact": "r2.telemetry",
+      "field": "duty2",
+      "measurement": "thermal.drive"
+    },
+    {
+      "artifact": "r2.telemetry",
+      "field": "lid_duty",
+      "measurement": "thermal.drive"
+    },
+    {
+      "artifact": "r2.telemetry",
+      "field": "fan_duty",
+      "measurement": "thermal.drive"
+    },
+    {
+      "artifact": "r2.wells",
+      "field": "cq",
+      "measurement": "cq.analysis",
+      "context": "Simulated threshold result per well."
+    },
+    {
+      "artifact": "r2.wells",
+      "field": "baseline.corrected",
+      "measurement": "amp.corrected",
+      "context": "An array indexed by the paired acquisition cycles. Keep null positions."
+    },
+    {
+      "artifact": "r2.wells",
+      "field": "baseline.window",
+      "measurement": "amp.cycle"
+    },
+    {
+      "artifact": "r2.wells",
+      "field": "baseline.intercept",
+      "measurement": "baseline.offset"
+    },
+    {
+      "artifact": "r2.wells",
+      "field": "baseline.slope",
+      "measurement": "baseline.slope"
+    },
+    {
+      "artifact": "r2.wells",
+      "field": "baseline.residualSd",
+      "measurement": "baseline.sd"
+    },
+    {
+      "artifact": "r2.wells",
+      "field": "baseline.takeoff",
+      "measurement": "baseline.takeoff"
+    },
+    {
+      "artifact": "cat.reactions",
+      "field": "stored_Cq",
+      "measurement": "cq.stored"
+    },
+    {
+      "artifact": "cat.reactions",
+      "field": "analysis_Cq",
+      "measurement": "cq.analysis",
+      "context": "Read analysis_origin. A result-only record may retain a source result."
+    },
+    {
+      "artifact": "cat.reactions",
+      "field": "acquired_points",
+      "measurement": "counts.acquired"
+    },
+    {
+      "artifact": "cat.amp",
+      "field": "cycle",
+      "measurement": "amp.cycle"
+    },
+    {
+      "artifact": "cat.amp",
+      "field": "fluorescence",
+      "measurement": "amp.signal"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "lidTemperatureC",
+      "measurement": "config.lid"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "rampCPerSecond",
+      "measurement": "config.ramp"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "activationHoldSeconds",
+      "measurement": "config.hold",
+      "context": "Activation step"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "denatureHoldSeconds",
+      "measurement": "config.hold",
+      "context": "Denaturation step"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "annealHoldSeconds",
+      "measurement": "config.hold",
+      "context": "Annealing step"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "samples",
+      "measurement": "config.n"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "extractions",
+      "measurement": "config.n"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "replicates",
+      "measurement": "config.n"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "runs",
+      "measurement": "config.n"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "minReplicates",
+      "measurement": "config.n"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "ntc",
+      "measurement": "config.n"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "blank",
+      "measurement": "config.n"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "positive",
+      "measurement": "config.n"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "noRT",
+      "measurement": "config.n"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "targetCq",
+      "measurement": "config.cq"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "referenceCq",
+      "measurement": "config.cq"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "efficiency",
+      "measurement": "config.eff"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "threshold",
+      "measurement": "config.signal"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "rtYield",
+      "measurement": "config.yield"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "replicateSD",
+      "measurement": "config.sd"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "cycleMilliseconds",
+      "measurement": "config.speed"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "copyCalibration",
+      "measurement": "config.copy"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "stdSlope",
+      "measurement": "config.slope"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "stdInterceptCq",
+      "measurement": "config.intercept"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "gDNAngPerReaction",
+      "measurement": "config.mass"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "crosstalkMatrix",
+      "measurement": "config.cross"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "multiplexPenalty",
+      "measurement": "config.shift"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "reactionVolumeUL",
+      "measurement": "config.volume"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "templateVolumeUL",
+      "measurement": "config.volume"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "deadVolumeUL",
+      "measurement": "config.volume"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "masterMixStockX",
+      "measurement": "config.mix"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "excessPercent",
+      "measurement": "config.excess"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "oligoStockUM",
+      "measurement": "config.concentration"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "oligoFinalUM",
+      "measurement": "config.concentration"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "rtTemperatureC",
+      "measurement": "config.temp"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "activationTemperatureC",
+      "measurement": "config.temp"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "denatureTemperatureC",
+      "measurement": "config.temp"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "annealTemperatureC",
+      "measurement": "config.temp"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "rtHoldSeconds",
+      "measurement": "config.hold"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "plateFormat",
+      "measurement": "counts.capacity"
+    },
+    {
+      "artifact": "cat.profile",
+      "field": "cycles",
+      "measurement": "amp.cycle",
+      "context": "Configured cycle count."
+    },
+    {
+      "artifact": "missy.runs",
+      "field": "positive",
+      "measurement": "counts.outcome",
+      "context": "Primary targets and references."
+    },
+    {
+      "artifact": "missy.runs",
+      "field": "negative",
+      "measurement": "counts.outcome",
+      "context": "Primary targets and references."
+    },
+    {
+      "artifact": "missy.runs",
+      "field": "inconclusive",
+      "measurement": "counts.outcome",
+      "context": "Primary targets and references."
+    },
+    {
+      "artifact": "missy.runs",
+      "field": "repeat",
+      "measurement": "counts.outcome",
+      "context": "Primary targets and references."
+    },
+    {
+      "artifact": "missy.runs",
+      "field": "invalid",
+      "measurement": "counts.outcome",
+      "context": "Primary targets and references."
+    },
+    {
+      "artifact": "missy.runs",
+      "field": "primary_positive",
+      "measurement": "counts.outcome",
+      "context": "Primary targets only.",
+      "pattern": "outcome"
+    },
+    {
+      "artifact": "missy.runs",
+      "field": "primary_negative",
+      "measurement": "counts.outcome",
+      "context": "Primary targets only.",
+      "pattern": "outcome"
+    },
+    {
+      "artifact": "missy.runs",
+      "field": "primary_inconclusive",
+      "measurement": "counts.outcome",
+      "context": "Primary targets only.",
+      "pattern": "outcome"
+    },
+    {
+      "artifact": "missy.runs",
+      "field": "primary_repeat",
+      "measurement": "counts.outcome",
+      "context": "Primary targets only.",
+      "pattern": "outcome"
+    },
+    {
+      "artifact": "missy.runs",
+      "field": "primary_invalid",
+      "measurement": "counts.outcome",
+      "context": "Primary targets only.",
+      "pattern": "outcome"
+    },
+    {
+      "artifact": "missy.runs",
+      "field": "reference_positive",
+      "measurement": "counts.outcome",
+      "context": "References only.",
+      "pattern": "outcome"
+    },
+    {
+      "artifact": "missy.runs",
+      "field": "reference_negative",
+      "measurement": "counts.outcome",
+      "context": "References only.",
+      "pattern": "outcome"
+    },
+    {
+      "artifact": "missy.runs",
+      "field": "reference_inconclusive",
+      "measurement": "counts.outcome",
+      "context": "References only.",
+      "pattern": "outcome"
+    },
+    {
+      "artifact": "missy.runs",
+      "field": "reference_repeat",
+      "measurement": "counts.outcome",
+      "context": "References only.",
+      "pattern": "outcome"
+    },
+    {
+      "artifact": "missy.runs",
+      "field": "reference_invalid",
+      "measurement": "counts.outcome",
+      "context": "References only.",
+      "pattern": "outcome"
+    },
+    {
+      "artifact": "missy.runs",
+      "field": "control_fail",
+      "measurement": "counts.failure"
+    },
+    {
+      "artifact": "missy.runs",
+      "field": "run_minutes",
+      "measurement": "time.duration"
+    },
+    {
+      "artifact": "missy.runs",
+      "field": "hours_run_end_to_last_change",
+      "measurement": "time.delay"
+    },
+    {
+      "artifact": "missy.pairs",
+      "field": "left_value",
+      "measurement": "chart.value",
+      "context": "Left chart. Value.",
+      "pattern": "paired",
+      "unitField": "left_unit"
+    },
+    {
+      "artifact": "missy.pairs",
+      "field": "left_secondary",
+      "measurement": "chart.value",
+      "context": "Left chart. Secondary.",
+      "pattern": "paired",
+      "unitField": "left_unit"
+    },
+    {
+      "artifact": "missy.pairs",
+      "field": "left_lower",
+      "measurement": "chart.limit",
+      "context": "Left chart. Lower.",
+      "pattern": "paired",
+      "unitField": "left_unit"
+    },
+    {
+      "artifact": "missy.pairs",
+      "field": "left_upper",
+      "measurement": "chart.limit",
+      "context": "Left chart. Upper.",
+      "pattern": "paired",
+      "unitField": "left_unit"
+    },
+    {
+      "artifact": "missy.pairs",
+      "field": "left_spread",
+      "measurement": "chart.spread",
+      "context": "Left chart. Spread.",
+      "pattern": "paired",
+      "unitField": "left_unit"
+    },
+    {
+      "artifact": "missy.pairs",
+      "field": "left_spread_upper",
+      "measurement": "chart.limit",
+      "context": "Left chart. Spread upper.",
+      "pattern": "paired",
+      "unitField": "left_unit"
+    },
+    {
+      "artifact": "missy.pairs",
+      "field": "left_flags_count",
+      "measurement": "counts.flags",
+      "context": "Left chart. Flags count.",
+      "pattern": "paired"
+    },
+    {
+      "artifact": "missy.pairs",
+      "field": "right_value",
+      "measurement": "chart.value",
+      "context": "Right chart. Value.",
+      "pattern": "paired",
+      "unitField": "right_unit"
+    },
+    {
+      "artifact": "missy.pairs",
+      "field": "right_secondary",
+      "measurement": "chart.value",
+      "context": "Right chart. Secondary.",
+      "pattern": "paired",
+      "unitField": "right_unit"
+    },
+    {
+      "artifact": "missy.pairs",
+      "field": "right_lower",
+      "measurement": "chart.limit",
+      "context": "Right chart. Lower.",
+      "pattern": "paired",
+      "unitField": "right_unit"
+    },
+    {
+      "artifact": "missy.pairs",
+      "field": "right_upper",
+      "measurement": "chart.limit",
+      "context": "Right chart. Upper.",
+      "pattern": "paired",
+      "unitField": "right_unit"
+    },
+    {
+      "artifact": "missy.pairs",
+      "field": "right_spread",
+      "measurement": "chart.spread",
+      "context": "Right chart. Spread.",
+      "pattern": "paired",
+      "unitField": "right_unit"
+    },
+    {
+      "artifact": "missy.pairs",
+      "field": "right_spread_upper",
+      "measurement": "chart.limit",
+      "context": "Right chart. Spread upper.",
+      "pattern": "paired",
+      "unitField": "right_unit"
+    },
+    {
+      "artifact": "missy.pairs",
+      "field": "right_flags_count",
+      "measurement": "counts.flags",
+      "context": "Right chart. Flags count.",
+      "pattern": "paired"
+    },
+    {
+      "artifact": "alerts.log",
+      "field": "first",
+      "measurement": "alarm.time",
+      "context": "First observed for this record."
+    },
+    {
+      "artifact": "alerts.log",
+      "field": "last",
+      "measurement": "alarm.time",
+      "context": "Last seen."
+    },
+    {
+      "artifact": "alerts.log",
+      "field": "firstInSource",
+      "measurement": "alarm.time",
+      "context": "First occurrence in the source session."
+    },
+    {
+      "artifact": "alerts.log",
+      "field": "acknowledged",
+      "measurement": "alarm.time",
+      "context": "Blank until acknowledged."
+    },
+    {
+      "artifact": "alerts.log",
+      "field": "ended",
+      "measurement": "alarm.time",
+      "context": "Blank while active."
+    },
+    {
+      "artifact": "alerts.log",
+      "field": "evidenceLines",
+      "measurement": "counts.lines"
+    },
+    {
+      "artifact": "alerts.log",
+      "field": "recurrences",
+      "measurement": "counts.recurrence"
+    },
+    {
+      "artifact": "alerts.review",
+      "field": "at",
+      "measurement": "alarm.time",
+      "context": "Time of the assessment."
+    },
+    {
+      "artifact": "iq.acquire",
+      "field": "cycle",
+      "measurement": "amp.cycle"
+    },
+    {
+      "artifact": "iq.acquire",
+      "field": "time_ms",
+      "measurement": "acq.time"
+    },
+    {
+      "artifact": "iq.acquire",
+      "field": "temperature_c",
+      "measurement": "acq.temperature"
+    },
+    {
+      "artifact": "iq.acquire",
+      "field": "integration_ms",
+      "measurement": "acq.integration"
+    },
+    {
+      "artifact": "iq.acquire",
+      "field": "reference_recorded",
+      "measurement": "acq.ref"
+    },
+    {
+      "artifact": "iq.acquire",
+      "field": "scaling_factor_recorded",
+      "measurement": "acq.factor"
+    },
+    {
+      "artifact": "iq.acquire",
+      "field": "fluorescence_raw",
+      "measurement": "acq.signal"
+    },
+    {
+      "artifact": "iq.plot",
+      "field": "x",
+      "measurement": "plot.coordinate",
+      "axisField": "x_axis"
+    },
+    {
+      "artifact": "iq.plot",
+      "field": "y",
+      "measurement": "plot.coordinate",
+      "axisField": "y_axis"
+    },
+    {
+      "artifact": "iq.plate",
+      "field": "value",
+      "measurement": "plot.plate",
+      "unitField": "unit"
+    },
+    {
+      "artifact": "iq.figure.amp",
+      "field": "cycle",
+      "measurement": "amp.cycle"
+    },
+    {
+      "artifact": "iq.figure.amp",
+      "field": "fluorescence",
+      "measurement": "amp.signal"
+    },
+    {
+      "artifact": "iq.figure.melt",
+      "field": "temperature_C",
+      "measurement": "melt.temperature"
+    },
+    {
+      "artifact": "iq.figure.melt",
+      "field": "neg_dF_dT",
+      "measurement": "melt.slope"
+    },
+    {
+      "artifact": "iq.figure.melt",
+      "field": "fluorescence",
+      "measurement": "melt.signal"
+    },
+    {
+      "artifact": "r2.optics",
+      "field": "t_start_ms",
+      "measurement": "sim.time"
+    },
+    {
+      "artifact": "r2.optics",
+      "field": "t_end_ms",
+      "measurement": "sim.time"
+    },
+    {
+      "artifact": "r2.optics",
+      "field": "cycle",
+      "measurement": "sim.cycle"
+    },
+    {
+      "artifact": "r2.optics",
+      "field": "periods",
+      "measurement": "opt.periods"
+    },
+    {
+      "artifact": "r2.optics",
+      "field": "sum_on",
+      "measurement": "opt.sum"
+    },
+    {
+      "artifact": "r2.optics",
+      "field": "sum_off",
+      "measurement": "opt.sum"
+    },
+    {
+      "artifact": "r2.optics",
+      "field": "sumsq_net",
+      "measurement": "opt.square"
+    },
+    {
+      "artifact": "r2.optics",
+      "field": "min_net",
+      "measurement": "opt.net"
+    },
+    {
+      "artifact": "r2.optics",
+      "field": "max_net",
+      "measurement": "opt.net"
+    },
+    {
+      "artifact": "r2.optics",
+      "field": "sat_samples",
+      "measurement": "opt.sat"
+    },
+    {
+      "artifact": "r2.optics",
+      "field": "ref_sum_on",
+      "measurement": "opt.ref"
+    },
+    {
+      "artifact": "r2.optics",
+      "field": "ref_sum_off",
+      "measurement": "opt.ref"
+    },
+    {
+      "artifact": "r2.optics",
+      "field": "tzone_start_mC",
+      "measurement": "thermal.zone"
+    },
+    {
+      "artifact": "r2.optics",
+      "field": "tzone_end_mC",
+      "measurement": "thermal.zone"
+    },
+    {
+      "artifact": "r2.optics",
+      "field": "cleaved_fraction",
+      "measurement": "opt.cut"
+    },
+    {
+      "artifact": "r2.optics",
+      "field": "light_factor",
+      "measurement": "opt.factor"
+    },
+    {
+      "artifact": "r2.optics",
+      "field": "model_counts",
+      "measurement": "opt.model"
+    },
+    {
+      "artifact": "r2.sensors",
+      "field": "t_ms",
+      "measurement": "sim.time"
+    },
+    {
+      "artifact": "r2.sensors",
+      "field": "gap_c",
+      "measurement": "thermal.gap"
+    },
+    {
+      "artifact": "r2.events",
+      "field": "t_ms",
+      "measurement": "sim.time"
+    },
+    {
+      "artifact": "r2.assay",
+      "field": "tables.nw",
+      "measurement": "counts.capacity"
+    },
+    {
+      "artifact": "r2.assay",
+      "field": "tables.cycles",
+      "measurement": "amp.cycle"
+    },
+    {
+      "artifact": "r2.assay",
+      "field": "amp.cycles",
+      "measurement": "amp.cycle"
+    },
+    {
+      "artifact": "r2.assay",
+      "field": "tables.amp",
+      "measurement": "opt.net"
+    },
+    {
+      "artifact": "r2.assay",
+      "field": "amp.threshold",
+      "measurement": "amp.threshold"
+    },
+    {
+      "artifact": "r2.assay",
+      "field": "options.threshold",
+      "measurement": "amp.threshold"
+    },
+    {
+      "artifact": "r2.assay",
+      "field": "thermal.holdErrMax",
+      "measurement": "thermal.max"
+    },
+    {
+      "artifact": "r2.assay",
+      "field": "thermal.holdErrRms",
+      "measurement": "thermal.rms"
+    },
+    {
+      "artifact": "r2.assay",
+      "field": "thermal.zoneDiffMax",
+      "measurement": "thermal.diff"
+    },
+    {
+      "artifact": "r2.assay",
+      "field": "thermal.blockMax",
+      "measurement": "thermal.peak"
+    }
+  ]
+}

@@ -99,6 +99,264 @@ window.MissyIQExports = (() => {
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
 
+  // MiniWall-inspired navigation. Each run keeps its source identity, even when
+  // several observations occupy the same instrument and UTC date.
+  function installComparison(controls) {
+    const grid=el('details'), toolbar=el('div'), label=el('label','Metric '),
+      metric=el('select'), swap=el('button','Swap axes'), hint=el('p'),
+      viewport=el('div'), detail=el('section');
+    grid.id='iq-comparison';
+    const style=el('style',`
+      #iq-comparison{margin:1em 0;max-width:100%;font:500 clamp(15px,.8vw,22px)/1.45 system-ui;color:var(--ms-ink,#f2ecf5)}
+      #iq-comparison summary{cursor:pointer;color:var(--ms-action,#ffae76);font-weight:700;padding:.65em 0}
+      #iq-comparison :is(button,select){min-height:44px;padding:.4em .8em;cursor:pointer;font:inherit}
+      #iq-comparison button{background:var(--ms-control,#302538);color:inherit;border:1px solid var(--ms-boundary,#b192be);border-radius:.5em}
+      #iq-comparison button:is(:hover,[aria-pressed=true]){border-color:var(--ms-focus,#70dfdf);box-shadow:inset 0 0 0 2px var(--ms-focus,#70dfdf)}
+      #iq-comparison>div:first-of-type,#iq-comparison .iq-exports{display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
+      #iq-comparison [role=region]{overflow:auto;max-height:46vh;scroll-padding:4em 1em 1em 10em}
+      #iq-comparison table{font:inherit;border-collapse:separate;border-spacing:.3em;width:100%;min-width:0;table-layout:auto;margin:0}
+      #iq-comparison :is(td,th){background:var(--ms-panel,#1f1626);color:inherit;white-space:normal;text-align:center;padding:.5em;font:inherit;vertical-align:middle;border:0;overflow-wrap:anywhere}
+      #iq-comparison th{position:sticky;z-index:1;font-weight:700;color:var(--ms-action,#ffae76)}
+      #iq-comparison thead th{top:0}
+      #iq-comparison tr th:first-child{left:0;min-width:9em;max-width:12em}
+      #iq-comparison thead th:first-child{z-index:2}
+      #iq-comparison td{min-width:12em}
+      #iq-comparison td button{display:block;width:100%;padding:.6em}
+      #iq-comparison td button:focus-visible{outline:3px solid var(--ms-focus,#70dfdf);outline-offset:2px}
+      #iq-comparison td button+button{margin-top:.55em}
+      #iq-comparison td small{display:block;font:inherit;font-size:max(14px,.86em)}
+      #iq-comparison .iq-track{display:block;margin:.6em .55em .25em;height:3px;background:var(--ms-boundary,#b192be)}
+      #iq-comparison .iq-track::before{content:'';display:block;width:.85em;height:.85em;border-radius:50%;background:var(--ms-focus,#70dfdf);position:relative;left:var(--position);transform:translate(-50%,calc(1.5px - 50%))}
+      #iq-comparison td button[data-reference] small::before{content:'Reference · ';color:var(--ms-focus,#70dfdf)}
+      #iq-comparison .iq-pair{display:flex;flex-wrap:wrap;gap:.45em;margin-block:.6em}
+      #iq-comparison .iq-pair div{flex:1 1 13em;min-width:0;background:var(--ms-panel,#1f1626);border-left:3px solid var(--ms-focus,#70dfdf);padding:.55em .75em;font-variant-numeric:tabular-nums}
+      #iq-comparison .iq-pair span{display:block}
+      #iq-comparison section{overflow-wrap:anywhere;scroll-margin-block:7em}
+      #iq-comparison img{display:block;width:min(100%,47em);height:auto;margin:.65em 0}
+    `);
+    document.head.append(style);
+    metric.id='iq-comparison-metric';
+    metric.add(new Option('Mean Cq (cycles)','cq'));
+    metric.add(new Option('Mean amplicon Tm (°C)','tm'));
+    label.append(metric);
+    swap.type='button';
+    toolbar.append(label,swap);
+    viewport.tabIndex=0;
+    viewport.setAttribute('role','region');
+    viewport.setAttribute('aria-label','Run comparison by instrument and UTC date');
+    hint.setAttribute('role','status');
+    grid.append(el('summary','Compare instruments and dates'),toolbar,hint,viewport,detail);
+    $('trendContainer').before(grid);
+    let transpose=false, selected, current, reference, returnLink;
+    const unpin=el('button');
+    unpin.type='button';unpin.hidden=true;toolbar.append(unpin);
+    function pin(item){
+      if(reference)reference.button.removeAttribute('data-reference');
+      reference=item;
+      unpin.hidden=!item;
+      if(item){
+        item.button.setAttribute('data-reference','');
+        unpin.textContent='Clear reference · Run '+item.index;
+        unpin.title=item.sn+' · '+item.day+' · '+item.r.name;
+      }
+    }
+    unpin.onclick=()=>{pin(null);closeRun(false);metric.focus()};
+    // Select by source object, never by date, serial or array position alone.
+    function showPair(item){
+      if(!reference||reference.r===item.r)return;
+      const a=reference,b=item, match=a.group===b.group&&a.group.id>0;
+      const pair=el('div');pair.className='iq-pair';
+      const readings=[a,b].map(x=>[x.r._cq?.mean,x.r._tmpMed]);
+      const delta=readings[0].map((v,i)=>match&&Number.isFinite(v)&&Number.isFinite(readings[1][i])?readings[1][i]-v:null);
+      function card(title,values,extra,sign){
+        const column=el('div');
+        column.append(el('strong',title));
+        values.forEach((v,i)=>{
+          const unit=i?' °C':' cycles',name=i?'Mean Tm':'Mean Cq';
+          column.append(el('span',name+' · '+(Number.isFinite(v)?(sign&&v>0?'+':'')+v.toFixed(3)+unit:'—')));
+        });
+        column.append(el('small',extra));pair.append(column);
+      }
+      [a,b].forEach((x,i)=>card((i?'Selected':'Reference')+' · Run '+x.index,readings[i],x.sn+' · '+x.day));
+      card('Selected − reference',delta,match?'Protocol '+a.group.id:'Different or unknown protocols',true);
+      detail.append(pair);
+    }
+    function closeRun(focus) {
+      returnLink?.remove();
+      returnLink=null;
+      detail.replaceChildren();
+      if(selected) {
+        selected.setAttribute('aria-pressed','false');
+        if(focus)selected.focus();
+      }
+      selected=null;current=null;
+    }
+    function expand(item,button,caption,unit,restore=false) {
+      if(selected===button){closeRun(true);return;}
+      closeRun(false);
+      selected=button;current=item;
+      button.setAttribute('aria-pressed','true');
+      const {r,index,day,sn,value,group}=item;
+      const back=el('button','Back to grid');
+      back.type='button';
+      back.onclick=()=>closeRun(true);
+      const title='Run '+index+' · '+sn+' · '+day+' · '+caption;
+      detail.append(el('h3',title),back,el('p',r.name+' · '+(group.id?'Protocol '+group.id+' · '+group.signature:'Protocol unavailable')));
+      const mark=el('button',reference?.r===r?'Clear reference':'Pin as reference');
+      mark.type='button';
+      mark.onclick=()=>{pin(reference?.r===r?null:item);closeRun(true)};
+      back.after(' ',mark);
+      // A repeated date or label must never select the wrong instrument or run.
+      const device=Array.from($('trendContainer').querySelectorAll('.qc-trend-device'))
+        .find(node=>node.iqInspect?.runs.includes(r));
+      if(device){
+        const inspect=el('button','Show in trends');
+        inspect.type='button';
+        inspect.onclick=()=>{
+          if(!device.isConnected||!RUNS.includes(r))return;
+          const select=device.iqInspect.hold(r);
+          if(!select)return;
+          returnLink?.remove();
+          returnLink=el('button','Back to run '+index);
+          returnLink.type='button';
+          returnLink.onclick=()=>{
+            returnLink.remove();
+            inspect.focus({preventScroll:true});
+            detail.scrollIntoView({block:'center'});
+          };
+          select.closest('.iq-linked').append(returnLink);
+          select.focus({preventScroll:true});
+          device.scrollIntoView({block:'center'});
+        };
+        mark.after(' ',inspect);
+      }
+      showPair(item);
+      if(Number.isFinite(value)){
+        const drawing=vectorCanvas(680,102), ctx=drawing.getContext('2d');
+        ctx.font='17px sans-serif';ctx.textAlign='center';ctx.fillStyle='#f2ecf5';
+        ctx.fillText(value.toFixed(3)+' '+unit,340,23);
+        if(group.comparable){
+          ctx.fillStyle='#ada2bf';ctx.fillRect(84,49,512,3);
+          ctx.beginPath();ctx.arc(84+item.fraction*512,50,8,0,Math.PI*2);
+          ctx.fillStyle='#6be4da';ctx.fill();
+          ctx.fillStyle='#f2ecf5';
+          ctx.fillText(group.min.toFixed(3),84,84);
+          ctx.fillText(group.max.toFixed(3),596,84);
+          ctx.fillText('Observed range · protocol '+group.id,340,84);
+        } else ctx.fillText('No comparable range',340,70);
+        const csv=csvRow(['scope','run','serial','date_utc','source_file','source_sha256','protocol_signature',
+          metric.value==='cq'?'cq_mean_cycles':'amplicon_tm_mean_C','scale_min','scale_max'])+
+          csvRow([scope(),index,r.serial,day,r.name,r.sha,group.signature,value,group.comparable?group.min:'',group.comparable?group.max:'']);
+        const fig=figure('run-'+index+'-'+metric.value+'-'+source(r),title,csv,drawing);
+        const img=el('img');
+        img.alt=caption+' '+value.toFixed(3)+(group.comparable?' · observed range '+group.min.toFixed(3)+' to '+group.max.toFixed(3):' · no comparable range');
+        img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(fig.svg);
+        detail.append(img);
+        controls(img,title,()=>fig);
+      } else detail.append(el('p','Measurement unavailable'));
+      if(restore)return;
+      back.focus({preventScroll:true});
+      detail.scrollIntoView({block:'center',behavior:'instant'});
+    }
+    function redraw(preserve=false){
+      const keep=preserve&&current?.r,base=reference?.r;
+      let active;
+      closeRun(false);
+      pin(null);
+      viewport.replaceChildren();
+      hint.textContent='';
+      if(!grid.open || !RUNS.length)return;
+      const groups=new Map(), buckets=new Map(), days=new Set(), instruments=new Set();
+      const cq=metric.value==='cq', unit=cq?'cycles':'°C', caption=metric.selectedOptions[0].text;
+      let count=0, known=0;
+      RUNS.forEach((r,i)=>{
+        if(qcTrendDevice!==null && qcTrendDevice!==r.serial)return;
+        const sn=String(r.serial||'').trim()||'Unknown instrument · run '+(i+1);
+        const day=r.date&&Number.isFinite(+r.date)?r.date.toISOString().slice(0,10):'Date unavailable';
+        const signature=r.observedProvenance?.protocolSignature||'';
+        // Never combine unidentified protocols. A shared scale is descriptive,
+        // never a certificate band or a qualification decision.
+        const key=signature||Symbol();
+        if(!groups.has(key))groups.set(key,{signature,id:signature?++known:0,min:Infinity,max:-Infinity});
+        const group=groups.get(key), value=cq?r._cq?.mean:r._tmpMed;
+        if(Number.isFinite(value)){
+          group.min=Math.min(value,group.min);
+          group.max=Math.max(value,group.max);
+        }
+        instruments.add(sn);days.add(day);count++;
+        if(!buckets.has(sn))buckets.set(sn,new Map());
+        const row=buckets.get(sn);
+        if(!row.has(day))row.set(day,[]);
+        row.get(day).push({r,index:i+1,sn,day,value,group});
+      });
+      const names=[...instruments].sort(), dates=[...days].sort();
+      const rows=transpose?dates:names, columns=transpose?names:dates;
+      hint.textContent=count+' runs · '+(transpose?'Dates by instrument':'Instruments by date')+
+        ' · UTC · Pin a run to compare. Dots show the observed range per protocol.';
+      const table=el('table'), head=table.createTHead().insertRow(), body=table.createTBody();
+      table.setAttribute('aria-label',caption);
+      for(const name of [transpose?'Date (UTC)':'Instrument',...columns]){
+        const th=el('th',name);th.scope='col';head.append(th);
+      }
+      for(const name of rows){
+        const tr=body.insertRow(), th=el('th',name);th.scope='row';tr.append(th);
+        for(const col of columns){
+          const td=tr.insertCell(), items=buckets.get(transpose?col:name)?.get(transpose?name:col);
+          if(!items){td.textContent='No run';continue;}
+          for(const item of items){
+            const {r,index,sn,day,value,group}=item;
+            const button=el('button');
+            button.type='button';button.title=r.name;
+            button.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight ArrowUp ArrowDown Home End');
+            const title='Run '+index+' · '+(group.id?'Protocol '+group.id:'Unknown protocol');
+            const reading=Number.isFinite(value)?value.toFixed(3)+' '+unit:'Unavailable';
+            button.setAttribute('aria-label',[title,sn,day,caption,reading,r.name].join(' · '));
+            button.setAttribute('aria-pressed','false');
+            button.append(el('small',title),el('strong',reading));
+            group.comparable=group.id>0&&group.min<group.max;
+            if(group.comparable&&Number.isFinite(value)){
+              const track=el('span');track.className='iq-track';
+              item.fraction=(value-group.min)/(group.max-group.min);
+              track.style.setProperty('--position',item.fraction*100+'%');
+              button.append(track);
+            }
+            item.button=button;
+            if(r===base)pin(item);
+            if(r===keep)active=item;
+            button.onclick=()=>expand(item,button,caption,unit);
+            td.append(button);
+          }
+        }
+      }
+      viewport.append(table);
+      if(active)expand(active,active.button,caption,unit,true);
+    }
+    // Move among actual runs, skipping empty cells. Stacked runs remain
+    // individually reachable even when instrument and date are identical.
+    viewport.addEventListener('keydown',e=>{
+      const button=e.target.closest('td button');
+      if(!button||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+      const row=button.closest('tr'), cell=button.closest('td');
+      const horizontal=['ArrowLeft','ArrowRight','Home','End'].includes(e.key);
+      const vertical=['ArrowUp','ArrowDown'].includes(e.key);
+      if(!horizontal&&!vertical)return;
+      const choices=horizontal ? Array.from(row.querySelectorAll('td button')) :
+        Array.from(row.parentElement.querySelectorAll('td:nth-child('+(cell.cellIndex+1)+') button'));
+      const index=choices.indexOf(button);
+      const i=e.key==='Home'?0:e.key==='End'?choices.length-1:
+        index+(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1);
+      e.preventDefault();e.stopPropagation();
+      if(choices[i])choices[i].focus();
+    });
+    grid.ontoggle=()=>redraw();
+    metric.onchange=()=>redraw(true);
+    swap.onclick=()=>{transpose=!transpose;redraw(true);};
+    grid.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&selected){e.preventDefault();e.stopPropagation();closeRun(true);}
+    });
+    new MutationObserver(()=>redraw()).observe($('trendContainer'),{childList:true});
+  }
+
   function install({state, oldCurves, oldPanel, trendRows, stage, reportBody}) {
     function curves(r, pos) {
       const make = id => vectorCanvas($(id).width, $(id).height);
@@ -131,7 +389,7 @@ window.MissyIQExports = (() => {
       oldPanel(drawing,runs,r=>i ? r._tmpMed : r._cq.mean,band,serialColor(sn),
         i ? {unit:' °C',dec:3} : {err:r=>r._cq.sd,scatter:r=>valuesFor(r.cp,PCR_WELLS),dec:3});
       const base = slug(sn)+(i ? '-tm' : '-cq');
-      const title = sn+' · '+(i ? 'Amplicon Tm · median (°C)' : 'Crossing point · mean Cq ± SD');
+      const title = sn+' · '+(i ? 'Amplicon Tm · mean (°C)' : 'Crossing point · mean Cq ± SD');
       return {...figure(base,title,trendRows(runs,i),drawing),base,title};
     }
     function byDevice(sn) {
@@ -157,6 +415,17 @@ window.MissyIQExports = (() => {
     }
 
     const style = el('style',`
+      .iq-linked{display:flex;align-items:center;gap:.45em .75em;flex-wrap:wrap;font:500 clamp(13px,.87vw,19px)/1.4 system-ui;margin:.6em 0;max-width:100%}
+      .iq-linked label{display:flex;align-items:center;gap:.4em;flex-wrap:wrap;max-width:100%}
+      .iq-linked select,.iq-linked button{font:inherit;min-height:44px;background:var(--panel2,#201729);color:inherit;border:1px solid var(--line,#79648c);border-radius:.5em;max-width:100%;padding:.32em .52em}
+      .iq-linked button{min-width:5.2em;cursor:pointer}
+      .iq-linked button[aria-pressed=true]{background:#8beae8;color:#161225}
+      .iq-linked :focus-visible{outline:3px solid #8beae8;outline-offset:2px}
+      .iq-linked div{display:flex;gap:.4em 1em;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+      .iq-linked div span{padding-left:.6em;border-left:3px solid var(--ms-focus,#8beae8)}
+      .iq-linked-mark{position:absolute;width:0;pointer-events:none;z-index:1;border-left:2px dashed #ffe3a3}
+      .iq-linked-mark::after{content:'';position:absolute;top:var(--reading);left:-1px;transform:translate(-50%,-50%);border:3px solid #ffe3a3;border-radius:50%;box-shadow:0 0 0 1px #191225;width:15px;height:15px}
+      @media print{.iq-linked,.iq-linked-mark{display:none}}
       .iq-exports {display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:9px 0 6px;flex-shrink:0}
       body .iq-exports button {font:600 13px/1.3 system-ui;cursor:pointer;background:#261d33;color:#efdafa;border:1px solid #ac8ac5;border-radius:20px;min-height:34px;padding:6px 16px}
       body .iq-exports button:hover {background:#443252}
@@ -182,6 +451,7 @@ window.MissyIQExports = (() => {
         b.type='button';
         b.title='Download '+label+' ('+fmt+')';
         b.onclick=async()=>{
+          const hadFocus=document.activeElement===b;
           b.disabled=true;
           try {
             if(state.busy||!RUNS.length)throw Error('Wait for a complete analysis.');
@@ -190,7 +460,10 @@ window.MissyIQExports = (() => {
             save(f.name+'.'+fmt.toLowerCase(),await encode(f,fmt));
             status.textContent=fmt+' ready';
           } catch(e) { status.textContent=e.message; }
-          finally { b.disabled=false; }
+          finally {
+            b.disabled=false;
+            if(hadFocus&&b.isConnected&&document.activeElement===document.body)b.focus({preventScroll:true});
+          }
         };
         row.append(b);
       }
@@ -206,8 +479,127 @@ window.MissyIQExports = (() => {
       });
     }
     controls($('plateLegend'),'plate',()=>plate(selected(),$('plateMetric').value));
+// The local run object identifies a pair. A date is only a plot coordinate.
+    // Keep the inspection overlay outside the exported canvas / SVG.
+    const linked=new Map();
+    const resizer=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{
+      for(const {target} of entries)target.iqRefresh?.();
+    }):null;
+    function inspectPair(group){
+      const views=Array.from(group.querySelectorAll('canvas'));
+      if(views.length!==2||group.querySelector('.iq-linked')||group.querySelector('.qc-game-target'))return;
+      const sn=group.dataset.deviceSn,runs=byDevice(sn);
+      if(!runs.length||views.some(cv=>!cv.iqGeometry))return;
+      const bar=el('div'),select=el('select'),hold=el('button','Hold'),values=el('div');
+      bar.className='iq-linked';bar.setAttribute('role','group');
+      bar.setAttribute('aria-label','Linked trends for '+(sn||'unknown device'));
+      const label=el('label','Linked run ');
+      label.append(select);hold.type='button';
+      hold.title='Hold this run while moving the pointer across the plots';
+      hold.setAttribute('aria-label','Hold linked run');
+      const utc=r=>r.date && Number.isFinite(+r.date)?r.date.toISOString().slice(0,10):'Undated';
+      for(const [i,r] of runs.entries()){
+        const opt=new Option('Run '+(RUNS.indexOf(r)+1)+' · '+utc(r),String(i));
+        opt.title=r.name+' · '+r.sha;select.add(opt);
+      }
+      const outputs=views.map(()=>el('span'));values.append(...outputs);
+      values.setAttribute('role','status');values.setAttribute('aria-atomic','true');
+      bar.append(label,hold,values);
+      group.querySelector('.grid2').before(bar);
+      const old=linked.get(sn);
+      let current=runs.includes(old?.current)?old.current:runs.at(-1),locked=current===old?.current&&old.locked;
+      const markers=views.map((cv,i)=>{
+        const {target}=cv.iqGeometry,root=target.parentElement;
+        if(getComputedStyle(root).position==='static')root.style.position='relative';
+        const marker=el('div');marker.className='iq-linked-mark';marker.setAttribute('aria-hidden','true');
+        marker.hidden=true;root.append(marker);
+        function position(point){
+          const {x,y}=point;
+          if(target===cv){
+            const r=cv.getBoundingClientRect();
+            return [r.left+cv.clientLeft+x*cv.clientWidth/cv.width,r.top+cv.clientTop+y*cv.clientHeight/cv.height];
+          }
+          const screen=target.getScreenCTM();
+          if(!screen)return [NaN,NaN];
+          const mapped=new DOMPoint(x,y).matrixTransform(screen);
+          return [mapped.x,mapped.y];
+        }
+        const refresh=()=>{
+          const {points,top,bottom}=cv.iqGeometry;
+          const point=points.find(p=>p.r===current);
+          marker.hidden=true;
+          if(!point||!target.clientWidth)return;
+          const [x,y]=position(point),rect=root.getBoundingClientRect();
+          if(!Number.isFinite(x)||!Number.isFinite(y))return;
+          const start=position({x:point.x,y:top})[1];
+          const end=position({x:point.x,y:bottom})[1];
+          marker.style.left=(x-rect.left-root.clientLeft)+'px';
+          marker.style.top=(start-rect.top-root.clientTop)+'px';
+          marker.style.height=(end-start)+'px';
+          marker.style.setProperty('--reading',(y-start)+'px');
+          marker.hidden=false;
+        };
+        target.iqRefresh=refresh;
+        resizer?.observe(target);
+        function nearest(event){
+          let match=null,distance=Infinity;
+          for(const pt of cv.iqGeometry.points){
+            const [x,y]=position(pt);
+            const d=Math.hypot(event.clientX-x,event.clientY-y);
+            if(d<distance){match=pt.r;distance=d;}
+          }
+          return match;
+        }
+        target.addEventListener('pointermove',e=>{
+          if(locked||e.buttons||e.pointerType==='touch')return;
+          const r=nearest(e);if(r&&r!==current)show(r,false);
+        });
+        let down;
+        target.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+        target.addEventListener('pointercancel',()=>{down=null});
+        target.addEventListener('pointerup',e=>{
+          if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+          down=null;
+          const r=nearest(e);if(r)show(r,true);
+        });
+        return refresh;
+      });
+      function show(run,pin){
+        current=run;locked=pin;
+        linked.set(sn,{current,locked});
+        select.selectedIndex=runs.indexOf(run);select.title=run.name+' · '+run.sha;
+        hold.setAttribute('aria-pressed',String(locked));
+        hold.textContent=locked?'Release':'Hold';
+        hold.setAttribute('aria-label',hold.textContent+' linked run');
+        hold.title=locked?'Follow the pointer again':'Keep this run selected';
+        const read=(i,key,name,v,unit)=>{
+          const band=run._profile?.[key],ok=Number.isFinite(v);
+          const range=Number.isFinite(band?.lo)&&Number.isFinite(band?.hi)?' · limits '+band.lo+'–'+band.hi:'';
+          const off=ok&&!views[i].iqGeometry.points.some(p=>p.r===run);
+          outputs[i].textContent=name+' '+(ok?v.toFixed(3)+' '+unit:'—')+range+
+            (off?(utc(run)==='Undated'?' · undated':' · outside view'):'');
+          outputs[i].title=run.name+' · '+run.sha;
+          markers[i]();
+        };
+        read(0,'cq','Mean Cq',run._cq.mean,'cycles');
+        read(1,'tmp','Mean Tm',run._tmpMed,'°C');
+      }
+      group.iqInspect={runs,hold(run){
+        if(!runs.includes(run))return null;
+        show(run,true);
+        return select;
+      }};
+      select.onchange=()=>show(runs[select.selectedIndex],true);
+      hold.onclick=()=>show(current,!locked);
+      views.forEach(cv=>{cv.iqDraw=()=>show(current,locked)});
+      show(current,locked);
+    }
+
     function attachTrends() {
+      resizer?.disconnect();
+      for(const [sn,item] of linked)if(!RUNS.includes(item.current)||qcTrendDevice!==null&&String(qcTrendDevice)!==sn)linked.delete(sn);
       for(const group of $('trendContainer').querySelectorAll('.qc-trend-device')){
+        inspectPair(group);
         group.querySelectorAll('canvas').forEach((cv,i)=>{
           const anchor=cv.closest('.qc-game-chart-wrap')||cv;
           if(anchor.parentElement.querySelector('.iq-exports'))return;
@@ -219,6 +611,7 @@ window.MissyIQExports = (() => {
     }
     new MutationObserver(attachTrends).observe($('trendContainer'),{childList:true});
     attachTrends();
+    installComparison(controls);
 
     // The gallery may replace its SVG on every selection. Resolve its data
     // through the reader while the selected figure is still connected.

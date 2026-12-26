@@ -1185,6 +1185,211 @@
     }
     transferCheck();
   }
+  // Simulation-only restart journal. The native engine owns the seed, cycle
+  // boundaries, measurements and batch transitions. Reissue its own exported
+  // profiles or demo numbers and the precise elapsed times it consumed.
+  // Never persist the Wasm heap, file contents, input events or story timer.
+  const resumeSim=(()=>{
+    let cp,ptr,enabled=false,waiting=false,dirty=false,session=[],current=null,completed=0;
+    let lastCycle=-1,lastSaved=0,preset=0,disabled=false;
+    const encode=new TextEncoder(),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    function info(m=engine,p=ptr){
+      m._native_therapy_status(p);
+      return Array.from(m.HEAP32.subarray(p/4,p/4+16));
+    }
+    function warning(err){
+      if(disabled)return;
+      disabled=true;
+      const note=document.createElement('div');
+      note.setAttribute('role','status');
+      note.style.cssText='position:fixed;left:1rem;bottom:1rem;max-width:min(38em,88vw);padding:.8em;background:#211624;color:#ffcf98;border:1px solid currentColor;z-index:102';
+      note.textContent='Recovery unavailable · '+err.message+' ';
+      const close=document.createElement('button');close.textContent='Dismiss';
+      close.onclick=()=>note.remove();note.append(close);document.body.append(note);
+    }
+    function profile(m){
+      m._native_command(1003,0);
+      if(m._native_request()!==2)throw Error('Could not export simulation settings.');
+      const text=decoder.decode(MissyBrowser.bytes(m));
+      const data=JSON.parse(text);
+      if(data.format!=='catrina-prame-profile/1'||data.patientCodes?.some(Boolean))
+        throw Error('Profiles with custom sample codes stay in this session.');
+      return text;
+    }
+    function check(ok){if(!ok)throw Error('The saved simulation could not be reproduced.');}
+// The two-well teaching replay is a separate native clock. Save only
+    // elapsed ticks and well controls, never mouse paths or keyboard input.
+    let well=null,probePtr=0;
+    function inspectWell(m,p){
+      m._native_probe(p,1560);
+      return Array.from(m.HEAP32.subarray(p/4+1409,p/4+1424));
+    }
+    function playWell(m,saved){
+      const p=m._malloc(1560*4);
+      try{
+        check(p&&Array.isArray(saved.events)&&saved.events.length<=100000);
+        check(typeof saved.profile==='string'&&saved.profile.length<65536&&JSON.parse(saved.profile).format==='catrina-prame-profile/1');
+        check(MissyBrowser.input(m,encode.encode(saved.profile),'_native_therapy_file')===1);
+        check(profile(m)===saved.profile);
+        m._native_command(1499,0);
+        for(const v of saved.events){
+          if(Array.isArray(v)){
+            check([1500,1501,1502,1503,1505,1506].includes(v[0])&&[-1,0,1].includes(v[1]));
+            m._native_command(v[0],v[1]);
+          }else{check(Number.isFinite(v)&&v>0);m._native_tick(v);}
+        }
+        check(same(inspectWell(m,p),saved.state));
+      }finally{if(p)m._free(p);}
+    }
+    function recordControl(id,arg){
+      if(well&&[1500,1501,1502,1503,1505,1506].includes(id)){
+        well.events.push([id,arg]);lastSaved=0;
+      }
+    }
+    function wellTick(ms){
+      if(!well){
+        check(info()[1]===completed);
+        well={profile:profile(engine),events:[]};lastSaved=0;
+        if(!probePtr)probePtr=engine._malloc(1560*4);
+        check(probePtr);
+      }
+      if(ms>0&&(!well.paused||!lastSaved))well.events.push(ms);
+      if(performance.now()-lastSaved<500&&lastSaved)return;
+      const state=inspectWell(engine,probePtr);
+      lastSaved=performance.now();
+      if(state[6]===0&&state[2]===state[8]){
+        if(dirty){dirty=false;cp.clear().catch(warning);}
+        well.state=state;well.paused=true;return;
+      }
+      if(well.paused&&same(state,well.state))return;
+      well.state=state;well.paused=state[6]===0;
+      check(well.events.length<=100000);
+      dirty=true;cp.save({runs:session,well}).catch(warning);
+    }
+
+    function replay(m,record){
+      const p=m._malloc(64);
+      try{
+        check(p&&info(m,p)[1]===0&&Array.isArray(record.runs)&&(record.well||record.runs.length>0)&&record.runs.length<=8);
+        for(const run of record.runs){
+          check(Number.isInteger(run.demo)&&run.demo>=0&&run.demo<=6&&Array.isArray(run.ticks)&&run.ticks.length<=500000);
+          if(run.demo)m._native_command(1024,run.demo);
+          else{
+            check(typeof run.profile==='string'&&run.profile.length<65536&&JSON.parse(run.profile).format==='catrina-prame-profile/1');
+            check(MissyBrowser.input(m,encode.encode(run.profile),'_native_therapy_file')===1);
+            check(profile(m)===run.profile);
+            m._native_command(1002,0);
+          }
+          check(same(info(m,p),run.started));
+          for(const ms of run.ticks){
+            check(Number.isFinite(ms)&&ms>0);
+            m._native_tick(ms);
+          }
+          if(run.stopped)m._native_command(1020,0);
+          check(same(info(m,p),run.state));
+        }
+        if(record.well){check(!info(m,p)[0]);playWell(m,record.well);}
+        else check(info(m,p)[0]===1);
+        m._native_request();m._native_sound();
+      }finally{if(p)m._free(p);}
+    }
+    async function init(){
+      if(!window.MissyCheckpoint||!workbenchState||inConsole||location.search.includes('fault-game'))return;
+      waiting=true;
+      try{
+        ptr=statusPtr();check(ptr);
+        cp=MissyCheckpoint.open('catrina','v1');
+        const record=await cp.load();
+        if(record){
+          const state=record.well?.state||record.runs.at(-1).state;
+          const decision=await cp.offer('CATRINA',record.well?'Two-well teaching replay at cycle '+state[0]+' of '+state[8]+'.':'Virtual run '+(state[1]+1)+' · cycle '+state[7]+' of '+state[14]+'. Earlier simulated runs will reopen in history.');
+          if(decision==='discard')await cp.clear();
+          else{
+            // Validate on a disposable native instance before changing the workbench.
+            const scratch=await MissyBrowser.load();
+            replay(scratch,record);
+            check(!info()[0]&&!info()[1]);
+            replay(engine,record);
+            session=record.runs;completed=info()[1];
+            if(record.well){well=record.well;probePtr=engine._malloc(1560*4);check(probePtr);}
+            else current=session.at(-1);
+            lastCycle=state[7];dirty=true;
+            fitWorkbench();MissyBrowser.blit(engine,canvas);
+          }
+        }
+        enabled=true;
+      }catch(err){warning(err);}
+      finally{waiting=false;last=performance.now();}
+    }
+    function tick(ms,page){
+      if(!enabled||disabled)return engine._native_tick(ms);
+      let before;
+      try{
+        before=info();
+        if(!before[0]&&current)finish(before,true);
+        if(well&&page!==121){
+          well=null;
+          if(dirty){dirty=false;cp.clear().catch(warning);}
+        }
+        if(before[0]&&!current){
+          check(before[1]===completed&&page!==107);
+          current={demo:preset,profile:preset?null:profile(engine),started:before,ticks:[]};
+          preset=0;session.push(current);lastCycle=-1;
+        }
+      }catch(err){warning(err);return engine._native_tick(ms);}
+      const changed=engine._native_tick(ms);
+      if(!current){
+        if(page===121)try{wellTick(ms)}catch(err){warning(err);}
+        return changed;
+      }
+      try{
+        if(ms>0&&!(page>=120&&page<=129))current.ticks.push(ms);
+        const state=info();
+        if(!state[0])finish(state,false);
+        else if(lastCycle!==state[7]||performance.now()-lastSaved>=500){
+          check(current.ticks.length<=500000);
+          lastSaved=performance.now();lastCycle=state[7];
+          current.state=state;dirty=true;
+          cp.save({runs:session}).catch(warning);
+        }
+      }catch(err){warning(err);}
+      return changed;
+    }
+    function finish(state,stopped){
+      current.state=state;current.stopped=stopped;completed=state[1];current=null;
+      if(dirty){dirty=false;cp.clear().catch(warning);}
+    }
+    function watch(){
+      const command=engine._native_command,event=engine._native_event;
+      engine._native_event=(kind,x,y,value)=>{
+        if(well&&!disabled&&kind===1){
+          engine._native_probe(probePtr,1560);
+          const a=engine.HEAP32.subarray(probePtr/4,probePtr/4+1560);
+          for(let k=9+(a[1]-1)*7;k>=9;k-=7){
+            if(a[k+6]&&x/a[4]>=a[k+2]&&x/a[4]<=a[k+2]+a[k+4]&&y/a[4]>=a[k+3]&&y/a[4]<=a[k+3]+a[k+5]){
+              recordControl(a[k],a[k+1]);break;
+            }
+          }
+        }
+        return event(kind,x,y,value);
+      };
+      engine._native_command=(id,arg)=>{
+        const wasIdle=id===1024&&enabled&&!disabled&&!info()[0];
+        const keyboard=well&&!disabled&&id===1816&&arg===2;
+        if(keyboard)engine._native_probe(probePtr,1560);
+        const ret=command(id,arg);
+        if(keyboard&&ret>0){
+          const k=probePtr/4+9+(ret-1)*7;
+          recordControl(engine.HEAP32[k],engine.HEAP32[k+1]);
+        }else recordControl(id,arg);
+        if(wasIdle&&info()[0])preset=arg;
+        return ret;
+      };
+    }
+    return {init,tick,watch,get waiting(){return waiting}};
+  })();
+
+  let recoveryStarted=false;
   function frame(t){
     if(workbenchState){
       engine._native_startup_state(workbenchState);
@@ -1197,6 +1402,10 @@
         if(downloadSource.title!==label)downloadSource.title=label;
       }
       initializing=page===112 || page===113;
+      if(!initializing&&!recoveryStarted){
+        recoveryStarted=true;resumeSim.watch();resumeSim.init();
+      }
+      if(resumeSim.waiting){last=t;requestAnimationFrame(frame);return;}
       const canBack=engine._native_command(1822,0)>0 || !!document.querySelector('dialog[open]');
       if(demoPage!==canBack){
         demoPage=canBack;
@@ -1237,7 +1446,7 @@
 
     if(t-platformAt>1000){platformAt=t;platformState();}
     const before=runningHistory();
-    const changed=engine._native_tick(inConsole&&!shellRun?0:t-last);last=t;
+    const changed=resumeSim.tick(inConsole&&!shellRun?0:t-last,workbenchState?engine.HEAP32[workbenchState/4]:0);last=t;
     if(changed)MissyBrowser.blit(engine,canvas);
     requests();captureCompletedRun(before);pollSound();requestAnimationFrame(frame);
   }

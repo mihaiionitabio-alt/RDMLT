@@ -72,7 +72,7 @@
       img.useMap='#'+owner.name;
       function area(label,rect,action){
         const a=document.createElement('area');
-        a.shape='rect';a.href='#illustration-detail';a.title=label;a.alt=label;
+        a.shape='rect';a.coords=rect.map(v=>Math.round(v)).join(',');a.href='#illustration-detail';a.title=label;a.alt=label;
         a.addEventListener('click',e=>{e.preventDefault();action();});
         items.push({a,img,rect});owner.append(a);
       }

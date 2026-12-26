@@ -84,6 +84,14 @@ runtime=Path(compiler).resolve().parents[1]/'share/lfortran/lib/lfortran_runtime
 exports=sorted(set(re.findall(r'(?:function|subroutine)\s+(native_\w+)\([^\n]*\)[^\n]*bind\(c\)',source,re.I)))
 target=B/'modular-engine.js'
 run(['emcc',*objects,runtime,'-O0','--no-entry','-sSINGLE_FILE=1','-sMODULARIZE=1','-sEXPORT_NAME=R2FortranModule','-sWASM_ASYNC_COMPILATION=1','-sALLOW_MEMORY_GROWTH=1','-sENVIRONMENT=web,node','-sSTACK_SIZE=8388608','-sINITIAL_MEMORY=134217728','-sEXPORTED_RUNTIME_METHODS='+json.dumps(['HEAPU8','HEAP32','HEAPF64']),'-sEXPORTED_FUNCTIONS='+json.dumps(['_'+n for n in exports]+['_malloc','_free']),'-o',target])
+# Route host wall time through the optional acquisition-replay clock.
+old_clock=b'var _emscripten_date_now = () => Date.now();'
+new_clock=b"var _emscripten_date_now = () => Module['simulationClock']?.() ?? Date.now();"
+generated=target.read_bytes()
+if generated.count(old_clock)!=1:raise RuntimeError('Review the Emscripten wall-clock hook')
+script_hook=b'var _emscripten_run_script = (ptr) => {'
+if generated.count(script_hook)!=1:raise RuntimeError('Review the Emscripten side-effect hook')
+target.write_bytes(generated.replace(old_clock,new_clock).replace(script_hook,b"var _emscripten_run_script = (ptr) => {\n      if (Module['simulationReplay']) return;"))
 # Publish locally only after all module objects and the final link succeeded.
 (R/'native-engine.js').write_bytes(target.read_bytes())
 (R/'build-info.json').write_text(json.dumps({'application':config['application'],'base':config['base'],'sourceSha256':hashlib.sha256(source.encode()).hexdigest(),'generatedSha256':hashlib.sha256(target.read_bytes()).hexdigest(),'compiler':subprocess.check_output([compiler,'--version'],text=True).strip(),'exports':exports,'flags':flags,'emscriptenOptimization':'-O0','codegenRoute':'cached separate Fortran modules; LLVM21 direct with bounded LLVM19 MIR fallback','moduleTimings':timings},indent=2))

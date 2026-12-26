@@ -136,9 +136,12 @@ button:disabled{opacity:1;color:#c1b6cb;background:#211b28;border:1px dashed #8d
   <button id="go" disabled>Install</button>
   <button id="pause" disabled>Pause</button>
   <button id="verify">Verify</button>
+  <button id="verification-report" hidden>Report (JSON)</button>
   <button id="repair">Repair</button>
   <button id="folder">Folder / USB</button>
   <button id="zip">Save backup (ZIP)</button>
+  <button id="check-zip" hidden title="Compare a saved ZIP with the last backup requested in this tab">Check saved ZIP</button>
+  <input id="zip-file" type="file" accept=".zip,application/zip" hidden>
   <button id="remove">Remove</button>
   <span class="seg">
     <button id="p-run" aria-pressed="true">Runtime</button>
@@ -146,6 +149,7 @@ button:disabled{opacity:1;color:#c1b6cb;background:#211b28;border:1px dashed #8d
     <span id="sizes">—</span>
   </span>
  </div>
+ <div id="zip-result" role="status" hidden></div>
  <span id="storage-note">Keep an extracted participant ZIP on disk. Clearing all site data removes browser copies.</span>
 </div></div></div>
 <footer aria-label="Download navigation">
@@ -165,18 +169,28 @@ async function loader(){
   return new Promise(resolve=>{
    const done=ok=>{clearTimeout(timer);ch.port1.close();resolve(ok)};
    const timer=setTimeout(()=>done(false),600);
-   ch.port1.onmessage=e=>done(e.data==='OI15.21-P10l');
+   ch.port1.onmessage=e=>done(e.data==='OI15.29-P10t');
    worker.postMessage('missy-version',[ch.port2]);
   });
  };
  if(!await match()){
   const reg=await navigator.serviceWorker.register(new URL('sw.js',root),{scope:root.href,updateViaCache:'none'});
-  if(!await match())await reg.update();
-  for(let i=0;i<30 && !await match();i++)await new Promise(r=>setTimeout(r,250));
-  if(!await match())throw Error('Update in progress. Reopen this page.');
+  if(!reg.waiting&&!reg.installing&&!await match())await reg.update();
+  // A busy previous client can delay activation. Avoid repeatedly waking its worker.
+  $('build-status').textContent='Waiting for the offline service to switch versions…';
+  $('flow').textContent='Existing tabs keep their current copy during the update.';
+  const deadline=performance.now()+45000;
+  while(!await match()){
+   if(performance.now()>=deadline)throw Error('Offline service is still switching versions. Retry when the previous transfer finishes.');
+   await new Promise(resolve=>{
+    const changed=()=>{clearTimeout(timer);navigator.serviceWorker.removeEventListener('controllerchange',changed);resolve()};
+    const timer=setTimeout(changed,2000);
+    navigator.serviceWorker.addEventListener('controllerchange',changed);
+   });
+  }
  }
  const mod=await import('./install.js');
- if(mod.BUILD!=='OI15.21-P10l')throw Error('Waiting for matching installer. Reload this page.');
+ if(mod.BUILD!=='OI15.29-P10t')throw Error('Waiting for matching installer. Reload this page.');
  return mod;
 }
 let Installer,connect,inventory,installedBuild,savedState;
@@ -195,7 +209,19 @@ const dur=s=>s==null?'—':s>5400?(s/3600).toFixed(1)+' h':s>90?Math.round(s/60)
 const say=m=>{const l=$('log');l.textContent+=m+'\n';l.scrollTop=l.scrollHeight;
   const L=l.textContent.split('\n');if(L.length>300)l.textContent=L.slice(-300).join('\n');};
 let job=null,man=null,profile='runtime',t0=performance.now();
-let lastCheck=null;
+const checks=new Map();
+$('verification-report').onclick=()=>{
+ const result=checks.get(profile);
+ if(!result)return;
+ const report={format:'missy.verification/1',version:man.version,profile,checkedAt:result.checkedAt,
+   files:man.profiles[profile].length,verified:result.ok,missing:result.missing.length,
+   damaged:result.bad.length,affectedBytes:result.faults.reduce((sum,row)=>sum+row.expectedBytes,0),
+   faults:result.faults};
+ const link=document.createElement('a');
+ link.download='MISSY-'+man.version+'-'+profile+'-verification.json';
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+};
 // The manual screen takes priority over an automatic job in another tab.
 const manualChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('missy-copy:'+new URL('../',location.href).pathname):null;
 function claim(){manualChannel?.postMessage({type:'manual'})}
@@ -246,11 +272,19 @@ function plot(){
 plot();
 let lastRate=0;
 function flow(s){
- const waiting=!!s.lastByte && performance.now()-s.lastByte>4500;
+ const now=performance.now(),retry=Math.ceil(((s.retryAt||0)-now)/1000);
+ const last=s.lastByte?Math.floor((now-s.lastByte)/1000):null;
+ const silence=s.readers?Math.floor((now-Math.max(s.readSince,s.lastByte||0))/1000):0;
+ const waiting=retry>0 || silence>=5;
+ const where=['127.0.0.1','localhost','[::1]'].includes(location.hostname)?'Local server':'Site';
+ const state=retry>0?'Retry in '+retry+' s':
+   waiting?(!navigator.onLine?'Browser offline':last===null?'Waiting for first data':'Waiting for data'):
+   s.phase==='checking'?'Checking storage':s.phase==='manifest'?'Reading file list':where+' to browser';
+ const age=waiting?(last!==null?' · Last data '+last+' s ago':' · '+silence+' s'):'';
  $('flow').dataset.wait=String(waiting);
  const n=s.received||0;
- const checkpoint=s.checkpointBytes?' · Last file checkpoint '+s.checkpointBytes.toLocaleString()+' B':'';
- $('flow').textContent=(waiting?'Waiting for data · ':'')+'Received '+n.toLocaleString()+' B'+checkpoint;
+ const checkpoint=s.checkpointBytes&&s.current===s.checkpointPath?' · Last file checkpoint '+s.checkpointBytes.toLocaleString()+' B':'';
+ $('flow').textContent=state+age+' · Received '+n.toLocaleString()+' B'+checkpoint;
  if(waiting){lastRate=0;$('rate').textContent='0 KiB/s';$('eta').textContent='Waiting'}
 }
 setInterval(()=>{if(job && !['verifying','done','paused'].includes(job.state.phase))flow(job.state)},1000);
@@ -289,7 +323,7 @@ function setProfile(p){
 $('p-run').onclick=()=>choose('runtime');
 $('p-all').onclick=()=>choose('complete');
 function lock(busy){
- for(const id of ['go','verify','repair','p-run','p-all','remove','folder','zip'])$(id).disabled=busy;
+ for(const id of ['go','verify','verification-report','repair','p-run','p-all','remove','folder','zip','check-zip'])$(id).disabled=busy;
  $('limit').disabled=busy;
  $('pause').disabled=!busy || !job;
 }
@@ -305,13 +339,14 @@ async function describe(restore=false){
  const n=present.length,total=list.length;
  const pending=state.pending===profile;
  const ready=state.installed===profile || state.installed==='complete';
- const checked=lastCheck?.profile===profile?lastCheck:null;
- const damaged=checked?.bad.length||0;
+ const checked=checks.get(profile);
+ $('verification-report').hidden=!checked;
+ const damaged=checked?.bad.length||(profile==='complete'?checks.get('runtime')?.bad.length:0)||0;
  const missing=total-n;
  const incomplete=ready && (missing>0 || damaged>0);
  const partial=!state.installed && n>0;
  const otherLoss=state.installed==='complete' && profile==='runtime' &&
-      await Installer.installed(man,'complete')!==man.profiles.complete.length;
+      (Boolean(checks.get('complete')?.bad.length) || await Installer.installed(man,'complete')!==man.profiles.complete.length);
  $('checkpoint').dataset.warning=String(Boolean(incomplete||otherLoss||damaged));
  storageNote();
  $('build-status').textContent=update?'Installed '+old+' · Update to '+man.version+'. The current copy stays available until verification finishes.':
@@ -320,10 +355,10 @@ async function describe(restore=false){
  if(otherLoss&&!incomplete)$('build-status').textContent='Runtime present · Complete is incomplete. Select Complete to repair.';
  $('go').textContent=incomplete?'Repair saved copy':pending||partial?'Resume':ready?'Check and resume':update?'Update':'Install';
  $('now').textContent=incomplete?'repair needed':pending||partial?'resumable':ready?'installed':'ready';
- $('zip').disabled=$('folder').disabled=old!==man.version || incomplete || otherLoss || Boolean(lastCheck?.bad.length);
+ $('zip').disabled=$('folder').disabled=old!==man.version || !ready || incomplete || otherLoss || Boolean(checks.get('runtime')?.bad.length);
  $('repair').hidden=incomplete;
  $('checkpoint').dataset.note=incomplete?
-   n+' of '+total+' files present. Connect to the original server or run the extracted ZIP, then choose Repair saved copy. Verify checks every file.':
+   n+' / '+total+' files present · '+(damaged?'See report, then repair.':'Connect and repair.'):
    pending||partial?
    profile.toUpperCase()+' · '+n+' of '+total+' files saved. Choose Resume when connected to check saved data and continue.':
    state.pending?'Unfinished '+state.pending+' installation. Select that profile to resume.':
@@ -334,7 +369,7 @@ async function describe(restore=false){
  if(restore){
    const sum=paths=>paths.reduce((a,f)=>a+man.files[f][0],0);
    const full=sum(list),bytes=sum(present);
-   const pc=(bytes===full?100:Math.min(99.9,100*bytes/full)).toFixed(1);
+   const pc=(bytes===full&&ready&&!incomplete?100:Math.min(99.9,100*bytes/full)).toFixed(1);
    $('file-label').textContent='FILES PRESENT';$('byte-label').textContent='SAVED SIZE';
    $('files').textContent=n+' / '+total;
    $('mb').textContent=(bytes/1048576).toFixed(1)+' / '+MB(full);
@@ -366,7 +401,7 @@ async function boot(){
  }catch(e){
   job=null;$('pause').disabled=true;lastRate=0;
   $('now').textContent=e.message==='paused'?'paused':'Unavailable';
-  $('build-status').textContent='File list unavailable · Restore the connection and retry.';
+  $('build-status').textContent=/switching versions|matching installer|still updating/.test(e.message)?'Update pending · Previous copy retained.':'File list unavailable · Check the connection and retry.';
   $('flow').textContent=e.message;say(e.message);
   $('go').disabled=false;$('go').textContent='Retry file list';$('go').onclick=boot;$('go').focus();
  }
@@ -404,21 +439,40 @@ async function work(mode){
      $('files').textContent=n+' / '+total;
    }
    const r=await job.verify(checked);
-   checked(total,r.ok);lastCheck={profile,...r};
+   checked(total,r.ok);
+   checks.set(profile,{...r,checkedAt:new Date().toISOString()});
+   if(profile==='runtime' && checks.has('complete')){
+     const runtime=new Set(man.profiles.runtime);
+     if(!checks.get('complete').faults.some(row=>!runtime.has(row.path)))checks.delete('complete');
+   }
+   if(profile==='complete'){
+     const runtime=new Set(man.profiles.runtime),bad=r.bad.filter(path=>runtime.has(path)),missing=r.missing.filter(path=>runtime.has(path));
+     checks.set('runtime',{ok:runtime.size-bad.length-missing.length,bad,missing,
+       faults:r.faults.filter(row=>runtime.has(row.path)),checkedAt:checks.get(profile).checkedAt});
+   }
+   for(const issue of r.faults.slice(0,3))say(issue.reason+' · '+issue.path);
    const invalid=new Set([...r.bad,...r.missing]);
    const bytes=man.profiles[profile].reduce((a,p)=>a+(invalid.has(p)?0:man.files[p][0]),0);
    $('mb').textContent=MB(bytes);
    $('ver').textContent=r.ok;say('Checked '+man.version+' · verified '+r.ok+' · damaged '+r.bad.length+' · missing '+r.missing.length);
   }else{
    await job[mode]();
-   if(job.state.phase==='done')lastCheck=null;
+   if(job.state.phase==='done'){
+     checks.delete(profile);
+     if(profile==='complete')checks.clear();
+     else if(checks.has('complete')){
+       // Do not lose known damage outside the selected runtime.
+       const runtime=new Set(man.profiles.runtime),prior=checks.get('complete');
+       if(!prior.faults.some(row=>!runtime.has(row.path)))checks.delete('complete');
+     }
+   }
   }
  }catch(e){say('Stopped · '+e.message);$('now').textContent='Stopped';}
  finally{
   elapsed();running=false;
   const result=$('now').textContent;
   $('flow').dataset.wait='false';
-  $('flow').textContent=result==='Stopped'?'Check the log and retry. Saved files are retained.':mode==='verify'?'Local verification · No transfer required':
+  $('flow').textContent=result==='Stopped'?'Check the log and retry. Saved files are retained.':mode==='verify'?(checks.get(profile)?.faults.length?'Check failed · See report':'Local verification complete'):
     result==='done'?'Transfer complete · All selected files verified':
     'Progress saved · Resume to recheck files and continue.';
   job=null;lastRate=0;$('rate').textContent='0 KiB/s';$('eta').textContent=result==='done'?'Finished':'Idle';
@@ -434,12 +488,45 @@ $('go').onclick=()=>work('start');
 $('pause').onclick=()=>job?.pause();
 $('verify').onclick=()=>work('verify');
 $('repair').onclick=()=>work('repair');
-async function backup(type){
+// A receipt is specific to one tab, site path and build. A browser may
+// block sessionStorage, in which case the open page retains it in memory.
+const receiptKey='missy.savedZip:'+location.pathname+':OI15.29-P10t';
+let zipReceipt;
+try{zipReceipt=JSON.parse(sessionStorage.getItem(receiptKey));}catch{}
+$('check-zip').hidden=!zipReceipt;
+const zipProgress=action=>(bytes,total)=>{
+ $('now').textContent=action+' · '+Math.floor(100*bytes/total)+'%';
+};
+$('check-zip').onclick=()=>{ $('zip-file').value='';$('zip-file').click() };
+$('zip-file').onchange=async()=>{
+ const file=$('zip-file').files[0];
+ if(!file||$('check-zip').disabled)return;
+ const disabled=$('zip').disabled;
  lock(true);
+ let message;
+ try{
+  const {checkZip}=await import('./export.js');
+  const bytes=await checkZip(file,zipReceipt,zipProgress('Checking saved ZIP'));
+  message='Saved ZIP matches · '+MB(bytes)+' · '+zipReceipt.files+' files';
+ }catch(e){message='ZIP not verified · '+e.message}
+ finally{
+  $('zip-file').value='';lock(false);$('zip').disabled=$('folder').disabled=disabled;
+ }
+ say(message);$('now').textContent=message;
+ $('zip-result').hidden=false;$('zip-result').textContent=message;
+ $('check-zip').focus();
+};
+async function backup(type){
+ $('zip-result').hidden=true;lock(true);
  try{
   const ex=await import('./export.js');
-  const r=await ex[type](s=>{$('now').textContent=s.done+' / '+s.total+' · '+s.file});
-  const message=(type==='toZip'?'ZIP download requested':'Folder written')+' · '+r.files+' files';
+  const r=await ex[type](s=>{$('now').textContent=s.done+' / '+s.total+' · '+s.file},zipProgress('Preparing ZIP check'));
+  if(r.receipt){
+   zipReceipt={...r.receipt,files:r.files};
+   try{sessionStorage.removeItem(receiptKey);sessionStorage.setItem(receiptKey,JSON.stringify(zipReceipt))}catch{}
+   $('check-zip').hidden=false;
+  }
+  const message=(type==='toZip'?'ZIP requested · Choose Check saved ZIP after download':'Folder verified')+' · '+r.files+' files'+(r.folder?' · '+r.folder:'');
   say(message);$('now').textContent=message;
  }catch(e){say('Backup stopped · '+e.message);$('now').textContent='Backup stopped · see log'}
  finally{
@@ -450,7 +537,7 @@ async function backup(type){
 }
 $('folder').onclick=()=>backup('toFolder');
 $('zip').onclick=()=>backup('toZip');
-$('remove').onclick=async()=>{if(!confirm('Remove this P10l installation? Any earlier offline copy will be retained.'))return;try{await Installer.remove();lastCheck=null;}catch(e){say(e.message);$('now').textContent=e.message;return;}
+$('remove').onclick=async()=>{if(!confirm('Remove the '+man.version+' installation? Saved simulations and earlier offline copies will be retained.'))return;try{await Installer.remove();checks.clear();}catch(e){say(e.message);$('now').textContent=e.message;return;}
  const scope=new URL('../',location.href).href;
  if(!await installedBuild())for(const r of await navigator.serviceWorker.getRegistrations())if(r.scope===scope)await r.unregister();
  say('removed');boot();};

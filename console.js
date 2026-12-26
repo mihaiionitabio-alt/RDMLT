@@ -267,7 +267,7 @@ async function readStorage(){
  try{
    const root=new URL('./',location.href);
    const names=await caches.keys();
-   const key=part=>'missy-'+part+'-v162-p10l:'+root.pathname;
+   const key=part=>'missy-'+part+'-v162-p10t:'+root.pathname;
    let marker,pending=false;
    for(const kind of ['control','rescue']){
      if(!names.includes(key(kind)))continue;
@@ -278,8 +278,8 @@ async function readStorage(){
    }
    if(!marker){
      const retained=names.includes(key('site'));
-     show(pending?'pending':retained?'missing':'none',pending?'Offline copy incomplete · Verify before disconnecting.':
-       retained?'No installation record · check saved files before disconnecting.':'This build has no saved installation here.');
+     show(pending?'pending':retained?'missing':'none',pending?'Incomplete offline copy':
+       retained?'Check saved files':'Not installed');
      return;
    }
    const profile=marker.headers.get('X-Missy-Profile'), man=await marker.json();
@@ -291,42 +291,38 @@ async function readStorage(){
    const missing=paths.length-present;
    const count=profile==='complete'?'Complete':'Runtime';
    show(missing?'missing':'present',count+' · '+present+' / '+paths.length+' files present'+
-     (missing?' · '+missing+' missing. Open Repair.':' · Verify to check contents.'),{profile,present,total:paths.length,missing});
+     (missing?' · '+missing+' missing. Open Repair.':''),{profile,present,total:paths.length,missing});
  }catch{show('unavailable','Storage check unavailable. Open Install and repair.')}
 }
 function statusSnapshot(){
- return {build:'OI15.21-P10l',captured:new Date().toISOString(),browserOnline:navigator.onLine,
+ return {build:'OI15.29-P10t',captured:new Date().toISOString(),browserOnline:navigator.onLine,
   storage:storageState,background:copyField.textContent,downloadKiBs:speeds,progress:$('transfer-detail').hidden?'':$('transfer-summary').textContent,preparationPaused:pauseWarmup,workspaces:Array.from(workspaceNames,workspaceStatus),
   recent:startupEvents.slice()};
 }
 function drawStatus(){
  const snapshot=statusSnapshot();
  $('system-view').textContent=$('view-id').textContent;
- $('system-source').textContent=$('origin').textContent;
+
  const offline=location.protocol==='file:';
  $('open-recovery').hidden=offline;
  const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
  $('copy-source').textContent=offline?'Open via the local launcher for offline installation.':
-   (local?'This PC':'Website')+' · '+location.host+' → Browser storage · Website files only';
- $('system-copy').textContent='Open build '+snapshot.build;
- $('system-link').textContent=offline?'Local files':snapshot.browserOnline?'Browser online · server availability untested':'Browser offline';
- $('prepare-help').textContent=pauseWarmup?
-   'Limited bandwidth · Automatic copy paused. Manual installs use one transfer at a time.':
-   'The full site saves while this tab is open and idle. Opening a view or loading files takes priority.';
+   (local?'This PC':'Website')+' · '+location.host+' → Browser storage';
+ $('system-copy').textContent=snapshot.build;
+ $('system-link').textContent=offline?'Local files':snapshot.browserOnline?'Browser online':'Browser offline';
  $('system-prepare').textContent=pauseWarmup?'Resume background loading':'Pause background loading';
  const rows=snapshot.workspaces.map(w=>{
   const row=document.createElement('li');
-  row.dataset.state=w.state;
+  row.dataset.workspace=w.key;row.dataset.state=w.state;
   if(w.current)row.setAttribute('aria-current','true');
-  for(const [tag,text] of [['strong',w.name+(w.current?' · current':'')],['b',w.state],
-    ['span',w.lastDisplay?'Last displayed '+new Date(w.lastDisplay).toLocaleTimeString():w.confirmed]]){
+  for(const [tag,text] of [['strong',w.name],['b',w.state],
+    ['span',w.lastDisplay?new Date(w.lastDisplay).toLocaleTimeString():'']]){
    const el=document.createElement(tag);el.textContent=text;row.append(el);
   }
   return row;
  });
  $('system-list').replaceChildren(...rows);
- const e=snapshot.recent.at(-1);
- $('system-recent').textContent=e?workspaceNames.get(e.key)+' · '+e.stage+' · '+new Date(e.at).toLocaleTimeString():'Waiting for the first workspace';
+
 }
 $('system-status').addEventListener('keydown',e=>{
  if(e.key==='Escape'){
@@ -337,7 +333,103 @@ $('system-status').addEventListener('keydown',e=>{
 $('system-status').addEventListener('close',()=>{
  if(!document.querySelector('dialog[open]'))$('system-open').focus({preventScroll:true});
 });
+// Keep checkpoint bodies out of the system log and the status download.
+const restoredHere=new Set();
+function backupResult(text){
+ const note=$('backup-result');note.hidden=false;note.textContent=text;
+}
+async function saveSimulation(key,label){
+ try{
+  const record=await MissyCheckpoint.exportRecord(key);
+  const blob=new Blob([JSON.stringify(record)],{type:'application/json'});
+  if(blob.size>32*1024*1024)throw Error('Backup exceeds the 32 MiB limit.');
+  const link=document.createElement('a');link.href=URL.createObjectURL(blob);
+  link.download='MISSY-'+label+'-'+record.saved+'.json';
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+  backupResult(label+' download requested');
+ }catch(e){backupResult('Could not export. '+e.message)}
+}
+$('restore-run').onclick=()=>$('restore-file').click();
+$('restore-file').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ $('restore-run').disabled=true;
+ try{
+  if(!file.size||file.size>32*1024*1024)throw Error('Choose a nonempty backup up to 32 MiB.');
+  let data;
+  try{data=JSON.parse(await file.text())}catch{throw Error('Cannot read this JSON backup.')}
+  const key=data?.workspace;
+  if(!['r2','catrina'].includes(key))throw Error('Choose an R2 or CATRINA simulation backup.');
+  const label=key==='r2'?'R2':'CATRINA';
+  if(!confirm('Restore your '+label+' backup in this browser? An existing simulation cannot be replaced.'))return;
+  const engine=window.R2_FORTRAN_BUILD_INFO?.generatedSha256;
+  if(key==='r2'&&!engine)throw Error('R2 version unavailable. Check your installation.');
+  await MissyCheckpoint.importRecord(key,data,engine);
+  restoredHere.add(key);
+  await showSavedSimulations();
+  backupResult(label+' backup stored · reload to resume');
+ }catch(err){backupResult('Restore failed. '+err.message)}
+ finally{$('restore-run').disabled=false}
+};
+async function storageProtection(ask=false){
+ const btn=$('protect-saves'),note=$('protection');
+ btn.disabled=true;
+ try{
+  const store=navigator.storage;
+  if(!store?.persisted)throw Error();
+  const yes=ask?await store.persist():await store.persisted();
+  btn.hidden=yes||!store.persist;
+  note.textContent=yes?'Persistent storage':
+   ask?'Request declined':'Standard storage';
+ }catch{btn.hidden=true;note.textContent='Protection unknown'}
+ finally{btn.disabled=false}
+}
+$('protect-saves').onclick=()=>storageProtection(true);
+$('backup-tools').ontoggle=()=>{if($('backup-tools').open)storageProtection()};
+let saveListRequest=0,refreshSaves;
+async function showSavedSimulations(){
+ const request=++saveListRequest,host=$('resume-panel'),choices=$('resume-choices');
+ try{
+  const saved=await MissyCheckpoint.list();
+  if(request!==saveListRequest)return;
+  host.hidden=!saved.length;
+  const old=choices.querySelector('button:focus')?.dataset;
+  const buttons=[];
+  for(const entry of saved){
+   const key=entry.workspace==='r2'?'r2':'catrina-home';
+   const label=key==='r2'?'R2':'CATRINA';
+   const button=document.createElement('button');button.type='button';
+   button.dataset.openRun=key;
+    const save=document.createElement('button');save.type='button';
+    save.dataset.saveRun=entry.workspace;save.textContent='Save '+label+' backup';
+    save.onclick=()=>saveSimulation(entry.workspace,label);
+   button.textContent='Open '+label+' · '+new Date(entry.saved).toLocaleTimeString();
+   button.onclick=()=>{
+    $('system-status').close();
+    if(active!==key)visit(key,locations.get(key)||(key==='r2'?'home':'catrina-home'));
+    else frames.get(key)?.contentDocument?.querySelector('#simulation-resume button')?.focus();
+   };
+   if(restoredHere.has(entry.workspace)){
+     button.textContent='Reload to use '+label+' backup';
+     button.onclick=()=>{if(confirm('Reload the console? Unsaved work in this tab will close. Open Status after reloading to resume.'))location.reload()};
+    }
+    buttons.push(button,save);
+  }
+  choices.replaceChildren(...buttons);
+  if(old)buttons.find(b=>b.dataset.openRun===old.openRun&&b.dataset.saveRun===old.saveRun)?.focus({preventScroll:true});
+  $('resume-note').textContent='';
+ }catch{
+  if(request!==saveListRequest)return;
+  host.hidden=false;choices.replaceChildren();
+  $('resume-note').textContent='Storage unavailable';
+ }
+}
+addEventListener('message',e=>{
+ if(e.origin!==location.origin||e.data?.type!=='simulation-checkpoint'||!$('system-status').open)return;
+ if(!refreshSaves)refreshSaves=setTimeout(()=>{refreshSaves=null;if($('system-status').open)showSavedSimulations()},2500);
+});
 $('system-open').onclick=()=>{
+ showSavedSimulations();
  drawStatus();$('system-status').showModal();sync();readStorage();
 };
 for(const name of ['online','offline','focus'])addEventListener(name,()=>{
@@ -393,7 +485,13 @@ function copyMeter(task){
   const mib=n=>(n/1048576).toFixed(1);
   const size=total?mib(bytes)+' / '+mib(total)+' MiB':'Reading file list';
   const eta=speed>0 && x.phase==='downloading' && total ? timeLeft((total-bytes)/speed):null;
-  const info=[size,rate,eta,mib(received)+' MiB received this transfer',x.retries?x.retries+' retries':''].filter(Boolean).join(' · ');
+  const age=lastByte?Math.floor((now-lastByte)/1000):0;
+  const activity=x.phase!=='downloading'?'':!navigator.onLine?'Offline':
+    task.next>now?'Pacing to selected rate':
+    x.retryAt>now?'Retry in '+Math.ceil((x.retryAt-now)/1000)+' s':
+    task.state.readers&&now-Math.max(task.state.readSince,lastByte)>4000?
+      (lastByte?'Last data '+age+' s ago':'Waiting for first data · '+Math.floor((now-task.state.readSince)/1000)+' s'):'';
+  const info=[size,rate,activity,eta,mib(received)+' MiB received this transfer',x.retries?x.retries+' retries':''].filter(Boolean).join(' · ');
   $('transfer-percent').textContent=label;
   $('transfer-rate').textContent=rate;
   strip.title=info;
@@ -475,7 +573,7 @@ async function copyTick(){
    copyText('Checking saved site…');
    const tools=await import('./recovery/install.js');
    if(blockedCopy())return;
-   if(!tools.QuietInstaller || tools.BUILD!=='OI15.21-P10l')throw Error('version');
+   if(!tools.QuietInstaller || tools.BUILD!=='OI15.29-P10t')throw Error('version');
    const state=await tools.savedState();
    if(state.installed==='complete'){
      const full=await tools.inventory();
@@ -719,7 +817,9 @@ function qcStart(g){
  dispatchTransfer();
 }
 qcSelector.onchange=()=>{const group=qcGroups.find(g=>g.id===qcSelector.value);if(group)qcStart(group);else qcOptions()};
-function autoQC(){
+// A completed simulation must never change an explicit navigation choice.
+function autoQC(visitId){
+ if(activeId!=='results'||stack.at(-1)?.visit!==visitId)return;
  const latest=qcGroups.at(-1);
  if(active==='analysis'&&!admission&&!transfer&&latest?.pending)qcStart(latest);
 }
@@ -746,7 +846,7 @@ addEventListener('message',e=>{
  const module=['catrina-home','r2'].find(k=>frames.get(k)?.contentWindow===e.source);
  if(!module)return;
  qcChain=qcChain.then(()=>rememberVirtual(module,new Uint8Array(e.data.bytes))).catch(err=>announce('caution','Virtual run unavailable in MISSY. '+err.message));
- if(active==='analysis'&&!admission&&!transfer)qcChain.then(()=>announce('advisory','New simulation ready. Select it from Generated experiments or reopen MISSY analysis.'));
+ if(active==='analysis'&&!admission&&!transfer)qcChain.then(()=>announce('advisory','New simulation ready. Choose Load generated runs or open Results.'));
 });
 
 
@@ -1031,7 +1131,7 @@ const STEP_PCT={0:0,1:12,2:40,3:70,4:100};
    bytes that really came over the network - a file served from cache arrived
    instantly and would otherwise flatter the figure. */
 const net={got:0,total:0,busy:false,samples:[],stop:0,lastAdd:0,waiting:null};
-function netStart(){net.got=0;net.total=0;net.busy=true;net.samples.length=0;net.lastAdd=performance.now();}
+function netStart(frame){net.stream=frame;net.stop=0;net.waiting=null;net.got=0;net.total=0;net.busy=true;net.samples.length=0;net.lastAdd=performance.now();}
 function netTotal(t){if(t>0)net.total=t;}
 function netAdd(b){
  if(!(b>0))return;
@@ -1041,7 +1141,7 @@ function netAdd(b){
  if(!net.busy&&net.stop&&now-net.stop>8000){net.got=0;net.total=0;net.samples.length=0;}
  net.got+=b;net.busy=true;net.lastAdd=now;
 }
-function netDone(){net.waiting=null;net.busy=false;net.stop=performance.now();net.total=0;}
+function netDone(){net.stream=null;net.waiting=null;net.busy=false;net.stop=performance.now();net.total=0;}
 function netRate(){
  const now=performance.now();
  net.samples.push([now,net.got]);
@@ -1084,17 +1184,21 @@ function renderNet(){
  const rate=netRate(),mb=net.got/1048576,bits=[];
  // finished: report what arrived, not a rate of zero
  // Nothing crossed the wire, so there is nothing to report: a cached module
- // should not sign off with '0.0 MB loaded'.
- if(!net.busy){showNet(mb>=0.05?mb.toFixed(1)+' MB loaded':'');return;}
+ // should not sign off with '0.0 MiB loaded'.
+ if(!net.busy){showNet(mb>=0.05?mb.toFixed(1)+' MiB loaded':'');return;}
  const idle=net.lastAdd?performance.now()-net.lastAdd:0;
- // nothing for ten seconds means the load is over, not that it is stalling;
- // only the short window in between is worth calling out as a wait
- if(net.busy&&idle>10000)netDone();
+ // Only the stream reader knows that an active body has ended.
+ if(net.stream&&idle>6000){
+  const age=Math.floor(idle/1000);
+  showNet((navigator.onLine?'Waiting for data':'Offline · waiting')+' · '+age+' s'+(net.got?' · '+mb.toFixed(1)+' MiB received':''));
+  return;
+ }
+ if(!net.stream&&net.busy&&idle>10000){netDone();return;}
  const quiet=net.busy&&idle>6000;
- // A rate of zero is not information. Say nothing rather than '0.0 KB/s'.
+ // A rate of zero is not information. Say nothing rather than '0.0 KiB/s'.
  if(quiet)bits.push('waiting on the network');
- else if(rate>=52)bits.push((rate/1024).toFixed(rate<10240?1:0)+' KB/s');
- bits.push(net.total?mb.toFixed(1)+' / '+(net.total/1048576).toFixed(1)+' MB':mb.toFixed(1)+' MB');
+ else if(rate>=52)bits.push((rate/1024).toFixed(rate<10240?1:0)+' KiB/s');
+ bits.push(net.total?mb.toFixed(1)+' / '+(net.total/1048576).toFixed(1)+' MiB':mb.toFixed(1)+' MiB');
  if(net.total&&rate>0&&!quiet){const t=timeLeft((net.total-net.got)/rate);if(t)bits.push(t);}
  showNet(bits.join(' '+String.fromCharCode(183)+' '));
 }
@@ -1147,13 +1251,13 @@ function trackInner(k,f){
     .sort((a,b)=>a.responseEnd-b.responseEnd);   // the order they really arrived
   for(const x of rows){
    seen.add(x.name);
-   const fromNet=!(x.deliveryType||'');
-   const kb=fromNet?(x.transferSize||x.encodedBodySize||x.decodedBodySize||0)/1024:0;
+   const fromNet=x.deliveryType!=='cache' && x.transferSize!==0;
+   const kb=fromNet?(x.transferSize||0)/1024:0;
    // Only the module being opened belongs in the readout. Warm-up frames load
    // in the background and counting them left it reporting tens of megabytes
    // long after the page the user asked for was on screen.
    if(k===active)netAdd(kb*1024);
-   if(shown)logLine(shortName(x.name)+' · '+(kb>=1?Math.round(kb).toLocaleString('en-US')+' KB':'from cache')
+   if(shown)logLine(shortName(x.name)+' · '+(kb>=1?Math.round(kb).toLocaleString('en-US')+' KiB':kb>0?Math.round(kb*1024)+' B':x.deliveryType==='cache'?'from cache':'size unavailable')
            +' · '+Math.round(x.duration)+' ms',false,skew+x.responseEnd);
   }
   if(shown&&seen.size)setPct(40+Math.min(55,seen.size*1.6));
@@ -1210,14 +1314,21 @@ function showPanel(){
  if($('loading').open){refreshPanel();if(!panelTimer)panelTimer=setInterval(refreshPanel,125);}
 }
 function complete(k,id){
- if(k==='analysis'&&!transfer)queueMicrotask(()=>qcChain.then(autoQC));
+ if(k==='analysis'&&id==='results'&&!transfer){
+   const visitId=stack.at(-1)?.visit;
+   queueMicrotask(()=>qcChain.then(()=>autoQC(visitId)));
+ }
  queueMicrotask(dispatchTransfer);
  const f=frames.get(k);if(active!==k || activeId!==id || !f)return;
  clearTimeout(timer);clearTimeout(delayPanel);
  f.__poll?.();   // log what arrived since the last tick
  step(4,'Displayed '+destinationName(k,id));
  foreground(5000);inspectInputs();
- gate(f,false);MissyAlerts.refreshFeed?.();f.dataset.visibleDestination=id;observed(k,'View displayed');
+ gate(f,false);
+ if(k==='r2'||k==='catrina-home')requestAnimationFrame(()=>{
+  if(active===k&&!f.inert)f.contentDocument?.querySelector('#simulation-resume button')?.focus({preventScroll:true});
+ });
+ MissyAlerts.refreshFeed?.();f.dataset.visibleDestination=id;observed(k,'View displayed');
  $('stage').setAttribute('aria-busy','false');$('loading').close();queueMicrotask(scheduleWarmup);
  if(f.__tracker){clearInterval(f.__tracker);f.__tracker=0;netDone();}
  examination.admitted();
@@ -1235,20 +1346,24 @@ async function streamFrame(f,k,url){
  const abs=new URL(url,location.href);
  const label=abs.pathname.split('/').pop()||'document';
  logLine('requesting '+label);
- netStart();
+ if(k===active)netStart(f);
  f.__loadAbort=new AbortController();
  const r=await fetch(abs.href,{cache:'force-cache',signal:f.__loadAbort.signal});
  if(frames.get(k)!==f)return;
  if(!r.ok||!r.body)throw new Error('HTTP '+r.status);
- const total=Number(r.headers.get('Content-Length'))||0;
- netTotal(total);
+ // The reader yields decoded bytes. Encoded lengths cannot predict decoded progress.
+ const encoding=r.headers.get('Content-Encoding');
+ const total=encoding&&encoding.toLowerCase()!=='identity'?0:Number(r.headers.get('Content-Length'))||0;
+ if(net.stream===f)netTotal(total);
  const reader=r.body.getReader(),parts=[];
  let got=0,markT=performance.now(),markB=0,rate=0;
  for(;;){
   const {done,value}=await reader.read();
   if(done)break;
   if(frames.get(k)!==f){try{reader.cancel();}catch(e){}return;}
-  parts.push(value);got+=value.length;netAdd(value.length);
+  parts.push(value);got+=value.length;
+  if(k!==active||net.stream!==f)continue;
+  netAdd(value.length);
   const now=performance.now();
   if(now-markT>1200){
    rate=(got-markB)/((now-markT)/1000);markT=now;markB=got;
@@ -1257,16 +1372,16 @@ async function streamFrame(f,k,url){
    if(total){
     setPct(12+(got/total)*56);
     const left=rate>0?Math.round((total-got)/rate):null;
-    logLine(label+' · '+mb+'/'+(total/1048576).toFixed(1)+' MB · '+(rate/1024).toFixed(0)+' KB/s'
+    logLine(label+' · '+mb+'/'+(total/1048576).toFixed(1)+' MiB · '+(rate/1024).toFixed(0)+' KiB/s'
             +(left!=null?' · '+left+' s left':''));
-   }else logLine(label+' · '+mb+' MB · '+(rate/1024).toFixed(0)+' KB/s');
+   }else logLine(label+' · '+mb+' MiB · '+(rate/1024).toFixed(0)+' KiB/s');
   }
  }
  if(frames.get(k)!==f)return;
  const blob=new Blob(parts,{type:'text/html'});
- logLine(label+' · '+(got/1048576).toFixed(1)+' MB received · building the view');
- netDone();
- setPct(70);
+ if(k===active)logLine(label+' · '+(got/1048576).toFixed(1)+' MiB received · building the view');
+ if(net.stream===f)netDone();
+ if(k===active)setPct(70);
  // Insert the base at a byte boundary. A decoded character count is not a byte offset.
  const head=new TextDecoder('windows-1252').decode(await blob.slice(0,4096).arrayBuffer());
  if(frames.get(k)!==f)return;
@@ -1349,7 +1464,7 @@ function makeFrame(k,prepare=false){
  // A blob frame loses service-worker control in Chrome. Keep installed IQ
  // inside the worker scope even when the browser still reports online.
  const installedIQ=k==='lc480' && navigator.serviceWorker?.controller;
- if(!installedIQ&&slowLink()&&/\.html$/.test(frameURL)) streamFrame(f,k,frameURL).catch(()=>{if(frames.get(k)!==f)return;try{f.src=frameURL;}catch(e){}});
+ if(!installedIQ&&slowLink()&&/\.html$/.test(frameURL)) streamFrame(f,k,frameURL).catch(()=>{if(frames.get(k)!==f)return;if(net.stream===f)netDone();try{f.src=frameURL;}catch(e){}});
  else f.src=frameURL;
  $('stage').append(f);
  // Started now, not on load: load comes only after the parser-blocking files,
@@ -1374,6 +1489,7 @@ function finish(k,f){
     if(active!==k || target!==activeId || frames.get(k)!==f || f.dataset.failure || pending!==admission)return;
     complete(k,target);admission=null;sync();
     if(k==='lc480' && pending.training)sendTo(k,{type:'lc480-demo'});
+    if(k==='lc480' && pending.shortcut==='trends')showFinderTool('trends');
    });
  }
 }
@@ -1417,6 +1533,7 @@ function visit(k,id,push=true,popped=null,departure=null){
  const existing=frames.get(k);
  const needsTarget=changing || !existing?.dataset.ready || existing?.dataset.visibleDestination!==id;
  if(needsTarget && !admission)admission={request:++nextRequest,start:performance.now(),k,id,origin,pushed,popped};
+ if(active!==k && net.busy){netDone();net.stop=0;showNet('');}
  if(active!==k || activeId!==id){sceneProvenance=null;$('sound-hint').hidden=true;}
  active=k;activeId=id;MissyAlerts.view(k);
  for(const [key,f] of frames)f.hidden=key!==k;
@@ -1594,7 +1711,9 @@ addEventListener('message',e=>{
  }else if(d?.type==='shell-location' && !restoreTarget && (native(active)||active==='analysis') && entries(active).some(x=>x.id===d.id)){
    if(admission){
      if(d.request!==admission.request || d.id!==admission.id || !d.painted)return;
+     const shortcut=admission.shortcut;
      complete(active,d.id);
+     if(active==='analysis' && d.id==='sop' && shortcut==='preview')showFinderTool(shortcut);
      if(active==='r2' && admission.pushed)recordR2Open(d.id);
      admission=null;
    }
@@ -1923,6 +2042,23 @@ function openDestination(group,item){
 // Build from the same registry as the rings. Commands that load training
 // data or switch operating mode remain explicit actions on the wheel.
 const finder=$('view-finder'),query=$('finder-query');
+// These shortcuts only reveal a tool. They cannot load practice data or apply edits.
+function iqTrendTools(){
+ try{return frames.get('lc480')?.contentWindow?.MissyIqTrends}catch{return null}
+}
+function showFinderTool(shortcut){
+ if(shortcut==='preview'&&active==='analysis'){
+   sendTo('analysis',{type:'shell-preview-rule'});
+ }else if(shortcut==='trends'&&active==='lc480'&&!iqTrendTools()?.open()){
+   announce('advisory','Trend charts unavailable.','Check the loaded runs.');
+ }
+}
+function findTool(group,item){
+ if(!item.shortcut){openDestination(group,item);return}
+ visit(group,item.id);
+ if(admission?.k===group && admission.id===item.id)admission.shortcut=item.shortcut;
+ else if(!admission && active===group && activeId===item.id)showFinderTool(item.shortcut);
+}
 function listViews(){
  const terms=query.value.toLowerCase().trim().split(/\s+/);
  const list=$('finder-list');
@@ -1932,16 +2068,23 @@ function listViews(){
    const section=document.createElement('section'),title=document.createElement('h3');
    title.textContent=moduleTitles[group];
    section.append(title);
-   for(const [index,item] of entries(group).entries()){
+   const views=entries(group),options=views.slice();
+   if(group==='analysis')options.splice(2,0,{id:'sop',label:'SOP rule preview',shortcut:'preview',topic:'Prepare',aliases:'what if threshold synthetic boundary limit'});
+   if(group==='lc480' && iqTrendTools()?.canOpen())options.push({id:'lc480',label:'Trend charts',shortcut:'trends',topic:'Control panel',aliases:'linked synchronized compare instruments'});
+   for(const item of options){
      if(item.action)continue;
-     const topicName=category(group,item,index);
-     const haystack=(title.textContent+' '+topicName+' '+item.label).toLowerCase();
+     const topicName=item.topic||category(group,item,views.indexOf(item));
+     const haystack=[title.textContent,topicName,item.label,item.aliases||''].join(' ').toLowerCase();
      if(!terms.every(t=>haystack.includes(t)))continue;
      const button=document.createElement('button');
-     button.dataset.module=group;button.dataset.view=item.id;
-     button.textContent=item.label;
-     if(groupOf(active)===group && activeId===item.id)button.setAttribute('aria-current','page');
-     button.onclick=()=>{finder.close();openDestination(group,item)};
+     button.dataset.module=group;button.dataset.view=item.shortcut||item.id;
+     const topic=document.createElement('small');
+     topic.style.cssText='display:block;font:inherit;font-size:.86em;font-weight:400;line-height:1.35';
+     topic.textContent=topicName;
+     button.append(topic,document.createTextNode(item.label));
+     button.setAttribute('aria-label',[title.textContent,topicName,item.label].join(' / '));
+     if(!item.shortcut && groupOf(active)===group && activeId===item.id)button.setAttribute('aria-current','page');
+     button.onclick=()=>{finder.close();findTool(group,item)};
      section.append(button);count++;
    }
    if(section.childElementCount>1)list.append(section);
@@ -1960,7 +2103,29 @@ query.onkeydown=e=>{
  }
 };
 finder.addEventListener('keydown',e=>{
- if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(!e.repeat)finder.close()}
+ if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(!e.repeat)finder.close();return}
+ if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+ const at=e.target.closest('#finder-list button');
+ if(!at)return;
+ const adjacent=at.parentElement,items=Array.from(adjacent.querySelectorAll('button')),i=items.indexOf(at);
+ let next;
+ switch(e.key){
+  case 'ArrowUp':next=items[i-1]||query;break;
+  case 'ArrowDown':next=items[i+1];break;
+  case 'Home':next=items[0];break;
+  case 'End':next=items.at(-1);break;
+  case 'ArrowRight':
+  case 'ArrowLeft':{
+   const group=e.key==='ArrowRight'?adjacent.nextElementSibling:adjacent.previousElementSibling;
+   const targets=group?.querySelectorAll('button');
+   if(targets?.length)next=targets[Math.min(i,targets.length-1)];
+   break;
+  }
+  default:return;
+ }
+ e.preventDefault();e.stopPropagation();
+ if(next){next.focus({preventScroll:true});if(next!==query)next.scrollIntoView({block:'nearest'})}
+
 });
 
 $('chapter-inspect').onclick=()=>{

@@ -5,7 +5,7 @@
 (async function () {
   "use strict";
   const canvas=document.getElementById('display'),status=document.getElementById('platform-status');
-  let engine,last=performance.now(),examine=()=>{};
+  let recovery,engine,last=performance.now(),examine=()=>{};
   window.missyExportRows = function (element) {
     if (element !== canvas || !engine || typeof engine._native_chart_rows !== 'function') return null;
     const capacity = engine._native_chart_rows(0, 0);
@@ -99,7 +99,7 @@
     check();
   }
   function observeHistory(importing=false){
-    if(!capturePtr)return;
+    if(!capturePtr||recovery?.waiting)return;
     engine._native_status(capturePtr);
     const a=engine.HEAP32,p=capturePtr>>>2,count=a[p+1];
     if(sensorBias!==a[p+10]){
@@ -147,6 +147,7 @@
   }
   let lastDetail=0;
   function requests(){
+    if(recovery?.replaying)return;
     recordRoute();
     examine();
     const detail=engine._native_visual_detail()||examine.scene?.()||0;
@@ -173,7 +174,7 @@
     ]);
   }
   function syncSettings(t){
-    if(!engine._native_settings_ready())return;
+    if(recovery?.waiting||!engine._native_settings_ready())return;
     if(!settingsRestored){
       settingsRestored=true;
       try{
@@ -227,6 +228,7 @@
   const directEntry=inConsole && new URLSearchParams(location.search).has('direct');
   let pollDestination;
   function frame(t){
+    if(recovery.replaying){last=t;requestAnimationFrame(frame);return;}
     const navigating=pollDestination && pollDestination();
     if(inConsole)examine();
     if(inConsole && !shellPainted && !directEntry){
@@ -235,6 +237,12 @@
     }
     if(inConsole && (!shellRun || navigating)){last=t;requestAnimationFrame(frame);return;}
 
+    if(recovery.waiting){
+      recovery.offer(restored=>{
+        seenHistory=restored[1];settingsRestored=true;
+        last=performance.now();MissyBrowser.blit(engine,canvas);
+      });
+    }
     const changed=engine._native_tick(t-last);last=t;
     if(changed)MissyBrowser.blit(engine,canvas);
     requests();observeHistory();syncSettings(t);requestAnimationFrame(frame);
@@ -242,7 +250,8 @@
   try{
     engine=await MissyBrowser.load();
     // Exposed for diagnostics only; all UI decisions are made by exported Fortran procedures.
-    window.NativeTransport={engine};
+    recovery=await MissyR2Recovery(engine,canvas);
+    window.NativeTransport={engine,recovery};
     window.MissyVoice?.bind({
       routeEscapeAfterStop:e=>e.target===canvas && !e.altKey && !e.ctrlKey && !e.metaKey &&
         !document.querySelector('dialog[open]') && engine._native_console_location()===2,

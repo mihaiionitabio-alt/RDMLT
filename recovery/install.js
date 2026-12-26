@@ -11,41 +11,61 @@
 export const BIG = 2 * 1024 * 1024;
 export const CHUNK = 1024 * 1024;
 const scope = new URL('../',import.meta.url);
-const CACHE = 'missy-site-v162-p10l:' + scope.pathname;
-const PART = 'missy-part-v162-p10l:' + scope.pathname;
-const META = 'missy-control-v162-p10l:' + scope.pathname;
+const CACHE = 'missy-site-v162-p10t:' + scope.pathname;
+const PART = 'missy-part-v162-p10t:' + scope.pathname;
+const META = 'missy-control-v162-p10t:' + scope.pathname;
 const COMMIT = new URL('recovery/manifest.json',scope).href;
-const VERSION = 'OI15.21-P10l';
+const VERSION = 'OI15.29-P10t';
 // P10d and P10e have the same runtime paths. Do not confuse a partial
 // Complete download with a usable prior runtime just because of its count.
-const runtimeURLs = new Set(["ALERTS.md","NAMES.md","SHA256SUMS.json","Start-MISSY.py","THIRD-PARTY.md","VOICE.md","catrina/LICENSE","catrina/assets/anatomy-provenance.json","catrina/assets/systems-provenance.json","catrina/bibliography/bibliography.json","catrina/bibliography/catrina-additions.bib","catrina/bibliography/harvard-bibliography.txt","catrina/bibliography/index.html","catrina/bibliography/inherited-f90.bib","catrina/browser-host.js","catrina/build-info.json","catrina/demo-cards.css","catrina/demo-cards.js","catrina/examination.js","catrina/examples/PRAME-demo-1.rdmlt","catrina/examples/PRAME-demo-2.rdmlt","catrina/examples/PRAME-demo-3.rdmlt","catrina/examples/PRAME-demo-4.rdmlt","catrina/examples/PRAME-demo-5.rdmlt","catrina/examples/custom-matrix/NTC_asymmetric.json","catrina/examples/custom-matrix/NTC_asymmetric.rdmlt","catrina/examples/custom-matrix/asymmetric.json","catrina/examples/custom-matrix/asymmetric.rdmlt","catrina/examples/custom-matrix/loss_asymmetric.json","catrina/examples/custom-matrix/loss_asymmetric.rdmlt","catrina/examples/custom-matrix/low.json","catrina/examples/custom-matrix/low.rdmlt","catrina/examples/custom-matrix/measured-preset-a.json","catrina/examples/custom-matrix/measured-preset-b.json","catrina/examples/custom-matrix/network.json","catrina/examples/custom-matrix/network.rdmlt","catrina/examples/custom-matrix/preset_custom.json","catrina/examples/custom-matrix/preset_custom.rdmlt","catrina/examples/custom-matrix/preset_override.json","catrina/examples/custom-matrix/preset_override.rdmlt","catrina/examples/custom-matrix/seven-channel.json","catrina/examples/custom-matrix/zero.json","catrina/examples/custom-matrix/zero.rdmlt","catrina/examples/direct/arm0.rdmlt","catrina/examples/direct/arm1.rdmlt","catrina/examples/direct/arm2.rdmlt","catrina/examples/direct/arm3.rdmlt","catrina/examples/direct/catrina-detector-noise.rdmlt","catrina/examples/direct/catrina-dim-led.rdmlt","catrina/examples/direct/catrina-healthy.rdmlt","catrina/examples/direct/catrina-slow-cooling.rdmlt","catrina/examples/generic-sample-roles.sop.json","catrina/examples/matched-clean.optical.csv","catrina/examples/matched-spillover.optical.csv","catrina/examples/mixed_NTC_contamination_run_1.rdmlt","catrina/examples/mixed_NTC_contamination_run_2.rdmlt","catrina/examples/mixed_NTC_contamination_run_2_QC.zip","catrina/examples/mixed_channel_loss_run_1.rdmlt","catrina/examples/mixed_channel_loss_run_2.rdmlt","catrina/examples/mixed_channel_loss_run_2_QC.zip","catrina/examples/mixed_crosstalk_run_1.rdmlt","catrina/examples/mixed_crosstalk_run_2.rdmlt","catrina/examples/mixed_crosstalk_run_2_QC.zip","catrina/examples/mixed_panel_NTC_contamination.json","catrina/examples/mixed_panel_channel_loss.json","catrina/examples/mixed_panel_crosstalk.json","catrina/examples/mixed_panel_recipes.csv","catrina/examples/mixed_panel_research_QC.zip","catrina/examples/mixed_single_duplex_triplex_run_1.rdmlt","catrina/examples/mixed_single_duplex_triplex_run_2.rdmlt","catrina/examples/optical-stress/NTC.rdmlt","catrina/examples/optical-stress/NTC_asym.rdmlt","catrina/examples/optical-stress/above_025.rdmlt","catrina/examples/optical-stress/asym_sparse.rdmlt","catrina/examples/optical-stress/channel_loss.rdmlt","catrina/examples/optical-stress/fixture-truth.json","catrina/examples/optical-stress/loss_asym.rdmlt","catrina/examples/optical-stress/low_005.rdmlt","catrina/examples/optical-stress/low_010.rdmlt","catrina/examples/optical_clean_QC.zip","catrina/examples/optical_clean_run.rdmlt","catrina/examples/optical_detected_QC.zip","catrina/examples/optical_detected_run.rdmlt","catrina/examples/r17-mixed-panel.json","catrina/examples/training/MISSY-healthy.rdmlt","catrina/examples/training/MISSY-setB-B1-30-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B1-34-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B1-38-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B1-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B2a-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B2b-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B2c-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B4-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B5-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B6-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B6single-RPLP0.rdmlt","catrina/examples/training/MISSY-six.rdmlt","catrina/examples/training/MISSY-swap.rdmlt","catrina/examples/training/MISSY-training-T1-RPLP0.rdmlt","catrina/examples/training/MISSY-training-T2-RPLP0.rdmlt","catrina/examples/training/MISSY-training-T3-OAZ1.rdmlt","catrina/examples/training/MISSY-training-T3-RPL37A.rdmlt","catrina/examples/training/MISSY-training-T3-RPLP0.rdmlt","catrina/examples/training/MISSY-training-T4-RPLP0.rdmlt","catrina/examples/training/MISSY-training-case-capstone-RPLP0.rdmlt","catrina/examples/training/MISSY-training-case-noRT-RPLP0.rdmlt","catrina/index.html","catrina/licenses/Audio-notice.txt","catrina/licenses/BodyParts3D-NOTICE.txt","catrina/licenses/Molstar-MIT.txt","catrina/licenses/PhysiCell-BSD.txt","catrina/licenses/SimuCell3D-NOTICE.txt","catrina/licenses/Z-Anatomy-NOTICE.txt","catrina/licenses/fortran-toolchain.txt","catrina/licenses/gpl-3.0.txt","catrina/licenses/json-fortran-bsd-3-clause.txt","catrina/licenses/noto-cjk.txt","catrina/licenses/stdlib-mit.txt","catrina/literature/9PKV.cif","catrina/literature/fang-2022-figure-3.webp","catrina/literature/ribeiro-2024-figure-1.png","catrina/media/audio/ch01.mp3","catrina/media/audio/ch02.mp3","catrina/media/audio/ch03.mp3","catrina/media/audio/ch04.mp3","catrina/media/audio/ch05.mp3","catrina/media/audio/ch06.mp3","catrina/media/audio/ch07.mp3","catrina/media/audio/ch08.mp3","catrina/media/audio/ch09.mp3","catrina/media/chapter-cues-player.js","catrina/media/chapter-cues.js","catrina/media/cue-models.js","catrina/media/scene-cues/calibration.svg","catrina/media/scene-cues/construct.svg","catrina/media/scene-cues/controls.svg","catrina/media/scene-cues/cookbook.svg","catrina/media/scene-cues/crossing.svg","catrina/media/scene-cues/cutoff.svg","catrina/media/scene-cues/cycling.svg","catrina/media/scene-cues/drift.svg","catrina/media/scene-cues/efficiency.svg","catrina/media/scene-cues/expression.svg","catrina/media/scene-cues/genome.svg","catrina/media/scene-cues/growth.svg","catrina/media/scene-cues/inhibit.svg","catrina/media/scene-cues/late.svg","catrina/media/scene-cues/limits.svg","catrina/media/scene-cues/loss.svg","catrina/media/scene-cues/nort.svg","catrina/media/scene-cues/ntc.svg","catrina/media/scene-cues/overview.svg","catrina/media/scene-cues/persistence.svg","catrina/media/scene-cues/plan.svg","catrina/media/scene-cues/probe.svg","catrina/media/scene-cues/quality.svg","catrina/media/scene-cues/recipe.svg","catrina/media/scene-cues/recognition.svg","catrina/media/scene-cues/refs.svg","catrina/media/scene-cues/relative.svg","catrina/media/scene-cues/rt.svg","catrina/media/scene-cues/specimen.svg","catrina/media/scene-cues/tissue.svg","catrina/media/scene-cues/uses.svg","catrina/native-engine.js","catrina/previews/1.js","catrina/previews/1.svg","catrina/previews/10.js","catrina/previews/10.svg","catrina/previews/11.js","catrina/previews/11.svg","catrina/previews/12.js","catrina/previews/12.svg","catrina/previews/13.js","catrina/previews/13.svg","catrina/previews/14.js","catrina/previews/14.svg","catrina/previews/15.js","catrina/previews/15.svg","catrina/previews/16.js","catrina/previews/16.svg","catrina/previews/17.js","catrina/previews/17.svg","catrina/previews/18.js","catrina/previews/18.svg","catrina/previews/19.js","catrina/previews/19.svg","catrina/previews/2.js","catrina/previews/2.svg","catrina/previews/20.js","catrina/previews/20.svg","catrina/previews/21.js","catrina/previews/21.svg","catrina/previews/22.js","catrina/previews/22.svg","catrina/previews/23.js","catrina/previews/23.svg","catrina/previews/24.js","catrina/previews/24.svg","catrina/previews/25.js","catrina/previews/25.svg","catrina/previews/26.js","catrina/previews/26.svg","catrina/previews/27.js","catrina/previews/27.svg","catrina/previews/28.js","catrina/previews/28.svg","catrina/previews/29.js","catrina/previews/29.svg","catrina/previews/3.js","catrina/previews/3.svg","catrina/previews/30.js","catrina/previews/30.svg","catrina/previews/31.js","catrina/previews/31.svg","catrina/previews/32.js","catrina/previews/32.svg","catrina/previews/33.js","catrina/previews/33.svg","catrina/previews/34.js","catrina/previews/34.svg","catrina/previews/35.js","catrina/previews/35.svg","catrina/previews/36.js","catrina/previews/36.svg","catrina/previews/37.js","catrina/previews/37.svg","catrina/previews/38.js","catrina/previews/38.svg","catrina/previews/39.js","catrina/previews/39.svg","catrina/previews/4.js","catrina/previews/4.svg","catrina/previews/40.js","catrina/previews/40.svg","catrina/previews/41.js","catrina/previews/41.svg","catrina/previews/42.js","catrina/previews/42.svg","catrina/previews/43.js","catrina/previews/43.svg","catrina/previews/44.js","catrina/previews/44.svg","catrina/previews/45.js","catrina/previews/45.svg","catrina/previews/46.js","catrina/previews/46.svg","catrina/previews/47.js","catrina/previews/47.svg","catrina/previews/48.js","catrina/previews/48.svg","catrina/previews/49.js","catrina/previews/49.svg","catrina/previews/5.js","catrina/previews/5.svg","catrina/previews/50.js","catrina/previews/50.svg","catrina/previews/51.js","catrina/previews/51.svg","catrina/previews/52.js","catrina/previews/52.svg","catrina/previews/53.js","catrina/previews/53.svg","catrina/previews/54.js","catrina/previews/54.svg","catrina/previews/55.js","catrina/previews/55.svg","catrina/previews/56.js","catrina/previews/56.svg","catrina/previews/57.js","catrina/previews/57.svg","catrina/previews/58.js","catrina/previews/58.svg","catrina/previews/59.js","catrina/previews/59.svg","catrina/previews/6.js","catrina/previews/6.svg","catrina/previews/60.js","catrina/previews/60.svg","catrina/previews/61.js","catrina/previews/61.svg","catrina/previews/62.js","catrina/previews/62.svg","catrina/previews/7.js","catrina/previews/7.svg","catrina/previews/8.js","catrina/previews/8.svg","catrina/previews/9.js","catrina/previews/9.svg","catrina/previews/open-1.js","catrina/previews/open-10.js","catrina/previews/open-11.js","catrina/previews/open-12.js","catrina/previews/open-13.js","catrina/previews/open-14.js","catrina/previews/open-15.js","catrina/previews/open-16.js","catrina/previews/open-17.js","catrina/previews/open-18.js","catrina/previews/open-19.js","catrina/previews/open-2.js","catrina/previews/open-20.js","catrina/previews/open-21.js","catrina/previews/open-22.js","catrina/previews/open-23.js","catrina/previews/open-24.js","catrina/previews/open-25.js","catrina/previews/open-26.js","catrina/previews/open-27.js","catrina/previews/open-28.js","catrina/previews/open-29.js","catrina/previews/open-3.js","catrina/previews/open-30.js","catrina/previews/open-31.js","catrina/previews/open-32.js","catrina/previews/open-33.js","catrina/previews/open-34.js","catrina/previews/open-35.js","catrina/previews/open-36.js","catrina/previews/open-37.js","catrina/previews/open-38.js","catrina/previews/open-39.js","catrina/previews/open-4.js","catrina/previews/open-40.js","catrina/previews/open-41.js","catrina/previews/open-42.js","catrina/previews/open-43.js","catrina/previews/open-44.js","catrina/previews/open-45.js","catrina/previews/open-46.js","catrina/previews/open-47.js","catrina/previews/open-48.js","catrina/previews/open-49.js","catrina/previews/open-5.js","catrina/previews/open-50.js","catrina/previews/open-51.js","catrina/previews/open-52.js","catrina/previews/open-53.js","catrina/previews/open-54.js","catrina/previews/open-55.js","catrina/previews/open-56.js","catrina/previews/open-57.js","catrina/previews/open-58.js","catrina/previews/open-59.js","catrina/previews/open-6.js","catrina/previews/open-60.js","catrina/previews/open-61.js","catrina/previews/open-62.js","catrina/previews/open-7.js","catrina/previews/open-8.js","catrina/previews/open-9.js","catrina/reader/adapter.js","catrina/reader/missy-reader.html","catrina/reader/rdmlt-companion.js","catrina/reader/sample-roles.js","catrina/tests/schema/RDML_v1_3_REC.xsd","catrina/verification-results.json","catrina/wiki/3D-scientific-story.html","catrina/wiki/Curves-and-results.html","catrina/wiki/Custom-crosstalk.html","catrina/wiki/Cycling-protocol.html","catrina/wiki/Fault-scenarios.html","catrina/wiki/Getting-started.html","catrina/wiki/Home.html","catrina/wiki/Mixed-panel-validation.html","catrina/wiki/Multiplex-panel.html","catrina/wiki/Optical-controls.html","catrina/wiki/Optical-stress-validation.html","catrina/wiki/Plate-map.html","catrina/wiki/RDMLt-export.html","catrina/wiki/Reaction-calculator.html","catrina/wiki/References.html","catrina/wiki/Verification-and-limits.html","catrina/wiki/Virtual-PCR.html","catrina/wiki/Voice-commands.html","catrina/wiki/images/custom-matrix-editor.png","catrina/wiki/images/custom-matrix-live.png","catrina/wiki/images/custom-matrix-seven.png","catrina/wiki/images/fault-browser-10-QC-summary.png","catrina/wiki/images/fault-browser-10-complete-curves.png","catrina/wiki/images/fault-browser-16-QC-summary.png","catrina/wiki/images/fault-browser-16-complete-curves.png","catrina/wiki/images/fault-browser-4-QC-controls.png","catrina/wiki/images/optical-controls.png","catrina/wiki/images/optical-summary.png","catrina/wiki/images/r16-corrected-96-well-gapped-panel.png","catrina/wiki/images/r16-corrected-calculator-full-multiplex.png","catrina/wiki/images/r16-corrected-seven-assay-configuration.png","catrina/wiki/images/r17-mixed-final-all-curves-and-legend.png","catrina/wiki/images/r17-mixed-final-calculator-W7.png","catrina/wiki/images/r17-mixed-final-hover-sample-and-Cq.png","catrina/wiki/images/r17-mixed-final-plate-96.png","catrina/wiki/images/stress-NTC.png","catrina/wiki/images/stress-asymmetric.png","catrina/wiki/images/stress-channel-loss.png","console.html","console.js","curve-review/app.js","curve-review/index.html","curve-review/pack.json","curve-review/pilot-data.js","curve-review/protocol.html","curve-review/study.js","curve-review/style.css","index.html","investigations/analysis-steps.js","investigations/analysis.html","investigations/analysis.js","investigations/blind-assets/arm0.csv","investigations/blind-assets/arm0.rdml","investigations/blind-assets/arm1.csv","investigations/blind-assets/arm1.rdml","investigations/blind-assets/arm2.csv","investigations/blind-assets/arm2.rdml","investigations/blind-assets/arm3.csv","investigations/blind-assets/arm3.rdml","investigations/blind-assets/console-document.js","investigations/blind-assets/evidence.js","investigations/blind.html","investigations/blind.js","investigations/casebook.js","investigations/compare-runs.html","investigations/compare-runs.js","investigations/console-handoff.js","investigations/console-sections.html","investigations/console-sections.js","investigations/exports/catrina-detector-noise.rdml","investigations/exports/catrina-dim-led.rdml","investigations/exports/catrina-healthy.rdml","investigations/exports/catrina-slow-cooling.rdml","investigations/exports/fault-review-sop.json","investigations/exports/missy-stored-cq.csv","investigations/fault-readings.js","investigations/fault.html","investigations/index.html","investigations/missy-frames/01-upload.png","investigations/missy-frames/02-sop.png","investigations/missy-frames/03-console.png","investigations/missy-frames/03b-provenance.png","investigations/missy-frames/03c-console-graph.png","investigations/missy-frames/04-curves-cooling.png","investigations/missy-frames/04-curves-healthy.png","investigations/missy-frames/04-curves-led.png","investigations/missy-frames/04-curves-noise.png","investigations/missy-frames/05-endpoint.png","investigations/missy-frames/06-comparison.png","investigations/missy-frames/console-session.webm","investigations/missy-frames/cooling-catrina.png","investigations/missy-frames/cooling-r2.png","investigations/missy-frames/led-catrina.png","investigations/missy-frames/led-r2.png","investigations/missy-frames/noise-catrina.png","investigations/missy-frames/noise-r2.png","investigations/missy/index.html","investigations/module-runs.js","investigations/optical-detector.png","investigations/paired-inspector.js","investigations/two-core-view.png","launcher.js","lightcycler/LightCycler480_Instrument_QC_Verification_Improved.html","lightcycler/results-export.js","linked-curve.js","native-destinations.js","r2/LICENSE","r2/bibliography/bibliography.json","r2/bibliography/direct-use-evidence.json","r2/bibliography/harvard-bibliography.txt","r2/bibliography/index.html","r2/bibliography/ixo-bibliography.bib","r2/browser-host.js","r2/build-info.js","r2/build-info.json","r2/example-profile.json","r2/examples/01-normal.json","r2/examples/02-led-custom.json","r2/examples/03-droplets-samples.json","r2/examples/04-threshold-analysis.json","r2/examples/05-reference-variation.json","r2/examples/06-missing-readings.json","r2/examples/07-melt-edit-only.json","r2/examples/08-baseline-20-runs.json","r2/examples/09-asymmetric-matrix.json","r2/examples/10-asymmetric-matrix.rdmlt","r2/index.html","r2/licenses/fortran-toolchain.txt","r2/licenses/gpl-3.0.txt","r2/licenses/json-fortran-bsd-3-clause.txt","r2/licenses/noto-cjk.txt","r2/licenses/stdlib-mit.txt","r2/native-engine.js","r2/r2-examination.js","r2/wiki/control-source.html","r2/wiki/curves.html","r2/wiki/images/contact-01.jpg","r2/wiki/images/contact-02.jpg","r2/wiki/images/curve-hover.png","r2/wiki/images/matrix.png","r2/wiki/images/part-01.png","r2/wiki/images/part-08.png","r2/wiki/images/part-15.png","r2/wiki/images/part-20.png","r2/wiki/images/part-29.png","r2/wiki/images/part-37.png","r2/wiki/index.html","r2/wiki/matrix.html","radial-layout.js","shared/MISSY-Caution.wav","shared/MISSY-Emergency.wav","shared/MISSY-Warning.wav","shared/alerts.css","shared/alerts.js","shared/browser-platform.js","shared/chapter-evidence/audit-fixture.js","shared/chapter-evidence/audit.css","shared/chapter-evidence/audit.html","shared/chapter-evidence/audit.js","shared/chapter-evidence/markers.html","shared/chapter-evidence/markers.js","shared/chapter-evidence/thermal.html","shared/chapter-evidence/thermal.js","shared/console-native.js","shared/display.css","shared/document-back.js","shared/examination-models.js","shared/examination.js","shared/jobs/P11.sop.json","shared/jobs/P12.sop.json","shared/jobs/P13.sop.json","shared/jobs/P14.sop.json","shared/jobs/P15.sop.json","shared/jobs/README.md","shared/jobs/catalog.js","shared/lab-comparison/comparison.css","shared/lab-comparison/comparison.js","shared/lab-comparison/index.html","shared/lab-comparison/lab-engine.js","shared/lab-comparison/lab-rdml.js","shared/lab-comparison/r2_lab_comparison.f90","shared/page-exports.js","shared/qc-host.css","shared/qc-host.js","shared/qc/COPYING","shared/qc/NOTICE.txt","shared/qc/archive.js","shared/qc/charts.js","shared/qc/history-catalog.js","shared/qc/index.html","shared/qc/panel.css","shared/qc/panel.js","shared/qc/study.js","shared/tools/CATRINA/CMakeLists.txt","shared/tools/CATRINA/anatomy_mesh.f90","shared/tools/CATRINA/anatomy_systems.f90","shared/tools/CATRINA/build_wasm_modular.py","shared/tools/CATRINA/catrina_references.f90","shared/tools/CATRINA/cell_mesh.f90","shared/tools/CATRINA/history_archive.f90","shared/tools/CATRINA/literature_demos.f90","shared/tools/CATRINA/make_9pkv_backbone.py","shared/tools/CATRINA/native_io.f90","shared/tools/CATRINA/native_model.f90","shared/tools/CATRINA/native_molecule_view.f90","shared/tools/CATRINA/native_structure.f90","shared/tools/CATRINA/native_ui.f90","shared/tools/CATRINA/optical_qc.f90","shared/tools/CATRINA/package_digest.f90","shared/tools/CATRINA/pcr_md.f90","shared/tools/CATRINA/pmhc_9pkv.f90","shared/tools/CATRINA/prame_scene.f90","shared/tools/CATRINA/profile_codec.f90","shared/tools/CATRINA/r2_browser.f90","shared/tools/CATRINA/r2_font.f90","shared/tools/CATRINA/r2_framebuffer.f90","shared/tools/CATRINA/research_qc.f90","shared/tools/CATRINA/run_sidecars.f90","shared/tools/CATRINA/sensor_tables.f90","shared/tools/CATRINA/tests/cq_variation_check.f90","shared/tools/CATRINA/tests/profile_codec_check.f90","shared/tools/CATRINA/tests/ui_display_check.f90","shared/tools/CATRINA/tests/well_command_check.f90","shared/tools/CATRINA/therapy_io.f90","shared/tools/CATRINA/therapy_model.f90","shared/tools/CATRINA/wasm-product.json","shared/tools/R2/CMakeLists.txt","shared/tools/R2/build_wasm_modular.py","shared/tools/R2/json_fortran_browser_strings.f90","shared/tools/R2/native_anim.f90","shared/tools/R2/native_audio.f90","shared/tools/R2/native_audio_data.f90","shared/tools/R2/native_circuit.f90","shared/tools/R2/native_codec.f90","shared/tools/R2/native_io.f90","shared/tools/R2/native_model.f90","shared/tools/R2/native_parts.f90","shared/tools/R2/native_rdmlt.f90","shared/tools/R2/native_references.f90","shared/tools/R2/native_scenarios.f90","shared/tools/R2/native_schematic.f90","shared/tools/R2/native_structure.f90","shared/tools/R2/native_sys_gnu.f90","shared/tools/R2/native_sys_wasm.f90","shared/tools/R2/native_theatre.f90","shared/tools/R2/native_ui.f90","shared/tools/R2/profile_codec.f90","shared/tools/R2/r2_analysis.f90","shared/tools/R2/r2_browser.f90","shared/tools/R2/r2_chemistry.f90","shared/tools/R2/r2_font.f90","shared/tools/R2/r2_framebuffer.f90","shared/tools/R2/r2_math.f90","shared/tools/R2/r2_monitor.f90","shared/tools/R2/r2_oligo.f90","shared/tools/R2/r2_optics.f90","shared/tools/R2/r2_statistics.f90","shared/tools/R2/r2_thermal.f90","shared/tools/R2/stdlib_browser_stats.f90","shared/tools/R2/tests/poisson_bound.c","shared/tools/R2/tests/profile_codec_check.f90","shared/tools/R2/tests/ui_display_check.f90","shared/tools/R2/tests/variation_check.f90","shared/tools/R2/wasm-product.json","shared/tools/README.md","shared/tools/radial_layout.f90","shared/versions.json","shared/voice.js","shared/voice/APACHE-2.0.txt","shared/voice/UUID-LICENSE.md","shared/voice/capture.js","shared/voice/en-us-0.15.tar.gz","shared/voice/vosk.js","shared/workspace-transfer.js","shared/workspace.css","tests/iq_exports.py","training/MISSY-CATRINA-ANALYST-TRAINING.md","training/MISSY-CATRINA-TRAINING-SET-B.md","training/MISSY-TEST-PROTOCOL-10-PROJECTS.md","training/MISSY-WORKED-PROJECTS.md"].map(path=>new URL(path,scope).href));
+const runtimeURLs = new Set(["ALERTS.md","NAMES.md","SHA256SUMS.json","Start-MISSY.py","THIRD-PARTY.md","VOICE.md","catrina/LICENSE","catrina/assets/anatomy-provenance.json","catrina/assets/systems-provenance.json","catrina/bibliography/bibliography.json","catrina/bibliography/catrina-additions.bib","catrina/bibliography/harvard-bibliography.txt","catrina/bibliography/index.html","catrina/bibliography/inherited-f90.bib","catrina/browser-host.js","catrina/build-info.json","catrina/demo-cards.css","catrina/demo-cards.js","catrina/examination.js","catrina/examples/PRAME-demo-1.rdmlt","catrina/examples/PRAME-demo-2.rdmlt","catrina/examples/PRAME-demo-3.rdmlt","catrina/examples/PRAME-demo-4.rdmlt","catrina/examples/PRAME-demo-5.rdmlt","catrina/examples/custom-matrix/NTC_asymmetric.json","catrina/examples/custom-matrix/NTC_asymmetric.rdmlt","catrina/examples/custom-matrix/asymmetric.json","catrina/examples/custom-matrix/asymmetric.rdmlt","catrina/examples/custom-matrix/loss_asymmetric.json","catrina/examples/custom-matrix/loss_asymmetric.rdmlt","catrina/examples/custom-matrix/low.json","catrina/examples/custom-matrix/low.rdmlt","catrina/examples/custom-matrix/measured-preset-a.json","catrina/examples/custom-matrix/measured-preset-b.json","catrina/examples/custom-matrix/network.json","catrina/examples/custom-matrix/network.rdmlt","catrina/examples/custom-matrix/preset_custom.json","catrina/examples/custom-matrix/preset_custom.rdmlt","catrina/examples/custom-matrix/preset_override.json","catrina/examples/custom-matrix/preset_override.rdmlt","catrina/examples/custom-matrix/seven-channel.json","catrina/examples/custom-matrix/zero.json","catrina/examples/custom-matrix/zero.rdmlt","catrina/examples/direct/arm0.rdmlt","catrina/examples/direct/arm1.rdmlt","catrina/examples/direct/arm2.rdmlt","catrina/examples/direct/arm3.rdmlt","catrina/examples/direct/catrina-detector-noise.rdmlt","catrina/examples/direct/catrina-dim-led.rdmlt","catrina/examples/direct/catrina-healthy.rdmlt","catrina/examples/direct/catrina-slow-cooling.rdmlt","catrina/examples/generic-sample-roles.sop.json","catrina/examples/matched-clean.optical.csv","catrina/examples/matched-spillover.optical.csv","catrina/examples/mixed_NTC_contamination_run_1.rdmlt","catrina/examples/mixed_NTC_contamination_run_2.rdmlt","catrina/examples/mixed_NTC_contamination_run_2_QC.zip","catrina/examples/mixed_channel_loss_run_1.rdmlt","catrina/examples/mixed_channel_loss_run_2.rdmlt","catrina/examples/mixed_channel_loss_run_2_QC.zip","catrina/examples/mixed_crosstalk_run_1.rdmlt","catrina/examples/mixed_crosstalk_run_2.rdmlt","catrina/examples/mixed_crosstalk_run_2_QC.zip","catrina/examples/mixed_panel_NTC_contamination.json","catrina/examples/mixed_panel_channel_loss.json","catrina/examples/mixed_panel_crosstalk.json","catrina/examples/mixed_panel_recipes.csv","catrina/examples/mixed_panel_research_QC.zip","catrina/examples/mixed_single_duplex_triplex_run_1.rdmlt","catrina/examples/mixed_single_duplex_triplex_run_2.rdmlt","catrina/examples/optical-stress/NTC.rdmlt","catrina/examples/optical-stress/NTC_asym.rdmlt","catrina/examples/optical-stress/above_025.rdmlt","catrina/examples/optical-stress/asym_sparse.rdmlt","catrina/examples/optical-stress/channel_loss.rdmlt","catrina/examples/optical-stress/fixture-truth.json","catrina/examples/optical-stress/loss_asym.rdmlt","catrina/examples/optical-stress/low_005.rdmlt","catrina/examples/optical-stress/low_010.rdmlt","catrina/examples/optical_clean_QC.zip","catrina/examples/optical_clean_run.rdmlt","catrina/examples/optical_detected_QC.zip","catrina/examples/optical_detected_run.rdmlt","catrina/examples/r17-mixed-panel.json","catrina/examples/training/MISSY-healthy.rdmlt","catrina/examples/training/MISSY-setB-B1-30-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B1-34-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B1-38-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B1-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B2a-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B2b-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B2c-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B4-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B5-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B6-RPLP0.rdmlt","catrina/examples/training/MISSY-setB-B6single-RPLP0.rdmlt","catrina/examples/training/MISSY-six.rdmlt","catrina/examples/training/MISSY-swap.rdmlt","catrina/examples/training/MISSY-training-T1-RPLP0.rdmlt","catrina/examples/training/MISSY-training-T2-RPLP0.rdmlt","catrina/examples/training/MISSY-training-T3-OAZ1.rdmlt","catrina/examples/training/MISSY-training-T3-RPL37A.rdmlt","catrina/examples/training/MISSY-training-T3-RPLP0.rdmlt","catrina/examples/training/MISSY-training-T4-RPLP0.rdmlt","catrina/examples/training/MISSY-training-case-capstone-RPLP0.rdmlt","catrina/examples/training/MISSY-training-case-noRT-RPLP0.rdmlt","catrina/index.html","catrina/licenses/Audio-notice.txt","catrina/licenses/BodyParts3D-NOTICE.txt","catrina/licenses/Molstar-MIT.txt","catrina/licenses/PhysiCell-BSD.txt","catrina/licenses/SimuCell3D-NOTICE.txt","catrina/licenses/Z-Anatomy-NOTICE.txt","catrina/licenses/fortran-toolchain.txt","catrina/licenses/gpl-3.0.txt","catrina/licenses/json-fortran-bsd-3-clause.txt","catrina/licenses/noto-cjk.txt","catrina/licenses/stdlib-mit.txt","catrina/literature/9PKV.cif","catrina/literature/fang-2022-figure-3.webp","catrina/literature/ribeiro-2024-figure-1.png","catrina/media/audio/ch01.mp3","catrina/media/audio/ch02.mp3","catrina/media/audio/ch03.mp3","catrina/media/audio/ch04.mp3","catrina/media/audio/ch05.mp3","catrina/media/audio/ch06.mp3","catrina/media/audio/ch07.mp3","catrina/media/audio/ch08.mp3","catrina/media/audio/ch09.mp3","catrina/media/chapter-cues-player.js","catrina/media/chapter-cues.js","catrina/media/cue-models.js","catrina/media/scene-cues/calibration.svg","catrina/media/scene-cues/construct.svg","catrina/media/scene-cues/controls.svg","catrina/media/scene-cues/cookbook.svg","catrina/media/scene-cues/crossing.svg","catrina/media/scene-cues/cutoff.svg","catrina/media/scene-cues/cycling.svg","catrina/media/scene-cues/drift.svg","catrina/media/scene-cues/efficiency.svg","catrina/media/scene-cues/expression.svg","catrina/media/scene-cues/genome.svg","catrina/media/scene-cues/growth.svg","catrina/media/scene-cues/inhibit.svg","catrina/media/scene-cues/late.svg","catrina/media/scene-cues/limits.svg","catrina/media/scene-cues/loss.svg","catrina/media/scene-cues/nort.svg","catrina/media/scene-cues/ntc.svg","catrina/media/scene-cues/overview.svg","catrina/media/scene-cues/persistence.svg","catrina/media/scene-cues/plan.svg","catrina/media/scene-cues/probe.svg","catrina/media/scene-cues/quality.svg","catrina/media/scene-cues/recipe.svg","catrina/media/scene-cues/recognition.svg","catrina/media/scene-cues/refs.svg","catrina/media/scene-cues/relative.svg","catrina/media/scene-cues/rt.svg","catrina/media/scene-cues/specimen.svg","catrina/media/scene-cues/tissue.svg","catrina/media/scene-cues/uses.svg","catrina/native-engine.js","catrina/previews/1.js","catrina/previews/1.svg","catrina/previews/10.js","catrina/previews/10.svg","catrina/previews/11.js","catrina/previews/11.svg","catrina/previews/12.js","catrina/previews/12.svg","catrina/previews/13.js","catrina/previews/13.svg","catrina/previews/14.js","catrina/previews/14.svg","catrina/previews/15.js","catrina/previews/15.svg","catrina/previews/16.js","catrina/previews/16.svg","catrina/previews/17.js","catrina/previews/17.svg","catrina/previews/18.js","catrina/previews/18.svg","catrina/previews/19.js","catrina/previews/19.svg","catrina/previews/2.js","catrina/previews/2.svg","catrina/previews/20.js","catrina/previews/20.svg","catrina/previews/21.js","catrina/previews/21.svg","catrina/previews/22.js","catrina/previews/22.svg","catrina/previews/23.js","catrina/previews/23.svg","catrina/previews/24.js","catrina/previews/24.svg","catrina/previews/25.js","catrina/previews/25.svg","catrina/previews/26.js","catrina/previews/26.svg","catrina/previews/27.js","catrina/previews/27.svg","catrina/previews/28.js","catrina/previews/28.svg","catrina/previews/29.js","catrina/previews/29.svg","catrina/previews/3.js","catrina/previews/3.svg","catrina/previews/30.js","catrina/previews/30.svg","catrina/previews/31.js","catrina/previews/31.svg","catrina/previews/32.js","catrina/previews/32.svg","catrina/previews/33.js","catrina/previews/33.svg","catrina/previews/34.js","catrina/previews/34.svg","catrina/previews/35.js","catrina/previews/35.svg","catrina/previews/36.js","catrina/previews/36.svg","catrina/previews/37.js","catrina/previews/37.svg","catrina/previews/38.js","catrina/previews/38.svg","catrina/previews/39.js","catrina/previews/39.svg","catrina/previews/4.js","catrina/previews/4.svg","catrina/previews/40.js","catrina/previews/40.svg","catrina/previews/41.js","catrina/previews/41.svg","catrina/previews/42.js","catrina/previews/42.svg","catrina/previews/43.js","catrina/previews/43.svg","catrina/previews/44.js","catrina/previews/44.svg","catrina/previews/45.js","catrina/previews/45.svg","catrina/previews/46.js","catrina/previews/46.svg","catrina/previews/47.js","catrina/previews/47.svg","catrina/previews/48.js","catrina/previews/48.svg","catrina/previews/49.js","catrina/previews/49.svg","catrina/previews/5.js","catrina/previews/5.svg","catrina/previews/50.js","catrina/previews/50.svg","catrina/previews/51.js","catrina/previews/51.svg","catrina/previews/52.js","catrina/previews/52.svg","catrina/previews/53.js","catrina/previews/53.svg","catrina/previews/54.js","catrina/previews/54.svg","catrina/previews/55.js","catrina/previews/55.svg","catrina/previews/56.js","catrina/previews/56.svg","catrina/previews/57.js","catrina/previews/57.svg","catrina/previews/58.js","catrina/previews/58.svg","catrina/previews/59.js","catrina/previews/59.svg","catrina/previews/6.js","catrina/previews/6.svg","catrina/previews/60.js","catrina/previews/60.svg","catrina/previews/61.js","catrina/previews/61.svg","catrina/previews/62.js","catrina/previews/62.svg","catrina/previews/7.js","catrina/previews/7.svg","catrina/previews/8.js","catrina/previews/8.svg","catrina/previews/9.js","catrina/previews/9.svg","catrina/previews/open-1.js","catrina/previews/open-10.js","catrina/previews/open-11.js","catrina/previews/open-12.js","catrina/previews/open-13.js","catrina/previews/open-14.js","catrina/previews/open-15.js","catrina/previews/open-16.js","catrina/previews/open-17.js","catrina/previews/open-18.js","catrina/previews/open-19.js","catrina/previews/open-2.js","catrina/previews/open-20.js","catrina/previews/open-21.js","catrina/previews/open-22.js","catrina/previews/open-23.js","catrina/previews/open-24.js","catrina/previews/open-25.js","catrina/previews/open-26.js","catrina/previews/open-27.js","catrina/previews/open-28.js","catrina/previews/open-29.js","catrina/previews/open-3.js","catrina/previews/open-30.js","catrina/previews/open-31.js","catrina/previews/open-32.js","catrina/previews/open-33.js","catrina/previews/open-34.js","catrina/previews/open-35.js","catrina/previews/open-36.js","catrina/previews/open-37.js","catrina/previews/open-38.js","catrina/previews/open-39.js","catrina/previews/open-4.js","catrina/previews/open-40.js","catrina/previews/open-41.js","catrina/previews/open-42.js","catrina/previews/open-43.js","catrina/previews/open-44.js","catrina/previews/open-45.js","catrina/previews/open-46.js","catrina/previews/open-47.js","catrina/previews/open-48.js","catrina/previews/open-49.js","catrina/previews/open-5.js","catrina/previews/open-50.js","catrina/previews/open-51.js","catrina/previews/open-52.js","catrina/previews/open-53.js","catrina/previews/open-54.js","catrina/previews/open-55.js","catrina/previews/open-56.js","catrina/previews/open-57.js","catrina/previews/open-58.js","catrina/previews/open-59.js","catrina/previews/open-6.js","catrina/previews/open-60.js","catrina/previews/open-61.js","catrina/previews/open-62.js","catrina/previews/open-7.js","catrina/previews/open-8.js","catrina/previews/open-9.js","catrina/reader/adapter.js","catrina/reader/missy-reader.html","catrina/reader/rdmlt-companion.js","catrina/reader/sample-roles.js","catrina/tests/schema/RDML_v1_3_REC.xsd","catrina/verification-results.json","catrina/wiki/3D-scientific-story.html","catrina/wiki/Curves-and-results.html","catrina/wiki/Custom-crosstalk.html","catrina/wiki/Cycling-protocol.html","catrina/wiki/Fault-scenarios.html","catrina/wiki/Getting-started.html","catrina/wiki/Home.html","catrina/wiki/Mixed-panel-validation.html","catrina/wiki/Multiplex-panel.html","catrina/wiki/Optical-controls.html","catrina/wiki/Optical-stress-validation.html","catrina/wiki/Plate-map.html","catrina/wiki/RDMLt-export.html","catrina/wiki/Reaction-calculator.html","catrina/wiki/References.html","catrina/wiki/Verification-and-limits.html","catrina/wiki/Virtual-PCR.html","catrina/wiki/Voice-commands.html","catrina/wiki/images/custom-matrix-editor.png","catrina/wiki/images/custom-matrix-live.png","catrina/wiki/images/custom-matrix-seven.png","catrina/wiki/images/fault-browser-10-QC-summary.png","catrina/wiki/images/fault-browser-10-complete-curves.png","catrina/wiki/images/fault-browser-16-QC-summary.png","catrina/wiki/images/fault-browser-16-complete-curves.png","catrina/wiki/images/fault-browser-4-QC-controls.png","catrina/wiki/images/optical-controls.png","catrina/wiki/images/optical-summary.png","catrina/wiki/images/r16-corrected-96-well-gapped-panel.png","catrina/wiki/images/r16-corrected-calculator-full-multiplex.png","catrina/wiki/images/r16-corrected-seven-assay-configuration.png","catrina/wiki/images/r17-mixed-final-all-curves-and-legend.png","catrina/wiki/images/r17-mixed-final-calculator-W7.png","catrina/wiki/images/r17-mixed-final-hover-sample-and-Cq.png","catrina/wiki/images/r17-mixed-final-plate-96.png","catrina/wiki/images/stress-NTC.png","catrina/wiki/images/stress-asymmetric.png","catrina/wiki/images/stress-channel-loss.png","console.html","console.js","curve-review/app.js","curve-review/index.html","curve-review/pack.json","curve-review/pilot-data.js","curve-review/protocol.html","curve-review/study.js","curve-review/style.css","index.html","investigations/analysis-steps.js","investigations/analysis.html","investigations/analysis.js","investigations/blind-assets/arm0.csv","investigations/blind-assets/arm0.rdml","investigations/blind-assets/arm1.csv","investigations/blind-assets/arm1.rdml","investigations/blind-assets/arm2.csv","investigations/blind-assets/arm2.rdml","investigations/blind-assets/arm3.csv","investigations/blind-assets/arm3.rdml","investigations/blind-assets/console-document.js","investigations/blind-assets/evidence.js","investigations/blind.html","investigations/blind.js","investigations/casebook.js","investigations/compare-runs.html","investigations/compare-runs.js","investigations/console-handoff.js","investigations/console-sections.html","investigations/console-sections.js","investigations/exports/catrina-detector-noise.rdml","investigations/exports/catrina-dim-led.rdml","investigations/exports/catrina-healthy.rdml","investigations/exports/catrina-slow-cooling.rdml","investigations/exports/fault-review-sop.json","investigations/exports/missy-stored-cq.csv","investigations/fault-readings.js","investigations/fault.html","investigations/index.html","investigations/missy-frames/01-upload.png","investigations/missy-frames/02-sop.png","investigations/missy-frames/03-console.png","investigations/missy-frames/03b-provenance.png","investigations/missy-frames/03c-console-graph.png","investigations/missy-frames/04-curves-cooling.png","investigations/missy-frames/04-curves-healthy.png","investigations/missy-frames/04-curves-led.png","investigations/missy-frames/04-curves-noise.png","investigations/missy-frames/05-endpoint.png","investigations/missy-frames/06-comparison.png","investigations/missy-frames/console-session.webm","investigations/missy-frames/cooling-catrina.png","investigations/missy-frames/cooling-r2.png","investigations/missy-frames/led-catrina.png","investigations/missy-frames/led-r2.png","investigations/missy-frames/noise-catrina.png","investigations/missy-frames/noise-r2.png","investigations/missy/index.html","investigations/module-runs.js","investigations/optical-detector.png","investigations/paired-inspector.js","investigations/two-core-view.png","launcher.js","lightcycler/LightCycler480_Instrument_QC_Verification_Improved.html","lightcycler/results-export.js","linked-curve.js","native-destinations.js","r2/LICENSE","r2/bibliography/bibliography.json","r2/bibliography/direct-use-evidence.json","r2/bibliography/harvard-bibliography.txt","r2/bibliography/index.html","r2/bibliography/ixo-bibliography.bib","r2/browser-host.js","r2/build-info.js","r2/build-info.json","r2/example-profile.json","r2/examples/01-normal.json","r2/examples/02-led-custom.json","r2/examples/03-droplets-samples.json","r2/examples/04-threshold-analysis.json","r2/examples/05-reference-variation.json","r2/examples/06-missing-readings.json","r2/examples/07-melt-edit-only.json","r2/examples/08-baseline-20-runs.json","r2/examples/09-asymmetric-matrix.json","r2/examples/10-asymmetric-matrix.rdmlt","r2/index.html","r2/licenses/fortran-toolchain.txt","r2/licenses/gpl-3.0.txt","r2/licenses/json-fortran-bsd-3-clause.txt","r2/licenses/noto-cjk.txt","r2/licenses/stdlib-mit.txt","r2/native-engine.js","r2/r2-examination.js","r2/simulation-recovery.js","r2/wiki/control-source.html","r2/wiki/curves.html","r2/wiki/images/contact-01.jpg","r2/wiki/images/contact-02.jpg","r2/wiki/images/curve-hover.png","r2/wiki/images/matrix.png","r2/wiki/images/part-01.png","r2/wiki/images/part-08.png","r2/wiki/images/part-15.png","r2/wiki/images/part-20.png","r2/wiki/images/part-29.png","r2/wiki/images/part-37.png","r2/wiki/index.html","r2/wiki/matrix.html","radial-layout.js","shared/MISSY-Caution.wav","shared/MISSY-Emergency.wav","shared/MISSY-Warning.wav","shared/alerts.css","shared/alerts.js","shared/browser-platform.js","shared/chapter-evidence/audit-fixture.js","shared/chapter-evidence/audit.css","shared/chapter-evidence/audit.html","shared/chapter-evidence/audit.js","shared/chapter-evidence/markers.html","shared/chapter-evidence/markers.js","shared/chapter-evidence/thermal.html","shared/chapter-evidence/thermal.js","shared/checkpoint.js","shared/console-native.js","shared/display.css","shared/document-back.js","shared/examination-models.js","shared/examination.js","shared/jobs/P11.sop.json","shared/jobs/P12.sop.json","shared/jobs/P13.sop.json","shared/jobs/P14.sop.json","shared/jobs/P15.sop.json","shared/jobs/README.md","shared/jobs/catalog.js","shared/lab-comparison/comparison.css","shared/lab-comparison/comparison.js","shared/lab-comparison/index.html","shared/lab-comparison/lab-engine.js","shared/lab-comparison/lab-rdml.js","shared/lab-comparison/r2_lab_comparison.f90","shared/measurements.js","shared/measurements.json","shared/page-exports.js","shared/qc-host.css","shared/qc-host.js","shared/qc/COPYING","shared/qc/NOTICE.txt","shared/qc/archive.js","shared/qc/charts.js","shared/qc/history-catalog.js","shared/qc/index.html","shared/qc/panel.css","shared/qc/panel.js","shared/qc/study.js","shared/tools/CATRINA/CMakeLists.txt","shared/tools/CATRINA/anatomy_mesh.f90","shared/tools/CATRINA/anatomy_systems.f90","shared/tools/CATRINA/build_wasm_modular.py","shared/tools/CATRINA/catrina_references.f90","shared/tools/CATRINA/cell_mesh.f90","shared/tools/CATRINA/history_archive.f90","shared/tools/CATRINA/literature_demos.f90","shared/tools/CATRINA/make_9pkv_backbone.py","shared/tools/CATRINA/native_io.f90","shared/tools/CATRINA/native_model.f90","shared/tools/CATRINA/native_molecule_view.f90","shared/tools/CATRINA/native_structure.f90","shared/tools/CATRINA/native_ui.f90","shared/tools/CATRINA/optical_qc.f90","shared/tools/CATRINA/package_digest.f90","shared/tools/CATRINA/pcr_md.f90","shared/tools/CATRINA/pmhc_9pkv.f90","shared/tools/CATRINA/prame_scene.f90","shared/tools/CATRINA/profile_codec.f90","shared/tools/CATRINA/r2_browser.f90","shared/tools/CATRINA/r2_font.f90","shared/tools/CATRINA/r2_framebuffer.f90","shared/tools/CATRINA/research_qc.f90","shared/tools/CATRINA/run_sidecars.f90","shared/tools/CATRINA/sensor_tables.f90","shared/tools/CATRINA/tests/cq_variation_check.f90","shared/tools/CATRINA/tests/profile_codec_check.f90","shared/tools/CATRINA/tests/ui_display_check.f90","shared/tools/CATRINA/tests/well_command_check.f90","shared/tools/CATRINA/therapy_io.f90","shared/tools/CATRINA/therapy_model.f90","shared/tools/CATRINA/wasm-product.json","shared/tools/R2/CMakeLists.txt","shared/tools/R2/build_wasm_modular.py","shared/tools/R2/json_fortran_browser_strings.f90","shared/tools/R2/native_anim.f90","shared/tools/R2/native_audio.f90","shared/tools/R2/native_audio_data.f90","shared/tools/R2/native_circuit.f90","shared/tools/R2/native_codec.f90","shared/tools/R2/native_io.f90","shared/tools/R2/native_model.f90","shared/tools/R2/native_parts.f90","shared/tools/R2/native_rdmlt.f90","shared/tools/R2/native_references.f90","shared/tools/R2/native_scenarios.f90","shared/tools/R2/native_schematic.f90","shared/tools/R2/native_structure.f90","shared/tools/R2/native_sys_gnu.f90","shared/tools/R2/native_sys_wasm.f90","shared/tools/R2/native_theatre.f90","shared/tools/R2/native_ui.f90","shared/tools/R2/profile_codec.f90","shared/tools/R2/r2_analysis.f90","shared/tools/R2/r2_browser.f90","shared/tools/R2/r2_chemistry.f90","shared/tools/R2/r2_font.f90","shared/tools/R2/r2_framebuffer.f90","shared/tools/R2/r2_math.f90","shared/tools/R2/r2_monitor.f90","shared/tools/R2/r2_oligo.f90","shared/tools/R2/r2_optics.f90","shared/tools/R2/r2_statistics.f90","shared/tools/R2/r2_thermal.f90","shared/tools/R2/stdlib_browser_stats.f90","shared/tools/R2/tests/poisson_bound.c","shared/tools/R2/tests/profile_codec_check.f90","shared/tools/R2/tests/ui_display_check.f90","shared/tools/R2/tests/variation_check.f90","shared/tools/R2/wasm-product.json","shared/tools/README.md","shared/tools/radial_layout.f90","shared/versions.json","shared/voice.js","shared/voice/APACHE-2.0.txt","shared/voice/UUID-LICENSE.md","shared/voice/capture.js","shared/voice/en-us-0.15.tar.gz","shared/voice/vosk.js","shared/workspace-transfer.js","shared/workspace.css","tests/iq_exports.py","training/MISSY-CATRINA-ANALYST-TRAINING.md","training/MISSY-CATRINA-TRAINING-SET-B.md","training/MISSY-TEST-PROTOCOL-10-PROJECTS.md","training/MISSY-WORKED-PROJECTS.md"].map(path=>new URL(path,scope).href));
 async function coversRuntime(cache){
   const urls=new Set((await cache.keys()).map(req=>req.url));
   for(const key of runtimeURLs)if(!urls.has(key))return false;
   return true;
 }
-const RESCUE='missy-rescue-v162-p10l:'+scope.pathname;
+const RESCUE='missy-rescue-v162-p10t:'+scope.pathname;
 const LAST='missy-site-v162-p10j:'+scope.pathname;
 const EARLIER='missy-site-v162-p10i:'+scope.pathname;
 async function receipt(meta,key=COMMIT){
-  const found=await meta.match(key);
-  if(found)return found;
-  if(!await caches.has(RESCUE))return;
-  return (await caches.open(RESCUE)).match(key);
+  // A truncated primary inventory must not hide an intact second copy.
+  for(const name of [META,RESCUE]){
+    if(name===RESCUE&&!await caches.has(name))continue;
+    const store=name===META?meta:await caches.open(name);
+    const found=await store.match(key);
+    if(!found)continue;
+    try{
+      const profile=found.headers.get('X-Missy-Profile');
+      if(!['runtime','complete'].includes(profile))continue;
+      const man=await found.clone().json();
+      if(man.version!==VERSION || man.profiles.runtime.length!==runtimeURLs.size)continue;
+      const paths=new Set(man.profiles[profile]);
+      if(paths.size!==man.profiles[profile].length || !man.profiles.runtime.every(path=>paths.has(path)))continue;
+      const urls=new Set(man.profiles.runtime.map(path=>new URL(path,scope).href));
+      if(![...runtimeURLs].every(url=>urls.has(url)))continue;
+      if(profile==='complete' && paths.size!==Object.keys(man.files).length)continue;
+      if([...paths,...shell].every(path=>{
+        const item=man.files[path];
+        return Array.isArray(item)&&Number.isSafeInteger(item[0])&&item[0]>=0&&/^[a-f0-9]{64}$/.test(item[2]);
+      }))return found;
+    }catch{/* Try the independent receipt, then request an inventory. */}
+  }
 }
 // Production OI15.09 used an origin-wide cache and a different runtime.
 const classic='missy-site-v162';
-const previous='missy-site-v162-p10k:'+scope.pathname;
-const prior = [previous,LAST,EARLIER,'missy-site-v162-p10h:'+scope.pathname,'missy-site-v162-p10g:'+scope.pathname,'missy-site-v162-p10f:'+scope.pathname,'missy-site-v162-p10e','missy-site-v162-p10d',classic];
+const previous='missy-site-v162-p10s:'+scope.pathname;
+const prior = [previous,'missy-site-v162-p10r:'+scope.pathname,'missy-site-v162-p10q:'+scope.pathname,'missy-site-v162-p10p:'+scope.pathname,'missy-site-v162-p10o:'+scope.pathname,'missy-site-v162-p10n:'+scope.pathname,'missy-site-v162-p10m:'+scope.pathname,'missy-site-v162-p10l:'+scope.pathname,'missy-site-v162-p10k:'+scope.pathname,LAST,EARLIER,'missy-site-v162-p10h:'+scope.pathname,'missy-site-v162-p10g:'+scope.pathname,'missy-site-v162-p10f:'+scope.pathname,'missy-site-v162-p10e','missy-site-v162-p10d',classic];
 async function priorReady(name,cache){
+  const paths=new Set(runtimeURLs);
+  if(!name.startsWith('missy-site-v162-p10n:')&&!name.startsWith('missy-site-v162-p10o:')&&!name.startsWith('missy-site-v162-p10p:')&&!name.startsWith('missy-site-v162-p10q:')&&!name.startsWith('missy-site-v162-p10r:')&&!name.startsWith('missy-site-v162-p10s:'))for(const path of ["r2/simulation-recovery.js","shared/checkpoint.js", "shared/measurements.js", "shared/measurements.json"])paths.delete(new URL(path,scope).href);
   if(name===classic){
-    const paths=new Set(runtimeURLs);
+
     for(const k of ["shared/display.css", "shared/tools/CATRINA/tests/profile_codec_check.f90", "shared/tools/CATRINA/tests/ui_display_check.f90", "shared/tools/CATRINA/tests/well_command_check.f90", "shared/tools/R2/native_sys_gnu.f90", "shared/tools/R2/tests/poisson_bound.c", "shared/tools/R2/tests/profile_codec_check.f90", "shared/tools/R2/tests/ui_display_check.f90", "shared/workspace.css"])paths.delete(new URL(k,scope).href);
     for(const k of ["research/persistence.png", "research/prame-qpcr.html", "research/prame.html", "research/timeline.png"])paths.add(new URL(k,scope).href);
     const stored=new Set((await cache.keys()).map(req=>req.url));
     return [...paths].every(key=>stored.has(key));
   }
-  if(name===previous || name===LAST || name===EARLIER || name.startsWith('missy-site-v162-p10h:') || name.startsWith('missy-site-v162-p10g:') || name.startsWith('missy-site-v162-p10f:')){
+  if(name===previous || name.startsWith('missy-site-v162-p10r:') || name.startsWith('missy-site-v162-p10q:') || name.startsWith('missy-site-v162-p10p:') || name.startsWith('missy-site-v162-p10o:') || name.startsWith('missy-site-v162-p10n:') || name.startsWith('missy-site-v162-p10m:') || name.startsWith('missy-site-v162-p10l:') || name.startsWith('missy-site-v162-p10k:') || name===LAST || name===EARLIER || name.startsWith('missy-site-v162-p10h:') || name.startsWith('missy-site-v162-p10g:') || name.startsWith('missy-site-v162-p10f:')){
     const previousMeta=name.replace('missy-site-','missy-control-');
     const oldRescue=previousMeta.replace('missy-control-','missy-rescue-');
     let commit;
@@ -55,7 +75,9 @@ async function priorReady(name,cache){
     }
     if(!commit || !['runtime','complete'].includes(commit.headers.get('X-Missy-Profile')))return false;
   }
-  return coversRuntime(cache);
+  const keys=new Set((await cache.keys()).map(req=>req.url));
+  for(const k of paths)if(!keys.has(k))return false;
+  return true;
 }
 
 export async function connect(){
@@ -74,8 +96,9 @@ export async function connect(){
   if(await check())return;
   const reg=await navigator.serviceWorker.register(new URL('sw.js',scope),{scope:scope.href,updateViaCache:'none'});
   if(await check())return;
-  await reg.update();
-  for(let i=0;i<20;i++){if(await check())return;await sleep(250)}
+  if(!reg.waiting&&!reg.installing)await reg.update();
+  const deadline=performance.now()+45000;
+  while(performance.now()<deadline){if(await check())return;await sleep(1500)}
   throw Error('Offline service is still updating. Reopen this page to retry.');
 }
 // A pending receipt is never an active release. Keep the exact inventory
@@ -83,6 +106,10 @@ export async function connect(){
 const PENDING=new URL('recovery/.pending',scope).href;
 export const shell=['sw.js','recovery/install.js','recovery/export.js','recovery/StreamSaver.js',
              'recovery/zip-stream.js','recovery/mitm.html','recovery/index.html'];
+// Backups may use a committed receipt only. Never publish a pending installation.
+export async function installedReceipt(){
+  return receipt(await caches.open(META));
+}
 export async function savedState(){
   const meta=await caches.open(META);
   const [active,pending]=await Promise.all([receipt(meta),receipt(meta,PENDING)]);
@@ -114,7 +141,7 @@ export async function installedBuild(){
     if(!(await caches.keys()).includes(name))continue;
     const c=await caches.open(name);
     if(await priorReady(name,c))
-      return name===classic?'OI15.09':name===previous?'OI15.20-P10k':name===LAST?'OI15.19-P10j':name===EARLIER?'OI15.18-P10i':name.startsWith('missy-site-v162-p10h:')?'OI15.17-P10h':name.startsWith('missy-site-v162-p10g:')?'OI15.16-P10g':name.startsWith('missy-site-v162-p10f:')?'OI15.15-P10f':name.endsWith('p10e')?'OI15.14-P10e':'OI15.13-P10d';
+      return name===classic?'OI15.09':name===previous?'OI15.28-P10s':name.startsWith('missy-site-v162-p10r:')?'OI15.27-P10r':name.startsWith('missy-site-v162-p10q:')?'OI15.26-P10q':name.startsWith('missy-site-v162-p10p:')?'OI15.25-P10p':name.startsWith('missy-site-v162-p10o:')?'OI15.24-P10o':name.startsWith('missy-site-v162-p10n:')?'OI15.23-P10n':name.startsWith('missy-site-v162-p10m:')?'OI15.22-P10m':name.startsWith('missy-site-v162-p10l:')?'OI15.21-P10l':name.startsWith('missy-site-v162-p10k:')?'OI15.20-P10k':name===LAST?'OI15.19-P10j':name===EARLIER?'OI15.18-P10i':name.startsWith('missy-site-v162-p10h:')?'OI15.17-P10h':name.startsWith('missy-site-v162-p10g:')?'OI15.16-P10g':name.startsWith('missy-site-v162-p10f:')?'OI15.15-P10f':name.endsWith('p10e')?'OI15.14-P10e':'OI15.13-P10d';
   }
   return '';
 }
@@ -147,12 +174,14 @@ export class Installer extends EventTarget {
     this._received=(this._received||0)+bytes;
     this._marks.push([now,this._received]);
     while(this._marks.length>2 && now-this._marks[1][0]>10000)this._marks.shift();
+    // Even the last short chunk must count when the UI is paint-limited.
+    Object.assign(this.state,{received:this._received,lastByte:now,retryAt:0});
     if(now-(this._lastPaint||0)<250)return;
     this._lastPaint=now;
     const [start,total]=this._marks[0], seconds=(now-start)/1000;
     const rate=seconds>=.5?(this._received-total)/seconds:0;
     const left=Math.max(0,this.state.bytesTotal-this.state.bytesDone);
-    this._emit({received:this._received, lastByte:now, rate, etaSec:rate && left?Math.ceil(left/rate):null});
+    this._emit({received:this._received, retryAt:0, lastByte:now, rate, etaSec:rate && left?Math.ceil(left/rate):null});
   }
 
   _fetch(url,init) {
@@ -172,6 +201,8 @@ export class Installer extends EventTarget {
     };
     stop.addEventListener('abort',cancel,{once:true});
     reset();
+    if(!this.state.readers)this.state.readSince=performance.now();
+    this.state.readers=(this.state.readers||0)+1;
     if(!this._marks.length)this._marks.push([performance.now(),this._received||0]);
     try{
       const response=await this._fetch(url,{...init,signal:req.signal},label);
@@ -232,6 +263,7 @@ export class Installer extends EventTarget {
       throw err;
     }finally{
       clearTimeout(alarm);
+      this.state.readers--;
       stop.removeEventListener('abort',cancel);
       if(!done){cancel();if(reader)await reader.cancel().catch(()=>{})}
     }
@@ -247,7 +279,7 @@ export class Installer extends EventTarget {
         if(n>=8 || !(err instanceof TypeError || err.name==='NetworkError' ||
           /^(No data|HTTP (408|429|5\d\d))/.test(err.message)))throw err;
         const seconds=[1,2,4,8,15,20,20,20][n];
-        this._emit({retries:this.state.retries+1,rate:0,etaSec:null,
+        this._emit({retries:this.state.retries+1,retryAt:performance.now()+seconds*1000,rate:0,etaSec:null,
           note:err.message+' · retry in '+seconds+' s · '+label});
         await new Promise(resolve=>{
           const finish=()=>{clearTimeout(timer);this._abort.signal.removeEventListener('abort',finish);resolve()};
@@ -261,7 +293,10 @@ export class Installer extends EventTarget {
 
   async _whole(path,want,size) {
     const {bytes}=await this._retry(()=>this._read(this.base+path,{cache:'no-store'},path,{size}),path);
-    if(await sha256(bytes)!==want)throw Error('checksum mismatch');
+    if(await sha256(bytes)!==want){
+      if(this.background)await this.clearBlocks(path,size);
+      throw Error('checksum mismatch');
+    }
     return bytes.buffer;
   }
 
@@ -285,6 +320,7 @@ export class Installer extends EventTarget {
       offset=end;
       this._emit({checkpointBytes:end,checkpointPath:path});
     };
+    const initialOffset=offset;
     // A verified body is held until the destination cache write succeeds.
     while(offset<size){
       if(this._stop)throw Error('paused');
@@ -292,7 +328,8 @@ export class Installer extends EventTarget {
       await this._retry(async()=>{
         const from=offset,to=Math.min(from+CHUNK,size)-1;
         const headers=from||size>BIG?{Range:'bytes='+from+'-'+to}:{};
-        this._emit({current:path,note:path+' · resuming at byte '+from});
+        if(from>0&&prevOffset===initialOffset)
+          this._emit({current:path,note:path+' · resuming at byte '+from});
         const data=await this._read(this.base+path,{headers,cache:'no-store'},path,{size,from,to,store});
         await store(data.start,data.bytes);
       },path);
@@ -305,7 +342,8 @@ export class Installer extends EventTarget {
   async start() {
     const run=async()=>{
       if(this.background && this._stop)throw Error('paused');
-      this._stop=false;this._marks=[];this._received=0;
+      this._stop=false;this._marks=[];this._received=0;this._lastPaint=0;
+      Object.assign(this.state,{received:0,lastByte:0,readers:0,readSince:0,retryAt:0,checkpointPath:'',checkpointBytes:0});
       this._abort=new AbortController();
       try {await this._install()}
       catch(e){
@@ -364,13 +402,14 @@ export class Installer extends EventTarget {
         const missing=[];
         for(const store of [meta,rescue]){
           const hit=await store.match(url);
-          const data=hit && await hit.arrayBuffer();
+          const data=hit && await hit.arrayBuffer().catch(()=>null);
           if(data && await sha256(data)===hash)body=data;
           else missing.push(store);
         }
         if(!missing.length)continue;
         if(!body)body=await this._whole(path,hash,man.files[path][0]);
         for(const store of missing)await store.put(url,new Response(body,{headers:{'Content-Type':path.endsWith('.html')?'text/html':'text/javascript'}}));
+        if(this.background)await this.clearBlocks(path,man.files[path][0]);
       }
     }
     if(this.background){
@@ -399,7 +438,7 @@ export class Installer extends EventTarget {
 
       const key = new Request(this.base + p);
       const old = await cache.match(key);
-      if (old && await sha256(await old.arrayBuffer()) === man.files[p][2]) {
+      if (old && await old.arrayBuffer().then(sha256).catch(()=>null) === man.files[p][2]) {
         done++; bytesDone += size;
       } else {
         // Read older releases only. Never copy a changed or damaged file.
@@ -407,8 +446,8 @@ export class Installer extends EventTarget {
         for(const c of older){
           const hit=await c.match(key);
           if(!hit)continue;
-          const bytes=await hit.arrayBuffer();
-          if(bytes.byteLength!==size || await sha256(bytes)!==man.files[p][2])continue;
+          const bytes=await hit.arrayBuffer().catch(()=>null);
+          if(!bytes || bytes.byteLength!==size || await sha256(bytes)!==man.files[p][2])continue;
           await cache.put(key,new Response(bytes,{headers:hit.headers}));
           reused++;done++;bytesDone+=size;copied=true;break;
         }
@@ -436,6 +475,7 @@ export class Installer extends EventTarget {
           const headers = { 'Content-Length': String(size) };
           if (typeof type === 'string') headers['Content-Type'] = type;
           await cache.put(new Request(this.base + p), new Response(buf, { headers }));
+          if(this.background)await this.clearBlocks(p,size);
           if(size>=65536)await (await caches.open(PART)).delete(new Request(this.base+p+'#part'));
           this._emit({
             filesDone: this.state.filesDone + 1, verified: this.state.verified + 1,
@@ -468,7 +508,7 @@ export class Installer extends EventTarget {
       throw Error('Saved files changed during transfer. Resume to check them again.');
     if(this._stop){this._emit({phase:'paused',note:'Paused before activation'});return;}
     for(const store of [meta,rescue]){
-      if(!updating && await store.match(COMMIT))continue;
+      // Refresh both receipts after verification, including a damaged primary.
       await store.put(COMMIT,new Response(man.source,{headers:{'Content-Type':'application/json','X-Missy-Profile':profile}}));
     }
     await Promise.all([meta.delete(PENDING),rescue.delete(PENDING)]);
@@ -483,16 +523,28 @@ export class Installer extends EventTarget {
     this._emit({ phase: 'verifying', note: 're-hashing every file' });
     const man = this.inventory || await inventory(this);
     const cache = await caches.open(CACHE);
-    let ok = 0, bad = [], missing = [];
+    let ok = 0, bad = [], missing = [], faults = [];
     for (const p of man.profiles[this.profile]) {
       const hit = await cache.match(new Request(this.base + p));
-      if (!hit) { missing.push(p); onEach?.(ok+bad.length+missing.length,ok); continue; }
-      const h = await sha256(await hit.arrayBuffer());
-      if (h === man.files[p][2]) ok++; else bad.push(p);
+      const [expectedBytes,,expectedSha256]=man.files[p];
+      let actualSha256=null,actualBytes=null;
+      if(hit){
+        try{
+          const body=await hit.arrayBuffer();
+          actualBytes=body.byteLength;
+          actualSha256=await sha256(body);
+        }catch{/* Treat unreadable storage as damage and finish checking the other paths. */}
+      }
+      if(actualSha256===expectedSha256 && actualBytes===expectedBytes)ok++;
+      else{
+        (hit?bad:missing).push(p);
+        faults.push({path:p,reason:!hit?'missing':actualSha256?'damaged':'unreadable',
+          expectedBytes,actualBytes,expectedSha256,actualSha256});
+      }
       onEach && onEach(ok + bad.length + missing.length,ok);
     }
     this._emit({ phase: 'done', note: `verified ${ok} · damaged ${bad.length} · missing ${missing.length}` });
-    return { ok, bad, missing };
+    return { ok, bad, missing, faults };
   }
 
   async repair() {
@@ -523,21 +575,7 @@ export class Installer extends EventTarget {
       }catch{}
     };
     if(!navigator.locks)return remove();
-    // A console in another tab needs time to checkpoint its last fragment.
-    if(!this.background){
-      const abort=new AbortController();
-      const timeout=setTimeout(()=>abort.abort(),3500);
-      try{
-        return await navigator.locks.request(CACHE,{signal:abort.signal},()=>{
-          clearTimeout(timeout);
-          if(this._stop)throw Error('paused');
-          return run();
-        });
-      }catch(e){
-        if(abort.signal.aborted)throw Error('An installation is active in another tab.');
-        throw e;
-      }finally{clearTimeout(timeout)}
-    }
+    // Removal cannot race an installation in another tab. Leave an active writer alone.
     return navigator.locks.request(CACHE,{ifAvailable:true},lock=>{
       if(!lock)throw Error('An installation is active in another tab.');
       return remove();
@@ -634,8 +672,13 @@ export class QuietInstaller extends Installer {
       }catch{}
       if(valid)await part.put(COMMIT,new Response(bytes,{headers:{'X-Missy-Inventory-SHA256':await sha256(bytes)}}));
     }
-    for(let at=0;at<size;at+=group)await part.delete(key(at));
+    // Retain payload blocks until the verified destination write has succeeded.
+    if(meta)for(let at=0;at<size;at+=group)await part.delete(key(at));
     return {start:0,bytes};
+  }
+  async clearBlocks(path,size){
+    const part=await caches.open(PART),url=new URL(path,scope);
+    for(let at=0;at<size;at+=256*1024)await part.delete(url.href+'?quiet-block='+at);
   }
   _ranged(path,want,size){return this._whole(path,want,size)}
 }

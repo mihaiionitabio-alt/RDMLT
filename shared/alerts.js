@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const src=document.currentScript, owner=src.dataset.owner, base=new URL('.',src.src);
-const build=Object.freeze({oi:'OI15.21-P10l',vi:'4.20'});
+const build=Object.freeze({oi:'OI15.29-P10t',vi:'4.28'});
 const isFileAlert=r=>['File evidence','Files and transfers'].includes(r.category)||['IQ-303','IQ-304'].includes(r.id.split('/')[0]);
 const names={AN:'MISSY',IQ:'MISSY IXO IQ',R2:'MISSY R2 F90',CA:'MISSY CATRINA'};
 const levels={E:'Emergency',W:'Warning',C:'Caution',A:'Advisory'};
@@ -91,6 +91,64 @@ const definitions={
  'CA-110':['C','Workbench import incomplete','Read the named receipt before retrying.','Check for partially imported files in run history.','Retry only the outstanding files and verify their roles.']
 };
 for(const id of Object.keys(names))definitions[id+'-001']=['W','Workspace unavailable','This workspace could not start.','Check the local package and server.','Retry the workspace. Save other work before reloading.'];
+// Explain the producer's decision, never re-evaluate a measurement in the panel.
+// A count threshold describes the alert trigger, not a laboratory limit. Some
+// sources signal state only. The optional fourth field describes a count/flag.
+const alertRules={
+ 'AN-101':['SOP applicability','A configured profile does not apply to a run.','incompatible','Incompatible runs'],
+ 'AN-110':['Run transfer','No runs accepted in a direct handoff without archives.','accepted','Accepted runs','= 0'],
+ 'AN-111':['Archive intake','The batch contains a refused archive.','refused','Refused items'],
+ 'AN-112':['File decoder','A staged file failed to decode.','refused','Refused files'],
+ 'AN-113':['File staging','The selection exceeds the file limit or staging reports errors.'],
+ 'AN-114':['SOP evaluation','A run has status “Not evaluated”.','unavailable','Unevaluated runs'],
+ 'AN-115':['SOP import','The selected profile could not be applied.','refused','Refused profiles'],
+ 'AN-116':['Monitoring','A monitoring step could not produce evidence.','checks','Incomplete checks'],
+ 'AN-120':['Run assessment','A rejected run has no individual failed criterion.','affected','Affected runs'],
+ 'AN-121':['SOP evaluation','A rule reports failure.','occurrences','Failed observations'],
+ 'AN-122':['SOP evaluation','Usable controls fall below the count required by a rule.','occurrences','Count shortfalls'],
+ 'AN-130':['Control charts','The latest point has an alarm signal. A spread signal uses the spread chart.','series','Signalling series'],
+ 'AN-131':['File review','An error remains after findings with their own alerts are excluded.','findings','Errors'],
+ 'AN-132':['IXO integrity','The stored IXO checksum differs from the calculated value.','mismatches','Mismatches'],
+ 'AN-133':['Curve comparison','Traces match at seven significant digits in the same channel.','pairs','Matching pairs'],
+ 'AN-134':['Archive integrity','An EDS archive integrity check reports a mismatch.','mismatches','Mismatches'],
+ 'AN-210':['Run assessment','A run accepted with review has no individual review criterion.','affected','Affected runs'],
+ 'AN-211':['SOP evaluation','A rule reports review.','occurrences','Review observations'],
+ 'AN-212':['SOP evaluation','A source control or standard has no matching rule.','occurrences','Unmatched observations'],
+ 'AN-213':['SOP evaluation','The source marks a check unavailable.','occurrences','Unavailable observations'],
+ 'AN-230':['Control charts','The latest point has a warning pattern. A pattern can occur within the limits.','series','Signalling series'],
+ 'AN-231':['Chart coverage','A series cannot cover its expected records.','series','Incomplete series'],
+ 'AN-232':['Curve linkage','A rising curve has no matching result in its channel.','curves','Unlinked curves'],
+ 'AN-233':['Curve linkage','A run with curve data has a result row without a trace.','runs','Affected runs'],
+ 'AN-234':['File review','A review finding remains after separately reported findings are excluded.','findings','Findings'],
+ 'AN-235':['Cq comparison','A stored Cq repeats at different positions for the same target.','groups','Repeated groups'],
+ 'AN-301':['Session library','More than one SOP set is retained.','sets','Retained sets','> 1'],
+ 'AN-330':['Chart history','The selected history contains a signal, including any latest signal.','points','Flagged points'],
+ 'AN-331':['Traceability','An operator is absent or an EDS file lacks reagent lot information.','records','Affected records'],
+ 'IQ-210':['Qualification review','A qualification record has no overall decision.','review','Undecided records'],
+ 'IQ-303':['File staging','A file is excluded or is not an IXO file.','refused','Refused files'],
+ 'IQ-304':['Archive reader','An archive read produced an error message.','errors','Errors'],
+ 'R2-110':['Instrument intake','An item was neither filed as a run nor applied as a profile.','refused','Refused items'],
+ 'R2-212':['Settings storage','A read, validation or write failure blocked settings persistence.','blocked','Blocked flag','= 1'],
+ 'R2-215':['Simulation transfer','The local export reported an error. The pending count alone does not trigger this alert.'],
+ 'R2-302':['Simulated sensor','The simulation profile selects sensor bias.','bias','Sensor fault flag','= 1'],
+ 'CA-110':['Workbench intake','An item was refused or only partially imported.','refused','Incomplete items'],
+ 'CA-212':['Simulation history','The requested batch exceeded the available history slots. Capacity is eight runs.'],
+ 'CA-215':['Simulation transfer','A completed run has no automatic transfer archive.','missing','Missing archives'],
+ 'CA-220':['Workbench settings','The workbench returned an invalid entry signal.']
+};
+for(const id of Object.keys(names))alertRules[id+'-001']=['Workspace startup','The workspace reported a startup failure.'];
+
+// Keep profile context with the live event only. Revision tokens can be private
+// messages, symbols or source-local counters. They are never profile versions.
+const profileRules=new Set(['AN-101','AN-114','AN-120','AN-121','AN-122','AN-130','AN-132','AN-210','AN-211','AN-212','AN-213','AN-230','AN-231','AN-330']);
+function profileAtSignal(d){
+ try{
+  const meta=d.defaultView.sopMeta?.();
+  const v=String(meta?.sop_version??'').trim();
+  const hash=meta?.sop_sha256;
+  return [v?'version '+v.slice(0,60):'',typeof hash==='string'&&/^[a-f0-9]{64}$/i.test(hash)?'SHA-256 '+hash.slice(0,12)+'…':''].filter(Boolean).join(' · ');
+ }catch{return ''}
+}
 // A same-origin child gets a capability bound to its live Document, never a postMessage receiver.
 if(owner!=='shell'){
  // A preview can wrap the console. Stop at the first origin boundary.
@@ -104,7 +162,7 @@ if(owner!=='shell'){
  }catch{}
 }
 const sources=new Map(),records=[],active=new Map(),rank='EWCA';
-let detailRefresh=()=>{},serial=0,paint=()=>{},refresh=()=>{},view='',picked=null,filter='',category='',history=false,query='',sort='priority',timer=0,onlyNew=false;
+let detailRefresh=()=>{},serial=0,paint=()=>{},refresh=()=>{},view='',picked=null,filter='',category='',history=false,query='',sort='priority',timer=0,onlyNew=false,onlySeen=false;
 const severities=new Set(),severityShown=r=>!severities.size||severities.has(r.level);
 // Alarm settings decide what announces itself, never what is recorded or counted.
 // Emergency ignores both. Session only, so no later session starts muted.
@@ -222,18 +280,25 @@ function connect(d,mod){
  if(!names[mod]||!live(d)||d.querySelector('script[data-owner]')?.dataset.owner!==mod)throw Error('Unknown alert producer');
  for(const [doc,old] of sources)if(!live(doc)){
   sources.delete(doc);
-  for(const record of records)if(record.source===old){if(!record.end){record.end=Date.now();record.endedBy='source-disconnected';active.delete(old.id+'/'+record.id)}record.inspect=record.check=null;record.lines=[];record.source={state:'Offline',d:{}}}
+  for(const record of records)if(record.source===old){if(!record.end){record.end=Date.now();record.endedBy='source-disconnected';active.delete(old.id+'/'+record.id)}record.inspect=record.check=null;record.lines=[];delete record.profileAtSignal;record.source={state:'Offline',d:{}}}
  }
+ // Repeated registration by the same live document must not strand a feed.
+ const existing=sources.get(d);
+ if(existing?.mod===mod&&existing.api)return existing.api;
  let nextEvidence=0;
+ // Count a recurrence only after a source-reported clear, never after a
+ // recheck, changed count, replaced revision or disconnected workspace.
+ const occurrences=new Map();
  const source={d,mod,state:'Starting',id:++serial};sources.set(d,source);
  function set(id,condition,data={},inspect=null,check=null,revision=0,evidence=[]){
   const family=mod==='AN'&&/^AN-(130|230)\/[A-Za-z0-9-]{1,14}$/.test(id)?id.split('/')[1]:'';
   const baseId=family?id.split('/')[0]:id;
   if(!live(d)||sources.get(d)!==source||!definitions[baseId]||!id.startsWith(mod+'-')||typeof condition!=='boolean')return;
-  const facts=Object.entries(data).filter(([k,v])=>/^[a-z]{1,18}$/.test(k)&&Number.isSafeInteger(v)&&v>=0);
+  const facts=Object.entries(data).filter(([k,v])=>/^[a-z]{1,18}$/.test(k)&&Number.isSafeInteger(v)&&v>=0).sort(([a],[b])=>a.localeCompare(b));
   // Detail stays in this live document. History and JSON keep counts only.
   const lines=Array.isArray(evidence)?evidence.map(e=>({
     label:String(e.label??'').slice(0,200),detail:String(e.detail??'').slice(0,550),
+    signature:JSON.stringify([String(e.label??''),String(e.detail??''),e.evidenceKey??null,typeof e.chart==='function']),
     chart:typeof e.chart==='function'?e.chart:null,open:typeof e.open==='function'?e.open:null
   })):[];
   const key=source.id+'/'+id,prior=active.get(key),stamp=Date.now();
@@ -243,20 +308,35 @@ function connect(d,mod){
     const old=new Map(),seen=new Set();
     if(prior?.revision===revision)for(const e of prior.lines)if(e.chart)
       old.set(e.identity,old.has(e.identity)?null:e.evidenceId);
-    for(const [i,e] of lines.entries())if(e.chart){
-      const o=evidence[i];
-      e.identity=JSON.stringify([o.label,o.detail,o.evidenceKey??null]);
+    for(const e of lines)if(e.chart){
+      e.identity=e.signature;
       if(seen.has(e.identity))old.delete(e.identity);
       seen.add(e.identity);
     }
     for(const e of lines)if(e.chart)e.evidenceId=old.get(e.identity)??++nextEvidence;
   }
-  const finish=by=>{prior.end=stamp;prior.endedBy=by;prior.inspect=prior.check=null;prior.lines=[];active.delete(key)};
+  const finish=by=>{prior.end=stamp;prior.endedBy=by;prior.inspect=prior.check=null;prior.lines=[];delete prior.profileAtSignal;active.delete(key)};
   if(!condition){
    if(prior){finish('condition-cleared');if(!active.size)stop();paint()}
    return;
   }
-  if(prior&&prior.revision===revision&&JSON.stringify(facts)===JSON.stringify(prior.facts)){
+  // Acknowledgment covers the observed evidence, not just its aggregate count.
+  // Match a multiset so order changes and callback replacement stay idempotent.
+  const sameEvidence=()=>{
+   if(lines.length!==prior.lines.length)return false;
+   if(lines.every((e,i)=>e.signature===prior.lines[i].signature))return true;
+   const pending=new Map();
+   for(const e of prior.lines)pending.set(e.signature,(pending.get(e.signature)||0)+1);
+   for(const e of lines){
+    const count=pending.get(e.signature);
+    if(!count)return false;
+    pending.set(e.signature,count-1);
+   }
+   return true;
+  };
+  const change=!prior?null:prior.revision!==revision?'revision':
+    JSON.stringify(facts)!==JSON.stringify(prior.facts)?'counts':!sameEvidence()?'evidence':null;
+  if(prior&&!change){
    const changed=prior.lines.length!==lines.length||lines.some((e,i)=>e.label!==prior.lines[i].label||e.detail!==prior.lines[i].detail||!!e.open!==!!prior.lines[i].open||e.evidenceId!==prior.lines[i].evidenceId);
    if(family){readProducer();prior.rules=movedRules.get(family)}
    prior.seen=stamp;prior.lines=lines;prior.inspect=inspect;prior.check=check;
@@ -267,8 +347,13 @@ function connect(d,mod){
   const [level,baseTitle,impact,...steps]=definitions[baseId];
   const title=family?family+' · '+baseTitle:baseTitle;
   const tier=baseId.endsWith('-001')||baseId==='AN-116'?'Check incomplete':'Alert only';
-  const row={n:++serial,id,source,mod,revision,level,title,tier,category:categories[baseId]||"Workspace health",impact,steps,facts,lines,start:stamp,seen:stamp,done:new Set(),inspect,check};
+  const previous=occurrences.get(id);
+  const event=prior?previous:{first:previous?.first??stamp,recurrences:previous?previous.recurrences+1:0};
+  occurrences.set(id,event);
+  const row={n:++serial,id,source,mod,revision,level,event,title,tier,
+    sourceSession:source.id,evidenceLines:lines.length,change,supersedes:prior?.n??null,category:categories[baseId]||"Workspace health",impact,steps,facts,lines,start:stamp,seen:stamp,done:new Set(),inspect,check};
   // Series are learnt from the alerts themselves, so a new chart needs no table.
+  if(profileRules.has(baseId))row.profileAtSignal=profileAtSignal(d);
   if(family){readProducer();row.rules=movedRules.get(family)}
   if(family)series.set(family,{category:row.category,name:lines[0]?.label.split(' · ')[1]||baseTitle});
   active.set(key,row);records.unshift(row);
@@ -284,7 +369,7 @@ function connect(d,mod){
    sources.delete(d);
    for(const record of records)if(record.source===source){
     if(!record.end){record.end=Date.now();record.endedBy='source-disconnected';active.delete(source.id+'/'+record.id)}
-    record.lines=[];record.check=record.inspect=null;record.source={state:'Offline',d:{}};
+    record.lines=[];delete record.profileAtSignal;record.check=record.inspect=null;record.source={state:'Offline',d:{}};
    }
    if(playing?.dataset.preview==='no'&&![...active.values()].some(e=>!e.ack&&e.level===playing.dataset.level))stop();
   }
@@ -301,9 +386,9 @@ function connect(d,mod){
   const before=catalogueRevision;takeCatalogue(list);
   if(catalogueRevision!==before)paint();
  }
- refresh();return Object.freeze({set,ready,fail,coverage,charts});
+ source.api=Object.freeze({set,ready,fail,coverage,charts});refresh();return source.api;
 }
-window.MissyAlerts=Object.freeze({connect,audio,refreshFeed:()=>refresh(),view:k=>{if(view!==k){view=k;filter='';category='';query='';history=false;picked=null;severities.clear();onlyNew=false}},...(owner==='shell'?{}:connect(document,owner))});
+window.MissyAlerts=Object.freeze({connect,audio,refreshFeed:()=>refresh(),view:k=>{if(view!==k){view=k;filter='';category='';query='';history=false;picked=null;severities.clear();onlyNew=false;onlySeen=false}},...(owner==='shell'?{}:connect(document,owner))});
 function init(){
  const host=document.createElement('div');host.id='missy-alerts';host.style.cssText='display:block!important;visibility:visible!important;position:fixed!important;z-index:2147483647!important;pointer-events:auto!important';
  const root=host.attachShadow({mode:'open'});
@@ -337,7 +422,7 @@ function init(){
  const alarmSettings=()=>Object.fromEntries(Object.entries({floor:floor==='A'?null:floor,categoriesOff:[...categoriesOff],categoryFloors:Object.fromEntries(categoryFloor),seriesOff:[...seriesOff],seriesFloors:Object.fromEntries(seriesFloor)}).filter(([,v])=>v&&Object.keys(v).length));
  const download=btn('Save log',()=>{
   readProducer();
-  const data=records.map(r=>({sequence:r.n,code:r.id,state:r.end?'ended':'active',tier:r.tier,level:r.level,workspace:names[r.mod],category:r.category,title:r.title,counts:Object.fromEntries(r.facts),first:r.start,last:r.seen,acknowledged:r.ack||null,ended:r.end||null,checked:[...r.done].map(i=>i+1),endedBy:r.endedBy||null,...(r.end&&!r.ack&&'WE'.includes(r.level)?{unacknowledgedAtEnd:true}:{}),...(quiet(r)?{annunciation:{state:'suppressed',scope:suppressedBy(r)}}:{}),...(r.rules?{chartRule:r.rules}:{}),...(r.assessments?{assessments:r.assessments.map(({line,evidenceId,decision,at})=>({line,evidenceId,decision,at}))}:{})}));
+  const data=records.map(r=>({sequence:r.n,sourceSession:r.sourceSession,evidenceLines:r.evidenceLines,supersedes:r.supersedes,change:r.change,code:r.id,state:r.end?'ended':'active',tier:r.tier,level:r.level,workspace:names[r.mod],category:r.category,title:r.title,counts:Object.fromEntries(r.facts),first:r.start,last:r.seen,firstInSource:r.event.first,recurrences:r.event.recurrences,acknowledged:r.ack||null,ended:r.end||null,checked:[...r.done].map(i=>i+1),endedBy:r.endedBy||null,...(r.end&&!r.ack&&'WE'.includes(r.level)?{unacknowledgedAtEnd:true}:{}),...(quiet(r)?{annunciation:{state:'suppressed',scope:suppressedBy(r)}}:{}),...(r.rules?{chartRule:r.rules}:{}),...(r.assessments?{assessments:r.assessments.map(({line,evidenceId,decision,at})=>({line,evidenceId,decision,at}))}:{})}));
   const link=node('a');link.download='MISSY-alerts.json';link.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,oi:build.oi,writer:'Shared alerts',vi:build.vi,timeUnit:'Unix milliseconds',alarmSettings:alarmSettings(),alarmSettingChanges:settingChanges,chartRules:rulesKnown?[...movedRules].map(([code,changes])=>({code,changes})):null,records:data},null,2)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
  });
  const log=btn('',()=>{history=!history;picked=null;paint()});
@@ -345,12 +430,16 @@ function init(){
  testSound.add(new Option('Test sound',''));
  for(const k of ['C','W','E'])testSound.add(new Option(levels[k]+' tone',k));
  testSound.onchange=()=>{if(testSound.value)tone(testSound.value,true);testSound.value=''};
- const unseen=btn('Unseen only',()=>{onlyNew=!onlyNew;paint()});
- const reset=btn('Reset filters',()=>{filter=category=find.value=query='';severities.clear();onlyNew=false;sort=order.value='priority';history=false;paint()});
- controls.append(log,find,unseen,order,reset,sound,testSound,mute,contrast,download);
+ const unseen=btn('Unseen only',()=>{onlyNew=!onlyNew;onlySeen=false;paint()});
+ const seenOnly=btn('Acknowledged',()=>{onlySeen=!onlySeen;onlyNew=false;paint()});
+ const reset=btn('Reset filters',()=>{filter=category=find.value=query='';severities.clear();onlyNew=false;onlySeen=false;sort=order.value='priority';history=false;paint()});
+ controls.append(log,find,unseen,seenOnly,order,reset,sound,testSound,mute,contrast,download);
  const grid=node('div',null,'grid'),list=node('div',null,'list'),detail=node('section'),footer=node('div',null,'foot');
  detailRefresh=()=>{detail.dataset.record=''};
  list.setAttribute('aria-label','Alert queue');list.setAttribute('role','group');
+ const ackFeedback=node('span',null,'ack-feedback');
+ ackFeedback.setAttribute('role','status');
+ header.append(ackFeedback);
  grid.append(list,detail);dlg.append(header,tabs,controls,grid,footer);
  const viewer=node('section',null,'chart-review');
  viewer.hidden=true;viewer.setAttribute('aria-label','Chart evidence');
@@ -686,7 +775,7 @@ function init(){
   page=next;
   dlg.classList.toggle('wheeling',page==='wheel');dlg.dataset.page=page;
   wheel.hidden=page!=='wheel';backWheel.hidden=page==='wheel';settings.hidden=page!=='hub';allAlerts.hidden=page!=='wheel';
-  if(page==='wheel'){history=false;filter=category='';onlyNew=false;drawn=''}
+  if(page==='wheel'){history=false;filter=category=query=find.value='';severities.clear();onlyNew=false;onlySeen=false;drawn=''}
  }
  function returnToWheel(){
   const from=page,shown=page==='alert'&&picked;
@@ -729,7 +818,8 @@ function init(){
    viewer.append(top);viewer.scrollTop=0;back.focus();
    if(!model){viewer.append(node('p','Chart unavailable. Return to Alerts and recheck the source.'));return true}
    const {library,instrument,protocol}=model,first=library[0];
-   const meta=node('p',instrument+'  ·  '+(protocol||'All protocols')+'  ·  '+line.detail,'chart-meta');
+   const profile=model.profile?model.profile+(model.profileVersion?' v'+model.profileVersion:''):'';
+   const meta=node('p',[instrument,protocol||'All protocols',profile,line.detail].filter(Boolean).join('  ·  '),'chart-meta');
    const tools=node('div',null,'chart-tools'),select=node('select');
    select.setAttribute('aria-label','Compare with chart');
    select.add(new Option('Single chart',''));
@@ -737,7 +827,7 @@ function init(){
      const a=library[i];select.add(new Option((a.alarm?'Flagged  ·  ':'')+a.label,String(i)));
    }
    const subtitle=node('div',null,'chart-caption'),stage=node('div',null,'chart-stage');
-   const results=node('div',null,'chart-pairs'),status=node('div',null,'chart-status');
+   const inspector=node('div',null,'linked-inspector'),results=node('div',null,'chart-pairs'),status=node('div',null,'chart-status');
    status.setAttribute('role','status');
    const decision=node('div',null,'chart-choice');
    const assess=(v)=>{
@@ -761,8 +851,162 @@ function init(){
    tools.append(node('strong','Compare with'),select);
    if(library[1]?.related||library[1]?.alarm)tools.append(btn('Compare '+library[1].code,()=>{select.value='1';draw()}));
    if(window.MissyPageExports)tools.append(btn('Downloads',()=>window.MissyPageExports.open(viewer,r.source.d)));
-   viewer.append(meta,decision,status,node('div','Accept confirms the alert is relevant. Reject disputes it. Neither changes the signal, acknowledgment or SOP result. Notes stay in this session.','chart-caption'),tools,subtitle,stage,results);
+   viewer.append(meta,decision,status,node('div','Accept confirms the alert is relevant. Reject disputes it. Neither changes the signal, acknowledgment or SOP result. Notes stay in this session.','chart-caption'),tools,subtitle,inspector,stage,results);
    const fmt=v=>Number.isFinite(v)?String(+v.toPrecision(6)):'—';
+   // Time and labels are presentation fields. Link only an unambiguous run
+   // identity with a known, matching protocol, even for coincident dates.
+   function compatible(p,q){
+     const protocol=String(p.protocol||'').trim();
+     return protocol&&protocol!=='(protocol not decoded)'&&p.protocol===q.protocol;
+   }
+   // The cursor belongs to this evidence viewer only. Never carry a selection
+   // across events or infer identity from array order, labels or timestamps.
+   let anchor=null,pinned=false;
+   function inspectRuns(charts,linked){
+     const entries=[],lookup=new Map();
+     charts.forEach((chart,axis)=>{
+       for(const point of chart.series){
+         if(lookup.has(point))continue;
+         const pair=[];
+         pair[axis]=point;
+         const peer=linked.get(point);
+         if(peer){pair[1-axis]=peer;lookup.set(peer,entries.length)}
+         lookup.set(point,entries.length);
+         entries.push({name:point.name,pair,axis});
+       }
+     });
+     if(!entries.length){anchor=null;pinned=false;return;}
+     const pick=node('select'),prev=btn('‹ Previous',()=>choose(pick.selectedIndex-1)),next=btn('Next ›',()=>choose(pick.selectedIndex+1));
+     pick.setAttribute('aria-label','Inspect run');
+     for(const [i,{name,pair,axis}] of entries.entries()){
+       const suffix=charts.length===2&&!pair[1-axis]?' · '+charts[axis].item.code+' only':'';
+       pick.add(new Option((i+1)+' · '+name+suffix,String(i)));
+     }
+     pick.onchange=()=>choose(pick.selectedIndex);
+     const lock=btn('Pin run',()=>{pinned=!pinned;reflectPin()});
+     const hint=node('span',null,'chart-caption');
+     function reflectPin(){
+       lock.textContent=pinned?'Unpin run':'Pin run';
+       lock.setAttribute('aria-pressed',String(pinned));
+       hint.textContent=pinned?'Pinned · click or use arrows to move':'Hover to inspect · click to pin';
+     }
+     inspector.append(node('strong','Inspect run'),prev,pick,next,lock,hint);
+     reflectPin();
+     const views=charts.map(chart=>{
+       const reading=node('div',null,'run-reading');
+       reading.setAttribute('aria-live','polite');
+       chart.card.querySelector('h3').after(reading);
+       const follow=(p,click)=>{
+         if(click){pinned=true;reflectPin()}
+         if(click||!pinned)choose(lookup.get(p),!click);
+       };
+       const step=key=>{
+         const i=pick.selectedIndex;
+         if(key==='Enter'||key===' '){lock.click();return}
+         choose(key==='Home'?0:key==='End'?entries.length-1:i+(['ArrowRight','ArrowUp'].includes(key)?1:-1));
+       };
+       const markers=[cursor(chart,follow,step,false)];
+       if(chart.spread)markers.push(cursor(chart,follow,step,true));
+       return (p,hover)=>{
+         reading.setAttribute('aria-live',hover?'off':'polite');
+         reading.replaceChildren();
+         for(const mark of markers)mark(p);
+         if(!p){reading.append(node('span','No matching reading · check run ID, protocol and coverage.'));return}
+         const two=chart.type==='cusum'&&Number.isFinite(p.other);
+         const unit=two?'σ':chart.item.unit||'';
+         const plotted=two?fmt(p.value)+' / '+fmt(p.other):fmt(p.value);
+         reading.append(node('strong',p.name+' · '+plotted+' '+unit));
+         const limits=[];
+         if(Number.isFinite(p.lcl))limits.push('Lower '+fmt(p.lcl));
+         if(Number.isFinite(p.ucl))limits.push('Upper '+fmt(p.ucl));
+         const side=Number.isFinite(p.lcl)&&(two?p.other:p.value)<p.lcl?'Below lower limit':
+           Number.isFinite(p.ucl)&&p.value>p.ucl?'Above upper limit':'';
+         const parts=[limits.length?limits.join(' · ')+' '+unit:'Control limits unavailable',side];
+         if(Number.isFinite(p.raw)&&p.raw!==p.value)parts.push('Observation '+fmt(p.raw)+' '+(chart.item.unit||''));
+         if(chart.spread)parts.push(Number.isFinite(p.spread)?'Spread '+fmt(p.spread)+' '+unit+
+           (Number.isFinite(p.sUcl)?' · S upper '+fmt(p.sUcl)+' '+unit:''):'Spread unavailable');
+         if(p.flags?.length)parts.push(p.flags.join(', '));
+         reading.append(node('span',parts.filter(Boolean).join(' · ')));
+       };
+     });
+     let current=-1;
+     function choose(i,hover=false){
+       if(!entries[i]||i===current)return;
+       current=i;
+       const {axis,pair}=entries[i];
+       anchor={item:charts[axis].item,point:pair[axis]};
+       pick.selectedIndex=i;
+       prev.disabled=i===0;next.disabled=i===entries.length-1;
+       views.forEach((write,k)=>write(pair[k],hover));
+     }
+     // Restore the exact plotted sample from the same immutable primary series.
+     const retained=anchor&&entries.findIndex(({pair,axis})=>{
+       const p=pair[axis],old=anchor.point;
+       return charts[axis].item===anchor.item&&p.key===old.key&&p.protocol===old.protocol&&
+         p.pointIndex===old.pointIndex&&Number.isInteger(p.pointIndex);
+     });
+     if(anchor&&retained<0&&pinned){
+       pinned=false;reflectPin();hint.textContent='Pin unavailable · showing latest run';
+     }
+     choose(retained>=0&&retained!==null?retained:Math.max(0,charts[0].series.length-1));
+     return point=>{choose(lookup.get(point));pinned=true;reflectPin();pick.focus();};
+   }
+   function cursor(chart,selectPoint,step,spread){
+     // Read coordinates only. Keep the original SVG as an image for export
+     // and never insert a source document into the live DOM.
+     const noop=()=>{},img=chart.card.querySelectorAll('img')[spread?1:0];
+     const count=spread?chart.spreadCount:chart.pointCount;
+     if(!img||!count)return noop;
+     const svg=new DOMParser().parseFromString(spread?chart.spread:chart.svg,'image/svg+xml').documentElement;
+     const [,,width,height]=(svg.getAttribute('viewBox')||'').split(/\s+/).map(Number);
+     const dots=[...svg.querySelectorAll('g[clip-path] > circle')];
+     if(!(width>0&&height>0)||!(dots.length===count||chart.type==='cusum'&&dots.length===2*count))return noop;
+     const marks=[];
+     for(const point of chart.series){
+       const i=spread?point.spreadIndex:point.pointIndex;
+       if(spread&&!Number.isFinite(point.spread))continue;
+       if(!Number.isInteger(i)||i<0||i>=count)return noop;
+       for(let j=i;j<dots.length;j+=count){
+         const x=Number(dots[j].getAttribute('cx'))/width,y=Number(dots[j].getAttribute('cy'))/height;
+         if(Number.isFinite(x)&&Number.isFinite(y))marks.push({point,x,y});
+       }
+     }
+     const frame=node('div',null,'plot-cursor'),guide=node('span',null,'cursor-guide');
+     const halos=[node('span',null,'cursor-halo'),node('span',null,'cursor-halo')];
+     frame.style.maxWidth=(58*width/height)+'dvh';
+     img.replaceWith(frame);frame.append(img,guide,...halos);
+     frame.tabIndex=0;
+     frame.setAttribute('role','group');
+     frame.setAttribute('aria-label',img.alt+' · Arrow keys inspect runs. Home and End jump. Enter pins or releases.');
+     frame.onkeydown=ev=>{
+       if(ev.altKey||ev.ctrlKey||ev.metaKey||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','Enter',' '].includes(ev.key))return;
+       ev.preventDefault();ev.stopPropagation();
+       if(!ev.repeat||ev.key.startsWith('Arrow'))step(ev.key);
+     };
+     frame.onpointermove=ev=>{
+       if(!pinned&&!ev.buttons&&ev.pointerType!=='touch')pointAt(ev,false);
+     };
+     frame.onclick=ev=>pointAt(ev,true);
+     function pointAt(ev,click){
+       const rect=img.getBoundingClientRect();
+       let nearest=null,best=Math.max(22,rect.width/70);
+       for(const {point,x,y} of marks){
+         const d=Math.hypot(rect.left+rect.width*x-ev.clientX,rect.top+rect.height*y-ev.clientY);
+         if(d<best){nearest=point;best=d}
+       }
+       if(nearest)selectPoint(nearest,click);
+     };
+     return point=>{
+       const matches=marks.filter(m=>m.point===point);
+       guide.hidden=!matches.length;
+       if(matches.length)guide.style.left=matches[0].x*100+'%';
+       halos.forEach((halo,i)=>{
+         const m=matches[i];halo.hidden=!m;
+         if(m){halo.style.left=m.x*100+'%';halo.style.top=m.y*100+'%'}
+       });
+     };
+   }
+
    function plot(item){
      const card=node('article'),data=item.read();
      card.append(node('h3',item.label));
@@ -771,20 +1015,66 @@ function init(){
        img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
        img.onerror=()=>img.replaceWith(node('p','Chart image unavailable.'));
        card.append(img);
-       if(window.MissyPageExports)window.MissyPageExports.bind(img,svg===data.svg?data.series.map((p,i)=>[i+1,p.value,p.flags?.join(' / ')||'']):[],['Observation',item.label,'Flags']);
+       if(window.MissyPageExports){
+         const spread=svg!==data.svg;
+         const rows=data.series.flatMap((p,i)=>spread&&!Number.isFinite(p.spread)?[]:[[i+1,spread?p.spread:p.value,p.flags?.join(' / ')||'']]);
+         window.MissyPageExports.bind(img,rows,['Observation',spread?'Within-run spread · '+item.label:item.label,'Flags']);
+       }
      }
      if(data.type==='xbars')card.append(node('p','Correlation uses the mean. Flags include both mean and spread signals.','chart-caption'));
      if(!data.series.length)card.append(node('p','No eligible observations.'));
-     stage.append(card);return data;
+     stage.append(card);
+     return {...data,item,card};
+   }
+   // Use the same pairs as the inspector, not another lookup by date or
+   // display name. Run numbers refer to the current view only. Keep file
+   // names, private labels, protocol text, notes and raw identity keys local.
+   function savePairs(a,b,pairs,positions){
+     if(!valid()){status.textContent='Source changed. Reopen this comparison before exporting.';return}
+     const fields=['chart','observation','unit','value','secondary','lower','upper','spread','spread_upper','flags_count'];
+     const rows=[['inspect_run','protocol_group',...fields.map(k=>'left_'+k),...fields.map(k=>'right_'+k)]];
+     const groups=new Map();
+     const number=x=>Number.isFinite(x)?x:'';
+     const side=(chart,p,index)=>[
+       chart.item.code,index,chart.type==='cusum'?'σ':chart.item.unit||'',
+       number(p.value),number(p.other),number(p.lcl),number(p.ucl),
+       chart.spread?number(p.spread):'',chart.spread?number(p.sUcl):'',p.flags.length
+     ];
+     for(const [p,q] of pairs){
+       if(!groups.has(p.protocol))groups.set(p.protocol,groups.size+1);
+       const i=positions[0].get(p),j=positions[1].get(q);
+       rows.push([i,groups.get(p.protocol),...side(a,p,i),...side(b,q,j)]);
+     }
+     function cell(value){
+       if(typeof value==='number')return String(value);
+       const text=String(value).replace(/[\r\n\t]/g,' ');
+       return '"'+(/^\s*[=+@-]/.test(text)?"'":'')+text.replace(/"/g,'""')+'"';
+     }
+     try{
+       const csv=rows.map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
+       const link=node('a');
+       link.download='MISSY-matched-runs.csv';
+       link.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+       setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+       link.click();
+     }catch{status.textContent='CSV unavailable. Reopen the comparison and try again.'}
    }
    function compare(a,b,second){
      const indexOf=series=>{
        const map=new Map();
-       for(const p of series)if(p.key&&Number.isFinite(p.value))map.set(p.key,map.has(p.key)?null:p);
+       // Count identities before filtering readings. A duplicate with no
+       // usable value still makes a key ambiguous.
+       for(const p of series)if(p.key)map.set(p.key,map.has(p.key)?null:p);
        return map;
      };
      const x=indexOf(a.series),y=indexOf(b.series),pairs=[];
-     for(const [key,p] of x){const q=y.get(key);if(p&&q&&p.protocol===q.protocol)pairs.push([p,q])}
+     for(const [key,p] of x){
+       const q=y.get(key);
+       if(p&&q&&Number.isFinite(p.value)&&Number.isFinite(q.value)&&compatible(p,q))pairs.push([p,q]);
+     }
+     const linked=new Map();
+     for(const [p,q] of pairs){linked.set(p,q);linked.set(q,p)}
+     const locate=inspectRuns([a,b],linked);
      const n=pairs.length,shared=pairs.filter(([p,q])=>p.flags.length&&q.flags.length).length;
      let stat='Pearson r unavailable';
      if(n<3)stat+=' · fewer than 3 matched runs';
@@ -817,23 +1107,29 @@ function init(){
      results.append(node('strong',n+' matched runs  ·  '+shared+' flagged on both  ·  '+stat),
        node('p','Plotted values on separate scales. Only unique run IDs with matching protocol and finite values after baseline reset are paired. Association alone cannot establish cause.'));
      if(!n)return;
+     const positions=[a,b].map(chart=>new Map(chart.series.map((p,i)=>[p,i+1])));
+     const save=btn('Matched runs (CSV)',()=>savePairs(a,b,pairs,positions));
+     save.title='Run and protocol numbers apply to this view only. Names are omitted.';
+     results.firstChild.after(save);
      const more=node('details'),table=node('table'),head=node('tr');
      more.append(node('summary','Inspect matched runs'));
      for(const s of ['Run',first.label,second.label])head.append(node('th',s));table.append(head);
      for(const [p,q] of pairs){
-       const tr=node('tr');tr.append(node('td',p.name));
+       const tr=node('tr'),cell=node('td');
+       const show=btn(positions[0].get(p)+' · '+p.name,()=>locate(p));show.title='Pin this run on both charts';
+       cell.append(show);tr.append(cell);
        for(const v of [p,q])tr.append(node('td',fmt(v.value)+(Number.isFinite(v.spread)?' · S '+fmt(v.spread):'')+(Number.isFinite(v.other)?' / '+fmt(v.other):'')+(v.flags.length?' · '+v.flags.join(', '):'')));
        table.append(tr);
      }
      more.append(table);results.append(more);
    }
    function draw(){
-     stage.replaceChildren();results.replaceChildren();
+     inspector.replaceChildren();stage.replaceChildren();results.replaceChildren();
      const choice=library[select.value];
      stage.classList.toggle('paired',!!choice);
      subtitle.textContent=choice?.related||'';
-     try{const a=plot(first);if(choice)compare(a,plot(choice),choice)}
-     catch{stage.replaceChildren(node('p','Chart unavailable. Return to Alerts and recheck the source.'))}
+     try{const a=plot(first);if(choice)compare(a,plot(choice),choice);else inspectRuns([a],new Map())}
+     catch{inspector.replaceChildren();stage.replaceChildren(node('p','Chart unavailable. Return to Alerts and recheck the source.'))}
    }
    select.onchange=draw;reflect();draw();return true;
  }
@@ -936,7 +1232,7 @@ function init(){
  });
 
  const time=t=>new Date(t).toLocaleTimeString('en-GB');
- const endedText=r=>'Ended '+time(r.end)+(r.endedBy==='source-disconnected'?' - source disconnected; the condition was not reported clear':'');
+ const endedText=r=>(r.endedBy==='condition-cleared'?'Cleared ':r.endedBy==='superseded'?'Updated ':'Disconnected ')+time(r.end);
  const priority=(a,b)=>rank.indexOf(a.level)-rank.indexOf(b.level)||a.category.localeCompare(b.category)||b.n-a.n;
  const ordered=()=>[...active.values()].filter(r=>r.source.state!=='Offline'&&live(r.source.d)).sort(priority);
  function reveal(row){
@@ -993,9 +1289,76 @@ function init(){
   footer.textContent=(blocked?'Sound unavailable · ':'')+(left>0?'Silenced · ':'')+
    Object.entries(names).map(([m,t])=>t+' / '+(online.some(s=>s.mod===m)?'Connected':[...sources.values()].find(s=>s.mod===m&&live(s.d))?.state||'Not connected')).join('     ·     ')+'     |     This session only';
  };
+ // Event objects, unlike a code or timestamp, never repeat across source revisions.
+ // Keep text outside the log, producer messages, saved settings and backups.
+ const ackNotes=new WeakMap(),openDrafts=new WeakSet();
+ function acknowledgmentEditor(r){
+  const box=node('details',null,'ack-editor'),summary=node('summary','Add acknowledgment note (optional)');
+  const field=node('textarea'),help=node('div','This session only. Excluded from Save log.','ack-help');
+  field.rows=2;field.maxLength=280;field.spellcheck=false;field.autocomplete='off';
+  field.setAttribute('aria-label','Acknowledgment note');
+  help.id='ack-help';field.setAttribute('aria-describedby',help.id);
+  field.value=ackNotes.get(r)||'';
+  const size=node('span');
+  const count=()=>{size.textContent=field.value.length+' / '+field.maxLength};
+  help.append(size);count();
+  field.oninput=()=>{
+   if(!r.end&&!r.ack)ackNotes.set(r,field.value);
+   count();
+  };
+  field.onkeydown=e=>{
+   if(e.key!=='Escape'||e.isComposing)return;
+   e.stopPropagation();e.preventDefault();box.open=false;summary.focus();
+  };
+  box.open=openDrafts.has(r);
+  box.ontoggle=()=>{
+   if(!box.isConnected)return;
+   if(box.open)openDrafts.add(r);else openDrafts.delete(r);
+  };
+  box.append(summary,field,help);
+  return box;
+ }
+ function acknowledge(r){
+  if(r.end||r.ack||!live(r.source.d)||r.source.state==='Offline'){paint();return}
+  const note=ackNotes.get(r)?.trim();
+  if(note)ackNotes.set(r,note);else ackNotes.delete(r);
+  openDrafts.delete(r);
+  r.ack=Date.now();cancelRepeat();
+  if(playing?.dataset.level===r.level&&!ordered().some(e=>!e.ack&&e.level===r.level&&!quiet(e)))stop();
+  paint();
+  // Stay at the event after acknowledgment. An active filter may have removed it.
+  const target=picked===r?detail.querySelector('.when'):list.querySelector('[aria-pressed=true]');
+  (target||close).focus();
+  ackFeedback.textContent='Event '+r.n+' acknowledged'+(note?' with note':'')+'.';
+ }
  let revealLine=()=>{};
+ function ruleDetail(r,facts){
+  const key=r.id.split('/')[0];
+  const [origin,condition,field,unit,operator='> 0']=alertRules[key]||[r.category,'Condition unavailable.'];
+  const box=node('details',null,'rule-detail');
+  box.append(node('summary','Rule · '+origin));
+  const row=(label,text)=>{
+   const line=node('p');
+   line.append(node('strong',label),node('span',text));box.append(line);
+  };
+  row('Source',names[r.mod]+' · '+r.id+' · '+build.oi+' · Alerts VI '+build.vi);
+  row('Condition',condition);
+  if(field)row('Trigger',unit+' '+operator+' · Reported '+(facts[field]??'value unavailable'));
+  else row('Trigger','Source status only');
+  if(profileRules.has(key))row('SOP at signal',r.end?'Not retained in history':r.profileAtSignal||'Version unavailable');
+  if(r.end)row('Evidence','History keeps counts only.');
+  else if(!r.lines.some(e=>e.label||e.detail))row('Evidence','The source supplied no detail lines.');
+  box.open=detail.dataset.ruleFor===String(r.n);
+  box.ontoggle=()=>{if(box.isConnected)detail.dataset.ruleFor=box.open?String(r.n):''};
+  return box;
+ }
  function show(r){
   revealLine=()=>{};
+  // Evidence can be reordered while typing. Reuse the live draft only for
+  // this exact event. Its code alone can also identify a replacement.
+  const editing=r&&!r.end&&!r.ack&&detail.dataset.shown===String(r.n)
+    &&detail.querySelector('.ack-editor textarea:focus');
+  const caret=editing&&[editing.selectionStart,editing.selectionEnd,editing.selectionDirection];
   if(detail.dataset.shown!==String(r?.n)){detail.scrollTop=0;detail.dataset.shown=String(r?.n)}
   detail.replaceChildren();
   if(!r){
@@ -1007,15 +1370,50 @@ function init(){
   if(quiet(r))heading.append(node('b','Annunciation suppressed - still recorded and counted'+(quiet(r)==='quiet'?' (below sensitivity)':''),'tier'));
   const state=r.end?endedText(r):!live(r.source.d)?'Source offline':r.ack?'Acknowledged '+time(r.ack):'Needs acknowledgment';
   detail.append(heading,node('h2',r.title),node('p',r.impact,'impact'),node('div',state+'   ·   First seen '+time(r.start)+'   ·   Last check '+time(r.seen),'when'));
+  const timeline=node('div',null,'event-trace');
+  timeline.append(node('span','First in source '+time(r.event.first)),
+    node('span','Recurrences '+r.event.recurrences),node('span','Event '+r.n));
+  if(r.end&&r.ack)timeline.append(node('span','Acknowledged '+time(r.ack)));
+  if(r.rules?.length)timeline.append(node('span',r.rules.join(' · ')));
+  if(r.endedBy==='source-disconnected')timeline.append(node('span','No clear received from source'));
+  timeline.title='Recurrences count this code in the same workspace after a reported clear.';
+  if(r.change)timeline.append(node('span',({revision:'New source revision',counts:'Counts changed',evidence:'Evidence changed'})[r.change]));
+  detail.querySelector('.when').tabIndex=-1;
+  detail.append(timeline);
+  if(r.ack&&ackNotes.has(r)){
+   const saved=node('div',null,'ack-saved');
+   saved.append(node('strong','Acknowledgment note'),node('div',ackNotes.get(r)));
+   detail.append(saved);
+  }
+  const related=records.filter(e=>e.sourceSession===r.sourceSession&&e.id===r.id);
+  if(related.length>1){
+   const trail=node('details',null,'event-history');
+   const summary=node('summary','Code history · '+related.length);
+   const entries=node('ol');
+   for(const event of related){
+    const line=node('li');
+    if(event===r)line.setAttribute('aria-current','true');
+    const status=event.end?endedText(event):'Active';
+    const ack=event.ack?'Acknowledged '+time(event.ack):'Unacknowledged';
+    line.append(node('strong','#'+event.n+' · '+time(event.start)),node('span',status),node('span',ack),
+      node('span',event.evidenceLines+' evidence '+(event.evidenceLines===1?'line':'lines')));
+    if(event.ack&&ackNotes.has(event))line.append(node('span',ackNotes.get(event),'ack-saved'));
+    entries.append(line);
+   }
+   trail.append(summary,entries);
+   trail.open=detail.dataset.historyFor===r.sourceSession+'/'+r.id;
+   trail.ontoggle=()=>{if(trail.isConnected)detail.dataset.historyFor=trail.open?r.sourceSession+'/'+r.id:''};
+   detail.append(trail);
+  }
   const facts=node('div',null,'facts');
   for(const [name,v] of r.facts){if(['flaggedruns','chartedruns'].includes(name))continue;const box=node('div');box.append(node('b',v),node('span',({flaggedruns:'Flagged runs',chartedruns:'Observed runs',affected:'Affected runs',sopfail:'Failed SOP check',sopreview:'SOP review',unchecked:'No SOP decision',mismatches:'Mismatches',tested:'Checks performed',missing:'Missing points',timing:'Time checks',repeats:'Repeat rows',metadata:'Metadata checks'})[name]||name));facts.append(box)}
   const x=Object.fromEntries(r.facts);
-  if(x.chartedruns){
+  if(x.chartedruns&&x.flaggedruns!=null&&x.flaggedruns<=x.chartedruns){
    const ratio=node('div',null,'run-rate');
    ratio.append(node('b',x.flaggedruns+'/'+x.chartedruns),node('span','Flagged / observed'));
    facts.append(ratio);
   }
-  detail.append(facts);
+  detail.append(facts,ruleDetail(r,x));
   if(r.lines?.length){
    const jumpable=r.source.state!=='Offline'&&visible(r.source.d)&&!host.closest('dialog[open]');
    detail.append(node('h3','Evidence · '+r.lines.length));
@@ -1049,7 +1447,10 @@ function init(){
   });
   const actions=node('div',null,'actions');
   if(!r.end&&r.source.state!=='Offline'){
-   if(!r.ack)actions.append(btn('Acknowledge',()=>{r.ack=Date.now();cancelRepeat();if(playing?.dataset.level===r.level&&!ordered().some(e=>!e.ack&&e.level===r.level&&!quiet(e)))stop();paint();close.focus()},'primary'));
+   if(!r.ack){
+    detail.append(editing?editing.closest('.ack-editor'):acknowledgmentEditor(r));
+    actions.append(btn('Acknowledge',()=>acknowledge(r),'primary'));
+   }
    if((r.inspect||r.lines[0]?.chart)&&visible(r.source.d))actions.append(btn(r.id==='IQ-210'?'Open Why Review?':'Show evidence',()=>{
      if(host.closest('dialog[open]')){
        const notice=detail.querySelector('.note');
@@ -1061,12 +1462,16 @@ function init(){
    }));
    if(r.check&&live(r.source.d))actions.append(btn('Recheck',()=>{r.check();paint();close.focus()}));
    detail.append(actions,node('p',(r.inspect&&!visible(r.source.d)?'Return to '+names[r.mod]+' to inspect the source. ':'')+'Acknowledgment records that you saw this alert. Only a source update can end it.','note'));
+   if(editing){
+    editing.focus({preventScroll:true});
+    editing.setSelectionRange(...caret);
+   }
   }
  }
  paint=()=>{
   if(dlg.open)readProducer();
   // Follow the open alert when its source replaces the record (recheck, new counts).
-  if(page==='alert'&&picked?.end){const next=active.get(picked.source.id+'/'+picked.id);if(next){picked=next;since=Math.max(since,next.n)}}
+  if(page==='alert'&&picked?.endedBy==='superseded'){const next=active.get(picked.source.id+'/'+picked.id);if(next){picked=next;since=Math.max(since,next.n)}}
   refresh();if(!dlg.open)return;
   if(chartSession&&(chartSession.r.end||!live(chartSession.r.source.d)||chartSession.r.lines[chartSession.index]?.evidenceId!==chartSession.line.evidenceId))leaveChart(false);
   if(page==='wheel')drawWheel();
@@ -1083,11 +1488,13 @@ function init(){
   for(const [k,b] of tabsList)b.setAttribute('aria-pressed',String(k===filter));
   log.textContent=history?'Show active':'History';log.setAttribute('aria-pressed',String(history));
   unseen.setAttribute('aria-pressed',String(onlyNew));
-  const rows=(history?records:ordered()).filter(r=>severityShown(r)&&(!onlyNew||!r.ack)&&(!filter||r.mod===filter)&&(!category||r.category===category)&&[r.title,r.id,r.category,names[r.mod],levels[r.level],...r.lines.flatMap(e=>[e.label,e.detail])].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  seenOnly.setAttribute('aria-pressed',String(onlySeen));
+  const rows=(history?records:ordered()).filter(r=>severityShown(r)&&(!onlyNew||!r.ack)&&(!onlySeen||r.ack)&&(!filter||r.mod===filter)&&(!category||r.category===category)&&[r.title,r.id,r.category,names[r.mod],levels[r.level],...r.lines.flatMap(e=>[e.label,e.detail])].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
 
   if(history&&sort==='priority')rows.sort(priority);
   if(sort==='time')rows.sort((a,b)=>b.n-a.n);
   if(sort==='module')rows.sort((a,b)=>a.mod.localeCompare(b.mod));
+  if(!history&&picked?.endedBy==='superseded')picked=active.get(picked.source.id+'/'+picked.id);
   if(!rows.includes(picked))picked=rows[0];
   const last=list.scrollTop,focused=root.activeElement?.dataset.record;
   const keep=detail.contains(root.activeElement)&&detail.dataset.record===String(picked?.n)&&!picked?.end&&!(picked?.ack&&detail.querySelector('.primary'));
@@ -1103,7 +1510,7 @@ function init(){
     h.append(node('span',levels[row.level]),node('span',row.category),node('span',counts.get(key)));
     list.append(h);group=key;
    }
-   const b=btn('',()=>{picked=row;paint();if(innerWidth<850)detail.scrollIntoView({block:'start'});else list.querySelector('[aria-pressed=true]')?.focus()},'row');
+   const b=btn('',()=>{picked=row;paint();if(innerWidth<850){const title=detail.querySelector('h2');title.tabIndex=-1;title.focus();detail.scrollIntoView({block:'start'})}else list.querySelector('[aria-pressed=true]')?.focus()},'row');
    b.dataset.record=row.n;b.dataset.code=row.id;b.dataset.category=row.category;b.dataset.level=row.level;b.setAttribute('aria-pressed',String(picked===row));
    const line=node('span',null,'identity');
    line.append(node('span',row.id+'  ·  '+(row.end?endedText(row):row.ack?'Seen':'New')+'  ·  '+time(row.start)+(quiet(row)==='off'?'  ·  Suppressed':quiet(row)?'  ·  Quiet':'')));

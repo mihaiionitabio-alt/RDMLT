@@ -18,6 +18,17 @@
   window.addEventListener('message',e=>{
     if(e.source!==parent||!ready)return;
     const w=frame.contentWindow;
+    if(e.data?.type==='shell-preview-rule' && activeSection()==='sop' && !importing){
+      const panel=frame.contentDocument.getElementById('sop-preview');
+      if(!panel)return;
+      panel.open=true;
+      w.requestAnimationFrame(()=>{
+        if(!panel.isConnected||activeSection()!=='sop')return;
+        panel.querySelector('summary')?.focus({preventScroll:true});
+        panel.scrollIntoView({block:'start'});
+      });
+      return;
+    }
     if(e.data?.type==='shell-save-view')w.qcSaveVisit(e.data.visit,e.data.discard);
     if(e.data?.type==='shell-view-visit'&&e.data.id===activeSection())w.qcEnterVisit(e.data.visit,e.data.id);
   });

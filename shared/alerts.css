@@ -71,6 +71,7 @@ dialog.charting>:not(.chart-review){display:none!important}
 .chart-stage h3{font-size:1em;margin:.1em 0 .45em}
 .chart-stage img{width:100%;max-height:58dvh;display:block;object-fit:contain}
 .chart-pairs{padding:.75em 0}
+.chart-pairs>button{margin:.25em .6em;vertical-align:middle}
 .chart-pairs summary{cursor:pointer;color:var(--accent)}
 .chart-pairs table{width:100%;font-size:.85em;text-align:left;border-collapse:collapse;table-layout:fixed}
 .chart-pairs th,.chart-pairs td{padding:.5em;border:1px solid var(--line)}
@@ -202,3 +203,43 @@ dialog.signal-test[open]{display:block;width:min(93vw,48em);height:fit-content;m
 .signal-test .signal-row output,.signal-test .lamp-result{font-size:.92em}
 .signal-test>button{margin:.5em .6em 0 0}
 @media(max-width:720px){.signal-test .signal-row{grid-template-columns:2em 1fr 1fr}.signal-test .signal-row button{grid-column:2}}
+
+/* Keep inspection outside the rasterized chart so exports stay pristine. */
+.event-trace,.linked-inspector{display:flex;align-items:center;gap:.45em;flex-wrap:wrap;margin:.55em 0}
+.event-trace{color:var(--muted);font-size:.84em}
+.event-trace span{background:var(--control);padding:.25em .6em;border-radius:.4em;overflow-wrap:anywhere}
+.linked-inspector select{min-width:0;max-width:100%;flex:1 1 16em}
+.linked-inspector strong,.run-reading strong{color:var(--focus)}
+.run-reading{display:grid;gap:.25em;font-size:.9em;font-variant-numeric:tabular-nums;padding:.5em;background:var(--control);border-radius:.5em;margin-bottom:.5em;overflow-wrap:anywhere}
+.run-reading span{color:var(--muted)}
+.plot-cursor{position:relative;width:100%;margin-inline:auto;cursor:crosshair}
+.chart-stage .plot-cursor img{height:auto;max-height:none;width:100%;display:block}
+.cursor-guide,.cursor-halo{position:absolute;pointer-events:none;transform:translate(-50%,-50%)}
+.cursor-guide{top:50%;height:100%;border-left:2px dashed #14142a}
+.cursor-halo{width:clamp(16px,1.3vw,34px);height:clamp(16px,1.3vw,34px);border:3px solid #13122b;box-shadow:0 0 0 2px #ffae46,inset 0 0 0 2px #ffae46;border-radius:50%}
+
+.event-history{margin:.5em 0;font-size:.9em}
+.event-history summary{cursor:pointer;color:var(--focus);padding:.6em 0;min-height:44px}
+.event-history ol{max-height:12em;overflow:auto;list-style:none;padding:0;margin:0;font-variant-numeric:tabular-nums}
+.event-history li{display:flex;flex-wrap:wrap;gap:.45em 1em;padding:.5em;border-inline-start:4px solid transparent}
+.event-history li[aria-current]{background:var(--control);border-inline-start-color:var(--accent)}
+
+.plot-cursor:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.chart-pairs td button{max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:start}
+.linked-inspector button[aria-pressed=true]{box-shadow:inset 0 -3px var(--accent)}
+
+/* Local acknowledgment notes */
+.ack-feedback{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ack-editor{margin-block:.45em}
+.ack-editor summary{cursor:pointer;color:var(--focus);min-height:44px;padding:.65em 0}
+.ack-editor textarea{display:block;width:100%;min-height:4em;resize:vertical;font:inherit;color:var(--ink);background:var(--control);border:1px solid var(--muted);border-radius:.5em;padding:.6em}
+.ack-help{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.45em;font-size:.88em;color:var(--muted);padding-block:.4em}
+.ack-saved{white-space:pre-wrap;overflow-wrap:anywhere;flex-basis:100%;min-width:0;border-left:.2em solid var(--focus);padding:.45em .7em;background:var(--control);margin-block:.5em}
+.ack-saved strong{color:var(--focus)}
+.ack-editor textarea:focus-visible,.ack-editor summary:focus-visible,.event-history summary:focus-visible,.when:focus-visible,section h2:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+.rule-detail{margin:.5em 0;font-size:.9em;overflow-wrap:anywhere}
+.rule-detail summary{cursor:pointer;color:var(--focus);padding:.6em 0;min-height:44px}
+.rule-detail summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.rule-detail p{margin:.35em 0}
+.rule-detail strong{margin-inline-end:.5em}

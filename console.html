@@ -15,7 +15,7 @@
   "description": "Review real-time PCR runs, Cq values and control charts, check IXO equipment qualification, or simulate qPCR with MISSY R2 F90 and CATRINA in your browser. Update 162 combines Fortran simulation engines compiled to WebAssembly with an HTML, CSS and JavaScript interface.",
   "applicationCategory": "ScienceApplication",
   "operatingSystem": "Web browser with WebAssembly",
-  "softwareVersion": "Update 162 (OI15.21-P10l)",
+  "softwareVersion": "Update 162 (OI15.29-P10t)",
   "identifier": "https://doi.org/10.5281/zenodo.25479913",
   "featureList": [
     "MISSY — qPCR data analysis and control charts",
@@ -178,7 +178,7 @@ body.demo-screen #stage{grid-row:1!important;height:100dvh}
 #settings-hub{cursor:pointer}#settings-hub .hub{font:600 7px system-ui;fill:#fff;text-anchor:middle;pointer-events:none}#settings-hub:is(:hover,:focus-visible,[aria-pressed=true]) circle{stroke:#94ede8;stroke-width:2;fill:#654675}@media(min-width:3000px) and (min-height:1600px){iframe:is(.instrument-qc,.analysis-workspace){width:62.5%;height:62.5%;transform:scale(1.6);transform-origin:top left}}
 </style>
 <link rel="stylesheet" href="shared/display.css">
-<header data-group-by="purpose" id="evidence"><strong id="view-id" aria-live="polite" aria-atomic="true"></strong><span id="origin"></span><span id="chapter-claim" hidden></span><span id="selection"></span><span id="mode-readout" aria-hidden="true"></span><button id="quick-workbench"  data-contextual="workspace" hidden aria-label="CATRINA workbench">Workbench</button><button data-contextual="workspace-mode"  id="mode-chip" aria-haspopup="dialog">Story</button><button id="system-open" aria-haspopup="dialog" aria-label="Status" aria-describedby="workspace-state">Status<span id="workspace-state">Opening</span></button><div id="caption-band" hidden><span id="caption-text" aria-label="Narration subtitles"></span><span id="overview-inspection" role="status" hidden><strong id="overview-part-name"></strong> <span id="overview-part-description"></span> <button id="overview-structure" data-contextual="chapter-part" hidden>Inspect peptide–HLA</button></span><span id="sound-hint" hidden>Activate the scene to hear narration.</span><span id="clock" aria-label="Presentation time"><span class="clock-label">Presentation </span><span id="presentation-clock"></span></span><label id="part-select-label" hidden>Model part <select id="part-select" data-contextual="chapter-part" aria-label="Inspect a visible model part"></select></label><span id="exam-mode-label" aria-live="polite" hidden></span><button id="scene-controls" data-contextual="chapter-controls" aria-controls="stage" aria-expanded="false">Controls</button><button id="chapter-inspect" data-contextual="chapter-evidence" hidden>Inspect</button></div><section id="exam-panel" data-contextual="model-examination" aria-label="Model examination" hidden>
+<header data-group-by="purpose" id="evidence"><strong id="view-id" aria-live="polite" aria-atomic="true"></strong><span id="origin"></span><span id="chapter-claim" hidden></span><span id="selection"></span><span id="mode-readout" aria-hidden="true"></span><button id="quick-workbench"  data-contextual="workspace" hidden aria-label="CATRINA workbench">Workbench</button><button data-contextual="workspace-mode"  id="mode-chip" aria-haspopup="dialog">Story</button><button id="system-open" aria-haspopup="dialog" aria-label="Status" aria-describedby="workspace-state">Status<span id="workspace-state">Opening</span></button><div id="caption-band" hidden><span id="caption-text" role="group" aria-label="Narration subtitles"></span><span id="overview-inspection" role="status" hidden><strong id="overview-part-name"></strong> <span id="overview-part-description"></span> <button id="overview-structure" data-contextual="chapter-part" hidden>Inspect peptide–HLA</button></span><span id="sound-hint" hidden>Activate the scene to hear narration.</span><span id="clock" aria-label="Presentation time"><span class="clock-label">Presentation </span><span id="presentation-clock"></span></span><label id="part-select-label" hidden>Model part <select id="part-select" data-contextual="chapter-part" aria-label="Inspect a visible model part"></select></label><span id="exam-mode-label" aria-live="polite" hidden></span><button id="scene-controls" data-contextual="chapter-controls" aria-controls="stage" aria-expanded="false">Controls</button><button id="chapter-inspect" data-contextual="chapter-evidence" hidden>Inspect</button></div><section id="exam-panel" data-contextual="model-examination" aria-label="Model examination" hidden>
   <div class="exam-row">
     <label>Tool <select id="exam-mode" aria-label="Examination mode"></select></label>
     <label id="exam-plane-label" hidden>Plane <select id="exam-plane" aria-label="Section plane"><option value="off">Off</option><option value="x">Model X</option><option value="y">Model Y</option><option value="z">Model Z</option><option value="view">Perpendicular to view</option></select></label>
@@ -239,7 +239,7 @@ body.demo-screen #stage{grid-row:1!important;height:100dvh}
  <form method="dialog" class="deck">
   <div class="system-bar"><h1 id="system-heading">Workspace status</h1><button autofocus>Close</button></div>
   <section id="workspace-summary" aria-label="Current workspace">
-   <strong id="system-view"></strong><span id="system-source"></span>
+   <strong id="system-view"></strong>
    <span id="system-copy"></span>
   </section>
   <section id="storage-card" aria-label="Offline copy">
@@ -248,14 +248,33 @@ body.demo-screen #stage{grid-row:1!important;height:100dvh}
    <div id="copy-state">Waiting for the first view</div>
    <div id="transfer-detail" hidden><progress id="transfer-progress" aria-label="Overall website download" max="100"></progress><span id="transfer-summary"></span></div>
    <button id="speed-open" type="button" aria-haspopup="dialog">Download speed</button>
-   <a id="open-recovery" href="recovery/" target="_blank" rel="noopener">Install, verify or repair ↗</a>
+   <a id="open-recovery" href="recovery/" target="_blank" rel="noopener">Offline tools ↗</a>
   </section>
   <ul id="system-list"></ul>
-  <p id="system-recent" role="status"></p>
-  <p id="prepare-help">Pause the offline copy to save bandwidth. Your open workspace stays available.</p>
+  <section id="resume-panel" aria-label="Saved simulations" hidden>
+   <strong>Saved simulations</strong>
+   <div id="resume-choices" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45em;margin:.55em 0"></div>
+   <small id="resume-note" role="status"></small>
+  </section>
+  <details id="backup-tools">
+   <summary style="cursor:pointer;padding:.6em 0">Restore &amp; storage</summary>
+   <input type="file" id="restore-file" hidden accept=".json,application/json">
+   <button id="restore-run" type="button">Restore backup…</button>
+   <button id="protect-saves" type="button" hidden>Request persistent storage</button>
+   <p id="protection" role="status"></p>
+  </details>
+  <p id="backup-result" role="status" hidden></p>
+  <details id="measurement-guide">
+   <summary style="cursor:pointer;padding:.6em 0">Units</summary>
+   <dl style="display:grid;grid-template-columns:auto 1fr;line-height:1.55">
+    <dt><strong>Cq</strong></dt><dd>Cycles</dd>
+    <dt><strong>Tm</strong></dt><dd>°C</dd>
+    <dt><strong>Fluorescence</strong></dt><dd>Source units</dd>
+    <dt><strong>Change</strong></dt><dd>%</dd>
+   </dl>
+  </details>
 
   <div class="system-bar"><button type="button" id="system-prepare"></button><button type="button" id="system-save">Save status (JSON)</button></div>
-  <small>OI15.21-P10l · This session only. The file includes up to 30 startup events. It excludes names of imported files and sample data.</small>
  </form>
 </dialog>
 <dialog id="download-settings" aria-labelledby="speed-title">
@@ -299,4 +318,4 @@ body.demo-screen #stage{grid-row:1!important;height:100dvh}
   </section>
   <span id="netstat-load" hidden></span>
 </dialog>
-<script defer src="radial-layout.js"></script><script defer src="native-destinations.js"></script><script defer src="curve-review/study.js"></script><script defer src="shared/examination-models.js"></script><script defer src="shared/examination.js"></script><script defer src="shared/qc/archive.js"></script><script defer src="shared/page-exports.js"></script><script defer src="console.js"></script></html>
+<script defer src="radial-layout.js"></script><script defer src="native-destinations.js"></script><script defer src="curve-review/study.js"></script><script defer src="shared/examination-models.js"></script><script defer src="shared/examination.js"></script><script defer src="shared/qc/archive.js"></script><script defer src="shared/page-exports.js"></script><script defer src="r2/build-info.js"></script><script defer src="shared/checkpoint.js"></script><script defer src="shared/measurements.js"></script><script defer src="console.js"></script></html>

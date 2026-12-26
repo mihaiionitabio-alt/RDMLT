@@ -46,7 +46,13 @@ def start():
   loc=p.locator('#'+group).get_by_role('button',name=name,exact=True);loc.focus();p.keyboard.press('Enter');p.wait_for_timeout(400)
  p.locator('#loading').wait_for(state='hidden',timeout=75000)
  global f
- f=next(a for a in p.frames if 'lightcycler/' in a.url and a.frame_element().is_visible())
+ # A warmed workspace may use a blob URL. Wait for the visible IQ document by its contents.
+ for _ in range(600):
+  group=[a for a in p.frames if a!=p.main_frame and a.get_by_text('Four embedded runs:',exact=False).first.is_visible() and a.frame_element().is_visible()]
+  if group:break
+  p.wait_for_timeout(100)
+ assert len(group)==1,[a.url[:100] for a in p.frames]
+ f=group[0]
  f.get_by_text('Four embedded runs:',exact=False).first.wait_for(timeout=45000)
  f.get_by_text('Close walkthrough',exact=True).first.click()
  assert f.locator('#runsBody tr').count()==4
@@ -170,6 +176,6 @@ try:
 except Exception:
  shot('failure')
  for frame in p.frames:
-  if 'lightcycler/' in frame.url:print(frame.locator('body').inner_text()[:480])
+  if frame.locator('#runsBody').count():print(frame.locator('body').inner_text()[:480])
  raise
 finally:b.close();pw.stop();srv.shutdown()

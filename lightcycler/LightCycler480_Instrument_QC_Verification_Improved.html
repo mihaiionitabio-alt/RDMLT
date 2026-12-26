@@ -28702,14 +28702,15 @@ function drawCurves(r,pos,output){
 function drawPanel(cv,subset,valFn,band,col,opt){
   opt=opt||{};const ctx=cv.getContext("2d");const W=cv.width,H=cv.height,pad=46;
   axes(ctx,W,H,pad);
-  const pts=subset.map(r=>({x:r.date?r.date.getTime():0,y:valFn(r),r})).filter(p=>p.y!=null&&!isNaN(p.y)&&p.x).sort((a,b)=>a.x-b.x);
+  if(cv.nodeType===1)cv.iqGeometry={target:cv,points:[],top:18,bottom:H-pad};
+  const pts=subset.map(r=>({x:r.date?r.date.getTime():NaN,y:valFn(r),r})).filter(p=>Number.isFinite(p.y)&&Number.isFinite(p.x)).sort((a,b)=>a.x-b.x);
   if(!pts.length){ctx.fillStyle="#93a1b8";ctx.font="12px sans-serif";ctx.fillText(t('noruns'),pad+8,H/2);return;}
   const ys=[];pts.forEach(p=>{ys.push(p.y);if(opt.err){const e=opt.err(p.r);if(!isNaN(e)){ys.push(p.y-e);ys.push(p.y+e);}}if(opt.scatter)opt.scatter(p.r).forEach(v=>ys.push(v));});
   const bands=band?pts.map(p=>typeof band==="function"?band(p.r):band):[];
   let ymin=Math.min(...ys),ymax=Math.max(...ys);
   bands.filter(Boolean).forEach(b=>{ymin=Math.min(ymin,b[0]);ymax=Math.max(ymax,b[1]);});
   const yr=(ymax-ymin)||1;ymin-=yr*0.14;ymax+=yr*0.14;
-  const xmin=pts[0].x,xmax=pts[pts.length-1].x;const xr=(xmax-xmin)||1;const plotW=W-pad-16;
+  const xmin=pts[0].x,xmax=pts[pts.length-1].x;const xr=xmax-xmin;const plotW=W-pad-16;
   const X=x=>(xr===0)?pad+plotW*0.5:pad+0.10*plotW+(x-xmin)/xr*plotW*0.80;
   const Y=y=>H-pad-(y-ymin)/(ymax-ymin)*(H-pad-18);
   const dec=opt.dec==null?2:opt.dec;const unit=opt.unit||"";
@@ -28730,6 +28731,7 @@ function drawPanel(cv,subset,valFn,band,col,opt){
     // date label
     ctx.fillStyle="#93a1b8";ctx.fillText(new Date(p.x).toISOString().slice(0,7),px,H-pad+16);
     ctx.textAlign="left";});
+  if(cv.nodeType===1)cv.iqGeometry.points=pts.map(p=>({x:X(p.x),y:Y(p.y),r:p.r}));
   if(opt.trainingEvidence&&drawPanel.trainingTargets)drawPanel.trainingTargets(cv,pts,X,Y);
   ctx.fillStyle="#93a1b8";ctx.font="11px sans-serif";
   ctx.fillText(ymax.toFixed(dec),4,Y(ymax)+10);ctx.fillText(ymin.toFixed(dec),4,Y(ymin)-2);
@@ -28962,7 +28964,12 @@ function plot(cv,series,{xLabel='Cycle',yLabel='',date=false,bands=[]}={}){
   function draw(){let h=`<defs><clipPath id="${clip}"><rect x="${L}" y="${T}" width="${R-L}" height="${B-T}"/></clipPath></defs>`;for(let i=0;i<=5;i++){const x=range[0]+i/5*(range[1]-range[0]),y=range[2]+i/5*(range[3]-range[2]);h+=`<path d="M${X(x)} ${T}V${B} M${L} ${Y(y)}H${R}" stroke="#2a3550"/><text x="${X(x)}" y="${B+20}" text-anchor="middle" fill="#b8c5dc" font-size="11">${escape(tick(x))}</text><text x="${L-8}" y="${Y(y)+4}" text-anchor="end" fill="#b8c5dc" font-size="11">${escape(Number(y.toPrecision(5)))}</text>`;}
     h+=`<g clip-path="url(#${clip})">`;for(const band of bands)if(band.every(Number.isFinite))h+=`<rect x="${L}" y="${Math.min(Y(band[0]),Y(band[1]))}" width="${R-L}" height="${Math.abs(Y(band[1])-Y(band[0]))}" fill="#37c281" opacity=".08"/>`;
     for(const s of series){let path='',pen=false;for(const p of s.points){if(!Number.isFinite(p.x)||!Number.isFinite(p.y)){pen=false;continue;}path+=(pen?'L':'M')+X(p.x)+' '+Y(p.y);pen=true;}if(s.line!==false)h+=`<path d="${path}" fill="none" stroke="${escape(s.color||'#4ea1ff')}" stroke-width="1.6"/>`;for(const p of s.points)if(Number.isFinite(p.x)&&Number.isFinite(p.y)){if(Number.isFinite(p.err))h+=`<path d="M${X(p.x)} ${Y(p.y-p.err)}V${Y(p.y+p.err)}" stroke="${escape(s.color||'#4ea1ff')}"/>`;if(s.markers)h+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3" fill="${escape(s.color||'#4ea1ff')}"/>`;}}
-    h+=`</g><text x="465" y="350" text-anchor="middle" fill="#b8c5dc" font-size="12">${escape(xLabel)}</text><text transform="translate(15 165) rotate(-90)" text-anchor="middle" fill="#b8c5dc" font-size="12">${escape(yLabel)}</text>`;svg.innerHTML=h;}
+    h+=`</g><text x="465" y="350" text-anchor="middle" fill="#b8c5dc" font-size="12">${escape(xLabel)}</text><text transform="translate(15 165) rotate(-90)" text-anchor="middle" fill="#b8c5dc" font-size="12">${escape(yLabel)}</text>`;svg.innerHTML=h;
+    if(date){
+      cv.iqGeometry={target:svg,top:T,bottom:B,points:points.filter(p=>p.r&&p.x>=range[0]&&p.x<=range[1]&&p.y>=range[2]&&p.y<=range[3]).map(p=>({r:p.r,x:X(p.x),y:Y(p.y)}))};
+      cv.iqDraw?.();
+    }
+  }
   function zoom(f,cx=(range[0]+range[1])/2,cy=(range[2]+range[3])/2){const next=[cx+(range[0]-cx)*f,cx+(range[1]-cx)*f,cy+(range[2]-cy)*f,cy+(range[3]-cy)*f];if(next.every(Number.isFinite)&&next[1]>next[0]&&next[3]>next[2]){range=next;draw();}}
   const reset=()=>{range=[...base];draw();};button(tools,'Zoom +',()=>zoom(.8));button(tools,'Zoom −',()=>zoom(1.25));button(tools,'Reset',reset);button(tools,'Save SVG',()=>dl('interactive_view.svg',svg.outerHTML,'image/svg+xml'));
   const coords=e=>{const r=svg.getBoundingClientRect();return [(e.clientX-r.left)/r.width*880,(e.clientY-r.top)/r.height*360];};
@@ -28972,7 +28979,7 @@ function plot(cv,series,{xLabel='Cycle',yLabel='',date=false,bands=[]}={}){
   svg.onkeydown=e=>{if(['+','=','-','Escape','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();if(e.key==='+'||e.key==='=')zoom(.8);else if(e.key==='-')zoom(1.25);else if(e.key==='Escape')reset();else if(e.key.startsWith('Arrow')){const dx=(range[1]-range[0])*.1,dy=(range[3]-range[2])*.1;if(e.key==='ArrowLeft'){range[0]-=dx;range[1]-=dx;}if(e.key==='ArrowRight'){range[0]+=dx;range[1]+=dx;}if(e.key==='ArrowUp'){range[2]+=dy;range[3]+=dy;}if(e.key==='ArrowDown'){range[2]-=dy;range[3]-=dy;}draw();}};draw();
 }
 const oldCurves=drawCurves;drawCurves=function(r,pos){oldCurves(r,pos);if(r.acquisitionSelection){const c=r.channels.find(c=>c.index===r.metrics.chanHi);$('wellInfo').textContent+=' | Amplification program '+r.acquisitionSelection.program+', segment '+r.acquisitionSelection.segment+' | '+(c?.pair||'unresolved channel');}const ch=r.metrics.chanHi,amp=r.ampWell[ch],ys=amp?.[pos]||[],cycles=amp?.__cycles||[];plot($('ampCanvas'),[{name:'Acquisition channel '+ch+(r.channels?.find(c=>c.index===Number(ch))?' ('+r.channels.find(c=>c.index===Number(ch)).pair+')':''),points:Array.from(ys,(y,i)=>({x:cycles[i],y}))}],{xLabel:'Cycle',yLabel:'Stored fluorescence'});const set=MELT_SET.has(pos)?r.metrics.setA:r.metrics.setPcr,T=r.temps[set],F=r.curves[set]?.[pos];if(T&&F){const d=negDeriv(T,F,0);plot($('meltCanvas'),[{name:'Existing calculated melt derivative',color:'#37c281',points:Array.from(T,(x,i)=>({x,y:d[i]}))}],{xLabel:'Temperature (°C)',yLabel:'−dF/dT'});}else plot($('meltCanvas'),[]);};
-const oldPanel=drawPanel;drawPanel=function(cv,subset,valFn,band,col,opt={}){oldPanel(cv,subset,valFn,band,col,opt);const pts=subset.filter(r=>r.date&&Number.isFinite(+r.date)&&Number.isFinite(valFn(r))).map(r=>({x:+r.date,y:valFn(r),err:opt.err?.(r),note:r.name})),bands=subset.map(band).filter(Boolean),same=bands.length===subset.length&&bands.every(b=>JSON.stringify(b)===JSON.stringify(bands[0]));const series=[{name:'Run value',color:col,markers:true,points:pts}];if(opt.scatter)series.unshift({name:'Stored per-well Cq',color:'#8294ae',line:false,markers:true,points:subset.filter(r=>r.date&&Number.isFinite(+r.date)).flatMap(r=>(opt.scatter(r)||[]).filter(Number.isFinite).map(y=>({x:+r.date,y,note:r.name})))});plot(cv,series,{xLabel:'Run date (existing reader date)',yLabel:opt.unit?.trim()||'Cq',date:true,bands:same?[bands[0]]:[]});if(state.interactive&&!same&&bands.length){const host=cv.parentElement.querySelector('.qc-plot');if(host)host.append(E('p','Acceptance profiles vary across these runs; a shared acceptance band is not drawn. Inspect each run’s profile and checks.'));}};
+const oldPanel=drawPanel;drawPanel=function(cv,subset,valFn,band,col,opt={}){oldPanel(cv,subset,valFn,band,col,opt);const pts=subset.filter(r=>r.date&&Number.isFinite(+r.date)&&Number.isFinite(valFn(r))).map(r=>({x:+r.date,y:valFn(r),err:opt.err?.(r),note:r.name,r})),bands=subset.map(band).filter(Boolean),same=bands.length===subset.length&&bands.every(b=>JSON.stringify(b)===JSON.stringify(bands[0]));const series=[{name:'Run value',color:col,markers:true,points:pts}];if(opt.scatter)series.unshift({name:'Stored per-well Cq',color:'#8294ae',line:false,markers:true,points:subset.filter(r=>r.date&&Number.isFinite(+r.date)).flatMap(r=>(opt.scatter(r)||[]).filter(Number.isFinite).map(y=>({x:+r.date,y,note:r.name})))});plot(cv,series,{xLabel:'Run date (existing reader date)',yLabel:opt.unit?.trim()||'Cq',date:true,bands:same?[bands[0]]:[]});if(state.interactive&&!same&&bands.length){const host=cv.parentElement.querySelector('.qc-plot');if(host)host.append(E('p','Acceptance profiles vary across these runs; a shared acceptance band is not drawn. Inspect each run’s profile and checks.'));}};
 function setInteractive(on){state.interactive=Boolean(on);ix.checked=state.interactive;if(RUNS.length){drawTrends();renderDetail();}update();}
 const fullAcqButton=button($('dlCard'),'Full acquisition records (CSV)',()=>dl(qualificationCsvScope().name('acquisition_records_v2.csv'),csvAcquisitionRecords()));fullAcqButton.id='dlAcquisitions';
 const HELP='help | status | view summary|plate|curves|trends | run N | well A1 | metric cq|tmp|bg510|dyn640|tmA1|tmB1|dtm1|tmA2|tmB2|dtm2 | interactive on|off | export summary|metrics|amplification|melting|acquisitions|manifest|metadata|status';
@@ -30346,7 +30353,7 @@ function trendRows(runs,chart){
     const sn=runs[0]?.serial;
     const practice=qualificationCsvScope().header!=='';
     const rows=[['scope','device_serial','date_utc','source_file','source_sha256',
-      ...(chart===0?['cq_mean','cq_sd','cq_low','cq_high',...Array.from(PCR_WELLS,p=>'cq_'+wellName(p))]:['amplicon_tm_median_C','tm_low_C','tm_high_C'])]];
+      ...(chart===0?['cq_mean','cq_sd','cq_low','cq_high',...Array.from(PCR_WELLS,p=>'cq_'+wellName(p))]:['amplicon_tm_mean_C','tm_low_C','tm_high_C'])]];
     for(const r of runs){
       const metric=chart===0?[r._cq.mean,r._cq.sd,r._profile?.cq?.lo,r._profile?.cq?.hi,...Array.from(PCR_WELLS,p=>r.cp[p])]:
         [r._tmpMed,r._profile?.tmp?.lo,r._profile?.tmp?.hi];
@@ -30393,7 +30400,7 @@ function exportIQTrends(image) {
   const count=groups.reduce((n,g)=>n+g.runs.length,0);
   if(!count||state.busy){trendOutput.textContent='Wait for a complete device view.';return;}
   if(!image){
-    const rows=[['scope','device_serial','date_utc','source_file','source_sha256','cq_mean','cq_sd','cq_low','cq_high','amplicon_tm_median_C','tm_low_C','tm_high_C']];
+    const rows=[['scope','device_serial','date_utc','source_file','source_sha256','cq_mean','cq_sd','cq_low','cq_high','amplicon_tm_mean_C','tm_low_C','tm_high_C']];
     for(const g of groups)for(const r of g.runs){
       const bounds=r._profile;
       const values=[r._cq.mean,r._cq.sd,bounds?.cq?.lo,bounds?.cq?.hi,r._tmpMed,bounds?.tmp?.lo,bounds?.tmp?.hi];
@@ -31663,6 +31670,22 @@ function pdfDoc(){
 
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{document.documentElement.style.setProperty('--qc-footer-height',footer.offsetHeight+'px');document.body.style.paddingBottom=(footer.offsetHeight+20)+'px';for(const p of Object.values(panels))p.style.bottom=(footer.offsetHeight+8)+'px';}).observe(footer);
 window.MissyIQExports?.install({state,oldCurves,oldPanel,trendRows,stage,reportBody});
+function canInspectTrends(){
+  return Boolean(RUNS.length&&!state.busy&&!demoLoading&&!main.inert&&
+    sessionPanel.el.hidden&&choicePanel.el.hidden&&workspace!=='game'&&
+    !document.querySelector('dialog[open]')&&
+    !Array.from(document.querySelectorAll('[aria-modal="true"]')).some(node=>node.getClientRects().length&&getComputedStyle(node).visibility!=='hidden')&&
+    !Object.values(panels).some(node=>!node.hidden));
+}
+window.MissyIqTrends=Object.freeze({
+  canOpen:canInspectTrends,
+  open(){
+    if(!canInspectTrends()||!qcTab(3))return false;
+    const target=$('trendContainer').querySelector('.iq-linked select')||devicePicker;
+    target.focus();
+    return true;
+  }
+});
 window.QC_UI={state,snapshot,execute,parseCommand,setInteractive};setInterval(()=>{if(!document.hidden)update();},2000);update();
 document.getElementById('qc-main').setAttribute('data-iq-ready','yes');
 })();

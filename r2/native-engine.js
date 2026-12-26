@@ -3990,7 +3990,7 @@ function dbg(...args) {
       }
     };
 
-  var _emscripten_date_now = () => Date.now();
+  var _emscripten_date_now = () => Module['simulationClock']?.() ?? Date.now();
 
   var _emscripten_get_now = () => performance.now();
 
@@ -4070,6 +4070,7 @@ function dbg(...args) {
     };
 
   var _emscripten_run_script = (ptr) => {
+      if (Module['simulationReplay']) return;
       eval(UTF8ToString(ptr));
     };
 
