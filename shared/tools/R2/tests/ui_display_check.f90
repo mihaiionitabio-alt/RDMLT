@@ -3,7 +3,7 @@ program ui_display_check
  use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_positive_inf, ieee_quiet_nan
  use native_anim, only: num
  use native_model, only: integer_text,real_text
- use native_ui, only: two_digits,clock_text,buttons,blabel,nb,home_card,purple,native_event,native_console_location,page,help_on
+ use native_ui, only: two_digits,clock_text,buttons,blabel,nb,home_card,purple,native_event,native_console_location,page
  implicit none
  integer :: lo,stat
  character(32) :: reference
@@ -34,9 +34,10 @@ program ui_display_check
  call home_card(3,'ignored','detail',3,20,20,300,.true.,purple)
  if(nb/=size(buttons,2).or.blabel(nb)/='previous')error stop 'card registration at capacity'
  page=6
- help_on=.true.
- call native_event(4,0.0_c_double,0.0_c_double,27)
- if(help_on.or.native_console_location()/=2)error stop 'first dismiss help'
+ call native_event(4,0.0_c_double,0.0_c_double,112)
+ if(native_console_location()/=2)error stop 'F1 changed scenario page'
+ call native_event(4,63.0_c_double,0.0_c_double,191)
+ if(native_console_location()/=2)error stop 'question mark changed scenario page'
  call native_event(4,0.0_c_double,0.0_c_double,27)
  if(native_console_location()/=1)error stop 'then return home'
  print '(a)','PASS integer and decimal range, clock, full registry, help and Escape'

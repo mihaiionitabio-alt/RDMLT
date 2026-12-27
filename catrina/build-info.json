@@ -1,8 +1,8 @@
 {
   "application": "MISSY CATRINA PRAME TCR-T",
   "base": "c952dcd, reduced to PRAME",
-  "sourceSha256": "2af6ac1a3f0ebad9ea095191f277b320856ddb29c4183e0aa6a67ca17cdfdadb",
-  "generatedSha256": "ccf5d1223eb43cae4e3f21766dd8e891c335a6b620f1474649717b09eaaf712c",
+  "sourceSha256": "2da51b4417c47189be651d475953608a85b642f1d34c451634811d04dc49e308",
+  "generatedSha256": "b0f25b66da7adfa460022709a1f3aff73c10b663914fd324cc0c6253d41c0e7b",
   "compiler": "LFortran version: 0.69.0\nStatus: alpha (expected to fail on third-party codes)\nPlatform: Linux\nLLVM: 21.1.7\nDefault target: x86_64-conda-linux-gnu\nLSP Version: 3.17.0\nJSON_RPC Version: 2.0",
   "exports": [
     "native_animation_state",
@@ -63,159 +63,159 @@
     "module": "prame_scene",
     "pipeline": "default<O2>",
     "floatingPointFlag": "--no-fast-math",
-    "optVersion": "Ubuntu LLVM version 19.1.7",
-    "llcVersion": "Ubuntu LLVM version 19.1.7"
+    "optVersion": "Ubuntu LLVM version 19.1.1",
+    "llcVersion": "Ubuntu LLVM version 19.1.1"
   },
   "moduleTimings": [
     {
       "module": "r2_browser",
-      "seconds": 0.03,
+      "seconds": 0.0,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "r2_font",
-      "seconds": 0.04,
+      "seconds": 0.0,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "r2_framebuffer",
-      "seconds": 0.05,
+      "seconds": 0.0,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "native_model",
-      "seconds": 1.07,
-      "cacheHit": false,
-      "meaning": "module compilation including fallback"
+      "seconds": 0.0,
+      "cacheHit": true,
+      "meaning": "cache validation"
     },
     {
       "module": "profile_codec",
-      "seconds": 0.53,
-      "cacheHit": false,
-      "meaning": "module compilation including fallback"
+      "seconds": 0.0,
+      "cacheHit": true,
+      "meaning": "cache validation"
     },
     {
       "module": "native_io",
-      "seconds": 1.05,
-      "cacheHit": false,
-      "meaning": "module compilation including fallback"
+      "seconds": 0.0,
+      "cacheHit": true,
+      "meaning": "cache validation"
     },
     {
       "module": "package_digest",
-      "seconds": 0.04,
+      "seconds": 0.0,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "therapy_model",
-      "seconds": 39.57,
-      "cacheHit": false,
-      "meaning": "module compilation including fallback"
+      "seconds": 0.0,
+      "cacheHit": true,
+      "meaning": "cache validation"
     },
     {
       "module": "run_sidecars",
-      "seconds": 6.07,
-      "cacheHit": false,
-      "meaning": "module compilation including fallback"
+      "seconds": 0.0,
+      "cacheHit": true,
+      "meaning": "cache validation"
     },
     {
       "module": "sensor_tables",
-      "seconds": 0.56,
-      "cacheHit": false,
-      "meaning": "module compilation including fallback"
+      "seconds": 0.0,
+      "cacheHit": true,
+      "meaning": "cache validation"
     },
     {
       "module": "optical_qc",
-      "seconds": 12.56,
-      "cacheHit": false,
-      "meaning": "module compilation including fallback"
+      "seconds": 0.0,
+      "cacheHit": true,
+      "meaning": "cache validation"
     },
     {
       "module": "literature_demos",
-      "seconds": 8.61,
-      "cacheHit": false,
-      "meaning": "module compilation including fallback"
+      "seconds": 0.0,
+      "cacheHit": true,
+      "meaning": "cache validation"
     },
     {
       "module": "therapy_io",
-      "seconds": 177.66,
-      "cacheHit": false,
-      "meaning": "module compilation including fallback"
+      "seconds": 0.0,
+      "cacheHit": true,
+      "meaning": "cache validation"
     },
     {
       "module": "research_qc",
-      "seconds": 105.44,
-      "cacheHit": false,
-      "meaning": "module compilation including fallback"
+      "seconds": 0.0,
+      "cacheHit": true,
+      "meaning": "cache validation"
     },
     {
       "module": "anatomy_mesh",
-      "seconds": 0.05,
+      "seconds": 0.0,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "anatomy_systems",
-      "seconds": 0.13,
+      "seconds": 0.0,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "cell_mesh",
-      "seconds": 0.05,
+      "seconds": 0.0,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "pmhc_9pkv",
-      "seconds": 0.08,
+      "seconds": 0.0,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "prame_scene",
-      "seconds": 0.04,
+      "seconds": 0.0,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "native_structure",
-      "seconds": 0.04,
+      "seconds": 0.0,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "native_molecule_view",
-      "seconds": 4.06,
-      "cacheHit": false,
-      "meaning": "module compilation including fallback"
+      "seconds": 0.0,
+      "cacheHit": true,
+      "meaning": "cache validation"
     },
     {
       "module": "pcr_md",
-      "seconds": 0.03,
+      "seconds": 0.0,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "catrina_references",
-      "seconds": 0.04,
+      "seconds": 0.0,
       "cacheHit": true,
       "meaning": "cache validation"
     },
     {
       "module": "native_ui",
-      "seconds": 173.91,
+      "seconds": 201.02,
       "cacheHit": false,
       "meaning": "module compilation including fallback"
     },
     {
       "module": "history_archive",
-      "seconds": 10.56,
-      "cacheHit": false,
-      "meaning": "module compilation including fallback"
+      "seconds": 0.0,
+      "cacheHit": true,
+      "meaning": "cache validation"
     }
   ]
 }

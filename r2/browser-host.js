@@ -35,7 +35,9 @@
       'Instrument busy. Wait until it is idle.','Expected 2 bytes to 64 MiB.',
       'Requires a compatible R2 native run record.'][engine._native_import_status?.()] || 'R2 could not file this run.';
   }
+  let voiceContextRevision=0;
   function input(bytes, entry) {
+    voiceContextRevision++;
     return MissyBrowser.input(engine, bytes, entry);
   }
   // The shell cannot distinguish native subpages sharing one menu destination.
@@ -306,14 +308,149 @@
     // Exposed for diagnostics only; all UI decisions are made by exported Fortran procedures.
     recovery=await MissyR2Recovery(engine,canvas);
     window.NativeTransport={engine,recovery};
+    // The engine owns the grammar and run identity. The browser handles the
+    // operator's confirmation and invalidates it on any intervening UI edit.
+    const reviseVoiceContext=()=>{voiceContextRevision++;};
+    for(const event of ['pointerdown','keydown','change']){
+      document.addEventListener(event,e=>{
+        if(!e.target?.closest?.('#voice-confirm,#voice-dock'))reviseVoiceContext();
+      },true);
+    }
+    function voiceIntent(text){
+      if(typeof text!=='string'||text.length<1||text.length>190)return 0;
+      const bytes=new TextEncoder().encode(text);
+      if(bytes.length>190)return 0;
+      const ptr=engine._malloc(bytes.length);
+      if(!ptr)return 0;
+      try{
+        engine.HEAPU8.set(bytes,ptr);
+        return engine._native_voice_intent(ptr,bytes.length);
+      }finally{engine._free(ptr);}
+    }
+    function voiceTarget(kind){
+      if(recovery.waiting||recovery.replaying)return [];
+      const ptr=engine._malloc(16);
+      if(!ptr)return [];
+      try{
+        engine._native_voice_target(kind,ptr);
+        return Array.from(engine.HEAP32.subarray(ptr/4,ptr/4+4));
+      }finally{engine._free(ptr);}
+    }
+    function voiceRefusal(message){
+      window.MissyVoice?.report('error',message);
+      return false;
+    }
+    function voiceState(){
+      if(!capturePtr||recovery.waiting||recovery.replaying)return null;
+      engine._native_status(capturePtr);
+      const at=capturePtr>>>2,values=engine.HEAP32;
+      return {page:values[at],filed:values[at+1],selected:values[at+2],busy:!!values[at+5]};
+    }
+    function unavailableVoiceAction(intent,state){
+      if(!state)return 'Wait for simulation recovery.';
+      const {filed,selected,busy}=state;
+      if(intent===11&&!busy)return 'No simulated run is active.';
+      if(intent===12&&!filed)return 'No filed runs yet.';
+      if(intent>=15&&intent<=17&&!busy&&!filed)return 'Open or start a run to see graphs.';
+      if(intent===13||intent===14){
+        if(!filed)return 'No filed runs yet.';
+        if(intent===13&&selected>=filed)return 'Already at the last filed run.';
+        if(intent===14&&selected<=1)return 'Already at the first filed run.';
+      }
+      if(busy&&(intent===21||intent===24))return 'Available after the active run finishes.';
+      if(intent===29){
+        if(busy)return 'Wait for the simulated run to finish before exporting.';
+        if(!selected||!filed)return 'Select a filed run to export.';
+      }
+      return '';
+    }
+    function voiceGuideEntries(){
+      const state=voiceState();
+      const items=[
+        [1,'start run','Confirm to start the selected simulation or batch.'],
+        [2,'stop run','Confirm to stop and file the active run.'],
+        [11,'show live run','Open the active simulation.'],
+        [13,'next run','Select the next filed run.'],
+        [14,'previous run','Select the previous filed run.'],
+        [15,'endogenous channel','Show reference-gene curves.'],
+        [16,'target channel','Show target fluorescence curves.'],
+        [17,'show temperature','Show the temperature chart.'],
+        [20,'reset zoom','Reset the native chart scale and pan.'],
+        [21,'show scenarios','Open simulated instrument faults.'],
+        [22,'show references','Open instrument references.'],
+        [23,'animation theatre','Open the instrument animations.'],
+        [24,'configure profile','Open simulation settings.'],
+        [25,'go home','Open instrument home.'],
+        [27,'sound off','Mute instrument cues.'],
+        [28,'sound on','Enable instrument cues.'],
+        [5,'red alert','Play the manual alert cue.'],
+        [4,'cancel red alert','Stop the manual alert cue.'],
+        [29,'download run','Export the selected filed run.']
+      ];
+      return items.map(([id,phrase,note])=>{
+        if(id===1||id===2){
+          const ready=voiceTarget(id)[0];
+          if(!ready)note=id===1?'Start is unavailable. Check the run controls.':'No simulated run is available to stop.';
+        }
+        return [phrase,unavailableVoiceAction(id,state)||note];
+      });
+    }
+    function voiceGuard(text){
+      const intent=voiceIntent(text);
+      const reason=unavailableVoiceAction(intent,voiceState());
+      if(reason)return voiceRefusal(reason);
+      if(intent===0)return voiceRefusal('Unknown R2 command. Try “status report” or “help”.');
+      if(intent!==1&&intent!==2)return true;
+      const target=voiceTarget(intent);
+      if(!target[0]){
+        return voiceRefusal(intent===1?'Cannot start this simulation. Check the run controls.':'No simulated run is available to stop.');
+      }
+      const revision=voiceContextRevision, route=engine._native_console_location();
+      const count=target[2];
+      const prompt=intent===2?'Stop and file simulated run '+target[1]+'?':
+        count===1?'Start simulated run '+target[1]+'?':'Start '+count+' simulated runs beginning with run '+target[1]+'?';
+      return {confirm:prompt,label:intent===1?'Start run':'Stop and file',
+        valid:()=>voiceContextRevision===revision&&engine._native_console_location()===route&&
+          voiceTarget(intent).join(',')===target.join(',')};
+    }
     window.MissyVoice?.bind({
+      // Show the engine's readouts after dispatch, including when narration is off.
+      reply(text){
+        const intent=voiceIntent(text);
+        if(![9,10,12,16].includes(intent)||!capturePtr)return '';
+        engine._native_status(capturePtr);
+        const i=capturePtr>>>2,a=engine.HEAP32;
+        const page=a[i],filed=a[i+1],selected=a[i+2],cycle=a[i+3],running=!!a[i+5];
+        if(intent===9)return 'R2 ' + (running?'running · cycle '+cycle:'idle')+' · '+filed+' filed';
+        if(intent===12)return page===2?'Showing results · '+filed+' filed':'Results view unavailable.';
+        if(intent===16)return page===1?'Showing target curves':'Graph view unavailable.';
+        if(!filed)return 'No filed runs to review.';
+        if(!selected)return 'Select a filed run to review its controls.';
+        const ptr=engine._malloc(20*8);
+        if(!ptr)return 'Control summary unavailable.';
+        try{
+          engine._native_review(ptr);
+          const verdict=engine.HEAPF64[ptr/8];
+          const labels={1:'Controls passed.',2:'Control check failed. Investigate.',
+            3:'Partial or stopped run.',4:'Controls passed. Deliberate scenario requires review.'};
+          return 'Filed run '+selected+' · '+(labels[verdict]||'Control verdict unavailable.');
+        }finally{engine._free(ptr);}
+      },
+      guard:voiceGuard,
+      guideEntries:voiceGuideEntries,
+      examples:['Status report','Show live run','Start run','Stop run','Help'],
       routeEscapeAfterStop:e=>e.target===canvas && !e.altKey && !e.ctrlKey && !e.metaKey &&
         !document.querySelector('dialog[open]') && engine._native_console_location()===2,
       listen:()=>engine._native_event(10,0,0,16),
       command(text){
+        if(typeof text!=='string')return false;
         const line=/^(computer|missy)\b/i.test(text)?text:'computer '+text;
-        for(const letter of line.slice(0,190))engine._native_event(8,0,0,letter.charCodeAt(0));
+        const kind=voiceIntent(line);
+        if(kind===1||kind===2)return voiceRefusal('Use the run controls or microphone to confirm.');
+        if(voiceGuard(line)!==true)return false;
+        for(const letter of line)engine._native_event(8,0,0,letter.charCodeAt(0));
         engine._native_event(9,0,0,0);
+        return true;
       }
     });
     if(parent!==self)examine=bindR2Examination(engine,canvas,()=>MissyBrowser.blit(engine,canvas));

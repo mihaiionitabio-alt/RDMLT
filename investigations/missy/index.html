@@ -25,7 +25,7 @@ html.missy-unsupported body>div#missy-browser-unsupported{display:block!importan
 #sop-editor :is(button,input,select){min-height:28px}
 @media(min-height:1000px){#sop-editor .scroll{max-height:none!important}}
 </style>
-<script src="../../shared/alerts.js" data-owner="AN"></script><script src="../../shared/voice.js?gate=2" data-voice-host="analysis"></script>
+<script src="../../shared/alerts.js" data-owner="AN"></script><script src="../../shared/voice.js?gate=6" data-voice-host="analysis"></script>
 <script id="missy-browser-guard">
 (function () {
   if (!document.documentMode) return;
@@ -5508,6 +5508,44 @@ function requireMinR2(value){
 }
 // Incoming sha256 is optional metadata. Continue deriving the active profile
 // fingerprint for cache identity, group separation and reproducible exports.
+// JSON.parse establishes syntax. Scan the same source before accepting its
+// value, since parsing alone discards earlier occurrences of repeated names.
+function parseProfileText(source){
+  const text=source.replace(/^\uFEFF/,""), profile=JSON.parse(text), objects=[];
+  for(let i=0;i<text.length;i++){
+    if(text[i]==="{"){objects.push(new Set());continue;}
+    if(text[i]==="}"){objects.pop();continue;}
+    if(text[i]!=='"')continue;
+    const start=i;
+    while(++i<text.length&&text[i]!=='"')if(text[i]==="\\")i++;
+    let next=i+1;
+    while(next<text.length&&/\s/.test(text[next]))next++;
+    if(text[next]!==":")continue;
+    const name=JSON.parse(text.slice(start,i+1)), keys=objects[objects.length-1];
+    if(keys.has(name))throw Error("Duplicate JSON key "+JSON.stringify(name.slice(0,80))+". Each field must appear once per object.");
+    keys.add(name);
+  }
+  return profile;
+}
+function requireProfileCount(value,field){
+  if(value==null||value==="")return;
+  if(!["string","number"].includes(typeof value)||!String(value).trim()||
+     !Number.isSafeInteger(Number(value))||Number(value)<0)
+    throw Error(field+" must be a non-negative whole number.");
+}
+function checkCountEdit(el,old,field){
+  try{
+    if(el.validity.badInput)throw Error(field+" needs a whole number.");
+    requireProfileCount(el.value,field);
+    el.parentElement.querySelector(".count-error")?.remove();
+    return true;
+  }catch(error){
+    el.value=old??"";
+    let msg=el.parentElement.querySelector(".count-error");
+    if(!msg){msg=document.createElement("span");msg.className="err count-error";msg.setAttribute("role","alert");el.after(msg);}
+    msg.textContent=error.message+" Previous value kept.";return false;
+  }
+}
 function readProfileObject(input){
   const object=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
   if(!object(input)||(!Array.isArray(input.targets)&&!Array.isArray(input.controls)&&!object(input.run)))
@@ -5520,6 +5558,10 @@ function readProfileObject(input){
     if(key in input&&!object(input[key]))throw Error("Expected an object for "+key+".");
   }
   if(input.schema&&input.schema!==SOP_SCHEMA)throw Error("Unsupported SOP format. Choose a MISSY profile or a compatible JSON without a schema.");
+  for(const k of ["min","positiveMin"])requireProfileCount(input.replicates?.[k],"replicates."+k);
+  (input.controls||[]).forEach((row,i)=>{
+    for(const k of ["minPerRun","minReplicates"])requireProfileCount(row[k],"controls["+i+"]."+k);
+  });
   const {sha256,...settings}=input;
   return sopNormalise(settings);
 }
@@ -6341,6 +6383,7 @@ function sopTableEditor(box,rows,cols,addLabel,blank){
     +(locked||!addLabel?"":`<button class="ghost sop-add" type="button" style="margin-top:6px">${esc(addLabel)}</button>`);
   box.querySelectorAll("[data-k]").forEach(el=>{el.onchange=()=>{
     const c=cols.find(x=>x.key===el.dataset.k),r=rows[Number(el.dataset.i)];
+    if(["minPerRun","minReplicates"].includes(c.key)&&!checkCountEdit(el,r[c.key],c.label))return;
     r[c.key]=c.type==="number"?(el.value===""?"":Number(el.value)):el.value;sopProfileEdited();};});
   box.querySelectorAll(".sop-del").forEach(b=>b.onclick=()=>{rows.splice(Number(b.dataset.i),1);sopProfileEdited(true);});
   const add=box.querySelector(".sop-add");if(add)add.onclick=()=>{rows.push(blank());sopProfileEdited(true);};
@@ -6538,6 +6581,8 @@ function renderSopEditorBase(){
   box.querySelectorAll("[data-sop-path]").forEach(el=>{
     if(L)el.disabled=true;
     el.onchange=()=>{
+      if(["replicates.min","replicates.positiveMin"].includes(el.dataset.sopPath)&&
+         !checkCountEdit(el,SOP.replicates[el.dataset.sopPath.split(".")[1]],el.dataset.sopPath))return;
       if(el.dataset.sopPath==="run.minR2"){
         try{
           if(el.validity.badInput)throw Error("Enter a number for minimum R².");
@@ -6574,8 +6619,11 @@ function renderSopEditorBase(){
   $("#sop-outcomes").querySelectorAll("[data-k]").forEach(el=>{const prev=el.onchange;el.onchange=()=>{
     const r=orows[Number(el.dataset.i)];r[el.dataset.k]=el.value;SOP.outcomes[r.outcome][el.dataset.k]=el.value;sopProfileEdited();};});
   $("#sop-json").value=sopJSON();
-  const ap=$("#sop-json-apply");if(ap)ap.onclick=()=>{try{SOP=sopNormalise(JSON.parse($("#sop-json").value));$("#sop-json-msg").textContent="";sopProfileEdited(true);}
-    catch(e){$("#sop-json-msg").textContent="Not valid JSON: "+e.message;}};
+  const ap=$("#sop-json-apply");if(ap)ap.onclick=()=>{try{if(trainingLoaded()||SOP.locked)throw Error("Open an editable profile first.");
+    const next=readProfileObject(parseProfileText($("#sop-json").value)),previous=SOP;
+    SOP=acceptedCopy(next)||next;
+    try{sopProfileEdited(true);}catch(error){SOP=previous;sopProfileEdited(true);throw error;}}
+    catch(e){$("#sop-json-msg").textContent="Profile unchanged. "+e.message;}};
   const af=$("#sop-add-found");if(af)af.onclick=()=>{
     const have=new Set(SOP.targets.map(t=>t.match));
     const found=uniq(RUNS.flatMap(r=>(r.wells||[]).map(w=>w.target||"")).filter(Boolean)).filter(t=>!have.has(t));
@@ -7167,7 +7215,7 @@ function sopCurrentRows(){
 }
 function csvOf(rows){return toCSV(Object.keys(rows[0]||{}).map(k=>({key:k,label:k})),rows);}
 function sheetOf(name,rows){const keys=Object.keys(rows[0]||{});return {name,rows:[keys,...rows.map(r=>keys.map(k=>r[k]))]};}
-const sopBuild={oi:"OI15.32-P10w",analysis_vi:"5.32",payload_sha256:"unavailable"};
+const sopBuild={oi:"OI15.37-P10ab",analysis_vi:"5.37",payload_sha256:"unavailable"};
 // The release manifest is outside its own digest. Resolve it for the shell and standalone readers.
 try {
   // The stylesheet is resolved in both the standalone page and verified srcdoc.
@@ -7355,7 +7403,7 @@ function wireSop(){
     const f=e.target.files[0];if(!f)return;
     const token=++importId,selected=RUNS,previous=SOP,prior=sopHash();
     try{
-      const p=JSON.parse((await f.text()).replace(/^\uFEFF/,""));
+      const p=parseProfileText(await f.text());
       if(token!==importId)return;
       if(selected!==RUNS||previous!==SOP||prior!==sopHash())throw Error("The set or profile changed during import. Select the file again.");
       const next=readProfileObject(p);
@@ -13513,7 +13561,7 @@ async function archiveContext(source,runs){
   if(!entries.length)return null;
   if(entries.length>1)throw Error(name+' has duplicate metadata');
   let value;
-  try{value=JSON.parse(new TextDecoder().decode(entries[0].bytes))}
+  try{const text=new TextDecoder().decode(entries[0].bytes);value=name==='analysis/missy.sop.json'?parseProfileText(text):JSON.parse(text)}
   catch(e){throw Error(name+' — invalid JSON, '+e.message)}
   if(!value||typeof value!=='object'||Array.isArray(value))throw Error(name+' must contain a JSON object');
   return value;
@@ -19940,9 +19988,27 @@ const MISSY_CONSOLE_VOICE=(()=>{
  }
  function clearListenTimer(){if(listenTimer!==null){clearTimeout(listenTimer);listenTimer=null;}}
  function parse(text){const s=String(text).trim().toLowerCase().replace(/^number\s+/,'').replace(/[.!?。！？]+$/,'').trim().replace(/[\uff10-\uff19]/g,d=>String.fromCharCode(d.charCodeAt(0)-0xfee0));if(/^(?:[0-9]|1[0-5])$/.test(s))return Number(s);const i=words.indexOf(s);return i<0?null:i;}
- // Whole words only. Ignore filler, but reject conflicting commands and negation.
- const wakePattern=/\b(?:computer|missy)\b/ig;
- function resolve(text,armed=false){let s=String(text).normalize('NFKC').toLowerCase();const wakes=[...s.matchAll(wakePattern)];if(wakes.length)s=s.slice(wakes.at(-1).index+wakes.at(-1)[0].length);else if(!armed)return null;const tokens=s.match(/[a-z]+(?:'[a-z]+)?|[+-]?\d+(?:\.\d+)?/g)||[];if(tokens.some(x=>['no','not','never',"don't",'dont','cancel'].includes(x)))return null;const found=new Set();for(const token of tokens){let n=parse(token);if(!MG.sheet&&['next','forward','advance'].includes(token))n=2;if(!MG.sheet&&['previous','back','backward'].includes(token))n=1;if(n!==null)found.add(n);}return found.size===1?[...found][0]:null;}
+ // Require a leading wake word unless the caller has already armed recognition.
+ // Never extract a control number or a direction from a longer utterance.
+ const wakePattern=/^(?:computer|missy)(?:[\s,:]+|$)/;
+ function controlPhrase(text,armed){
+  let s=String(text).normalize('NFKC').toLowerCase().trim().replace(/\s+/g,' ');
+  if(wakePattern.test(s))s=s.replace(wakePattern,'');
+  else if(!armed)return null;
+  if(/\b(?:computer|missy)\b/.test(s))return null;
+  return s.trim();
+ }
+ function resolve(text,armed=false){
+  const phrase=controlPhrase(text,armed);
+  if(!phrase)return null;
+  const s=phrase.replace(/[.!?。！？]+$/,'').trim().replace(/^please /,'').replace(/,? please$/,'');
+  if(!MG.sheet){
+   if(/^(?:go )?(?:next|forward|advance)$/.test(s))return 2;
+   if(/^(?:go )?(?:previous|back|backward)$/.test(s))return 1;
+  }
+  const key=/^(?:(?:press|select|choose) )?(?:(?:control|button|voice) )?(?:number )?([a-z]+|\d{1,2})$/.exec(s);
+  return key?parse(key[1]):null;
+ }
  function say(en,zh,error=false){const text=t(en,zh);if(status){status.textContent=text;status.title=text;}if(runtimeStatus){runtimeStatus.textContent=error?text:'';runtimeStatus.title=text;runtimeStatus.classList.toggle('voice-error',error);}}
  const shown=e=>e&&!e.disabled&&e.getClientRects().length>0;
  // Focus mode hides the same action row; its numbered commands remain available.
@@ -19961,10 +20027,30 @@ const MISSY_CONSOLE_VOICE=(()=>{
  function command(text){if(window.MISSY_SETUP?.isOpen)return false;const n=parse(text);if(n===null||document.hidden||document.getElementById('missy-sound-settings')?.open)return false;if(!MG.open){if(n===0){mgOpen();return true;}const tabs=['load','sop','results','panel','graphs','review','export','integrity'];if(n>=1&&n<=8){showTab(tabs[n-1]);return true;}return false;}if(MG.sheet&&n===0&&shown(document.getElementById('mg-sheet'))){mgSheetClose();say('0','0');return true;}const active=document.activeElement;if(active&&(/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)||active.isContentEditable))return false;const button=keys().get(n);if(!actionable(button))return false;button.click();say(String(n),String(n));return true;}
  let questionDialog,questionOutput,questionAudio,lastAnswer=null;
  let pendingConfirmation=null;
- const confirmationContext=()=>[APP_STATE.activeTab,!!MG.open,MG.scope,MG.chart,MG.sheet?.kind,RUNS.length,!!window.MISSY_LEARNING?.active,!!window.MISSY_SETUP?.isOpen].join('|');
+ function cancelPrompt(){pendingConfirmation=null;}
+ // Hiding an iframe does not fire visibilitychange in its document. Invalidate
+ // questions on every workspace departure, including brief hide/show pairs.
+ const frameChanges=new MutationObserver(cancelPrompt);
+ for(let w=window;w.frameElement;w=w.parent){
+  frameChanges.observe(w.frameElement,{attributes:true,attributeFilter:['hidden','inert']});
+ }
+ MISSY_HOOKS.use('showTab','console-voice/cancel-on-tab-change',282,next=>function(...args){
+  const before=APP_STATE.activeTab,result=next(...args);
+  if(APP_STATE.activeTab!==before)cancelPrompt();
+  return result;
+ });
+ const promptRuns=new WeakMap();let promptSerial=0;
+ function promptRunId(r){if(!r||typeof r!=='object')return String(r);if(!promptRuns.has(r))promptRuns.set(r,++promptSerial);return promptRuns.get(r)}
+ const confirmationContext=()=>JSON.stringify([APP_STATE.activeTab,!!MG.open,MG.scope,MG.chart,MG.sheet?.kind,RUNS.map(promptRunId),sopHash(SOP),!!window.MISSY_LEARNING?.active,!!window.MISSY_SETUP?.isOpen]);
  const currentConfirmation=()=>{if(pendingConfirmation&&(Date.now()-pendingConfirmation.at>30000||pendingConfirmation.context!==confirmationContext()))pendingConfirmation=null;return pendingConfirmation;};
  const limited={en:"I'm sorry, my responses are limited. You must ask the right questions.",zh:'抱歉，我的回答范围有限。请提出我能回答的问题。'};
- function interpret(text,armed=false){let s=String(text).normalize('NFKC').toLowerCase();const short=s.trim().replace(/^(?:computer|missy)[,\s:]*/,'').replace(/[.!?。！？]+$/,'').trim();if(/^(?:yes|affirmative|是|确认)$/.test(short)&&currentConfirmation())return 'confirm:yes';if(/^(?:no|negative|否|不)$/.test(short)&&currentConfirmation())return 'confirm:no';const wakes=[...s.matchAll(wakePattern)];if(wakes.length)s=s.slice(wakes.at(-1).index+wakes.at(-1)[0].length);else if(!armed)return null;if(window.MISSY_LEARNING?.active)return 'learning:'+s.trim();const subject=s.trim().replace(/[!?。！？]+$/,'');s=s.replace(/[.,!?;:。！？，；：]/g,' ').replace(/\s+/g,' ').trim();if(!s)return null;if(s==='this is not a drill')return 'ship:drill:0';if(/^(?:cancel red alert|stand down|all clear)$/.test(s))return 'ship:standdown';if(/\b(?:not|never|don't|dont|cancel)\b/.test(s))return null;
+ function interpret(text,armed=false){
+  const short=controlPhrase(text,true)?.replace(/[.!?。！？]+$/,'').trim();
+  if(/^(?:yes|affirmative|是|确认)$/.test(short)&&currentConfirmation())return 'confirm:yes';
+  if(/^(?:no|negative|cancel|否|不)$/.test(short)&&currentConfirmation())return 'confirm:no';
+  let s=controlPhrase(text,armed);
+  if(!s)return null;
+  if(window.MISSY_LEARNING?.active)return 'learning:'+s.trim();const subject=s.trim().replace(/[!?。！？]+$/,'');s=s.replace(/[.,!?;:。！？，；：]/g,' ').replace(/\s+/g,' ').trim();if(!s)return null;if(s==='this is not a drill')return 'ship:drill:0';if(/^(?:cancel red alert|stand down|all clear)$/.test(s))return 'ship:standdown';if(/\b(?:not|never|don't|dont|cancel)\b/.test(s))return null;
   const incomplete={'locate sample':'sample','locate file':'file','show chart':'chart','display chart':'chart','compare':'compare','查找样品':'sample','查找文件':'file','显示图表':'chart','比较':'compare'};if(incomplete[s])return 'clarify:'+incomplete[s];
   if(/^(?:status report|give (?:me )?a status report|report status|状态报告)$/.test(s))return 'f:report';
   if(/^(?:full report|read everything|完整报告)$/.test(s))return 'f:fullreport';
@@ -19996,7 +20082,7 @@ const MISSY_CONSOLE_VOICE=(()=>{
   const facts={memory:'memory','memory status':'memory','how much memory':'memory','what time is it':'clock','the date':'clock','uptime':'uptime','how long have you been open':'uptime','how many files':'files','list the files':'listfiles','what files':'listfiles','how many samples':'samples','list the samples':'listsamples','read the sample names':'listsamples','describe the table':'table',"what is in this table":'table','more':'more','continue':'more','go on':'more','内存':'memory','时间':'clock','日期':'clock','列出文件':'listfiles','列出样本':'listsamples','表格内容':'table','继续':'more'};if(facts[s])return 'f:'+facts[s];
   const row=s.match(/^read row (\d{1,4})$/);if(row)return 'f:row:'+row[1];
   const col=s.match(/^(?:statistics|stats) for (.+)$/);if(col)return 'f:col:'+col[1];
-  const chart=s.match(/^(?:please )?(?:show |open |go to )?(?:chart|graph)(?: number)? (.+)$/);if(chart){const n=chartNumber(chart[1]);if(n!==null)return 'chart:'+n;}
+  const chart=s.match(/^(?:please )?(?:show |open |go to )?(?:chart|graph)(?: number)? (.+)$/);if(chart){const n=chartNumber(chart[1]);return n===null?null:'chart:'+n;}
   if(/^(?:analyse|analyze|describe|summarise|summarize|check)(?: this| the| current)? (?:chart|graph)$|^(?:what does this (?:chart|graph) show|how many (?:outliers|errors|flagged points)|is (?:everything|all data) (?:normal|nominal))$/.test(s))return 'q:analyse';
   if(/^(?:white|light|dark|black) background$/.test(s))return s.startsWith('white')||s.startsWith('light')?'theme:light':'theme:dark';
   if(/^(?:list charts|list graphs|what charts are available)$/.test(s))return 'q:chartlist';
@@ -20065,7 +20151,11 @@ const MISSY_CONSOLE_VOICE=(()=>{
  if(action==='zoom')return MG.open&&MG.chart?pair('Console chart zoom '+Math.round(MG.zoom*100)+' percent; horizontal pan '+MG.panX+'; vertical pan '+MG.panY+'.','控制台图表缩放 '+Math.round(MG.zoom*100)+'%；水平平移 '+MG.panX+'；垂直平移 '+MG.panY+'。'):pair('No Console chart zoom is active.','当前没有活动的控制台图表缩放。');
  if(action==='dates'){const dates=RUNS.map(r=>runTimes(r)).map(t=>Number.isFinite(t.start)?t.start:t.created).filter(Number.isFinite);if(!dates.length)return pair('No readable run start or creation time is available.','没有可读的运行开始或创建时间。');const lo=new Date(Math.min(...dates)).toISOString(),hi=new Date(Math.max(...dates)).toISOString();return pair(dates.length+' runs have a start or creation time, from '+lo+' to '+hi+'. Creation time is used when start time is unavailable.','有 '+dates.length+' 次运行提供开始或创建时间，从 '+lo+' 至 '+hi+'。缺少开始时间时使用创建时间。');}
  if(action==='identify run'){const n=chartNumber(query),r=n!==null?RUNS[n-1]:null;if(!r)return pair('Requested run unavailable.','所选运行不可用。');return pair('Run '+n+'. '+runName(r)+'. '+(r.wells||[]).length+' stored result rows; '+new Set((r.wells||[]).map(w=>w.target).filter(Boolean)).size+' recorded targets.','第 '+n+' 次运行。'+runName(r)+'。存储结果 '+(r.wells||[]).length+' 行；记录靶标 '+new Set((r.wells||[]).map(w=>w.target).filter(Boolean)).size+' 个。');}
- if(action==='run diagnostic on module'){if(query==='charts')return pair(chartList().length+' registered chart definitions. This is an inventory, not a diagnostic test.','注册图表定义 '+chartList().length+' 个。这是清单，不是诊断测试。');if(query==='readers')return pair(RUNS.length+' decoded run views; '+APP_STATE.errorLog.length+' retained software faults. No new reader self-test was run.','已解码运行视图 '+RUNS.length+' 个；保留软件故障 '+APP_STATE.errorLog.length+' 个。未运行新的读取器自检。');if(query==='audio')return pair((window.MISSY_COMPUTER_SOUND?.catalog?.length||0)+' catalogue entries. Offline voice capability: '+capability+'. This does not test microphone or speaker hardware.','声音目录 '+(window.MISSY_COMPUTER_SOUND?.catalog?.length||0)+' 项。离线语音能力：'+capability+'。这不测试麦克风或扬声器硬件。');if(query==='profile')return factAnswer('f:report');return pair('Available module inventories: readers, charts, audio, profile.','可用模块清单：readers、charts、audio、profile。');}
+ if(action==='run diagnostic on module'){if(query==='charts')return pair(chartList().length+' registered chart definitions. This is an inventory, not a diagnostic test.','注册图表定义 '+chartList().length+' 个。这是清单，不是诊断测试。');if(query==='readers')return pair(RUNS.length+' decoded run views; '+APP_STATE.errorLog.length+' retained software faults. No new reader self-test was run.','已解码运行视图 '+RUNS.length+' 个；保留软件故障 '+APP_STATE.errorLog.length+' 个。未运行新的读取器自检。');if(query==='audio'){
+ let cues=window.MISSY_COMPUTER_SOUND?.catalog;
+ try{cues=cues||parent.MissyVoice?.sounds?.catalog}catch{}
+ if(!cues?.length)return pair('Sound catalogue unavailable. Open Voice commands and choose Sound catalogue to load it.','声音目录不可用。请在语音命令中打开声音目录。');
+ return pair(cues.length+' catalogue entries. Offline voice capability: '+capability+'. This does not test microphone or speaker hardware.','声音目录 '+cues.length+' 项。离线语音能力：'+capability+'。这不测试麦克风或扬声器硬件。');}if(query==='profile')return factAnswer('f:report');return pair('Available module inventories: readers, charts, audio, profile.','可用模块清单：readers、charts、audio、profile。');}
  const matches=[];for(let i=0;i<RUNS.length;i++){const r=RUNS[i];if(action==='locate file'){if(String(r.file||'').toLowerCase()===query)matches.push('Run '+(i+1)+': '+r.file);continue;}for(const w of r.wells||[]){if(action.startsWith('locate')?String(w.sample||'').toLowerCase()===query:String(w.target||'').toLowerCase()===query)matches.push('Run '+(i+1)+', well '+label(w.well,'not recorded')+', sample '+label(w.sample,'not recorded')+', target '+label(w.target,'not recorded'));}}
  if(!matches.length)return pair('No exact match in loaded records.','已加载记录中没有完全匹配项。');factPage={values:matches,at:0};const page=factAnswer('f:more');return pair(matches.length+' matching stored rows or run views. '+page.en,matches.length+' 个匹配的存储行或运行视图。'+page.zh);
  }
@@ -20153,7 +20243,7 @@ const MISSY_CONSOLE_VOICE=(()=>{
   const v=views[tab]||['Unknown view','未知页面','Review the available controls on screen.','查看屏幕上可用的控件。'];let value;
   if(kind.startsWith('ship:'))value=shipAnswer(kind);
   else if(kind.startsWith('confirm:')){const pending=currentConfirmation();pendingConfirmation=null;if(!pending)value={en:'There is no current confirmation question. State the request again.',zh:'当前没有待确认的问题，请重新提出请求。'};else if(kind==='confirm:no')value={en:'Request cancelled. No review action was taken.',zh:'请求已取消，未执行审核操作。'};else if(pending.id==='sample'||pending.id==='file')value=RUNS.length?factAnswer(pending.id==='sample'?'f:listsamples':'f:listfiles'):{en:'No experiment data are loaded. Load files before requesting a record list.',zh:'尚未加载实验数据，请先加载文件，再请求记录列表。'};else if(pending.id==='chart'){factPage={values:chartList().map((c,i)=>(i+1)+': '+c.title),at:0};value=factAnswer('f:more');}else{showTab('review');showReviewSheet('compare');value={en:'Comparison view opened. Select the two runs before comparing their records.',zh:'已打开比较页面，请先选择两个运行，再比较记录。'};}}
-  else if(kind.startsWith('clarify:')){const id=kind.slice(8),a={sample:['Sample name missing. Shall I list the recorded sample names? Answer yes or no.','缺少样品名称。是否列出记录的样品名称？请回答是或否。'],file:['Filename missing. Shall I list the recorded filenames? Answer yes or no.','缺少文件名。是否列出记录的文件名？请回答是或否。'],chart:['Graph number missing. Shall I list the graph numbers? Answer yes or no.','缺少图表编号。是否列出图表编号？请回答是或否。'],compare:['Two runs are not specified. Shall I open the comparison view? Answer yes or no.','尚未指定两个运行。是否打开比较页面？请回答是或否。']}[id];pendingConfirmation=a?{id,at:Date.now(),context:confirmationContext()}:null;value=a?{en:a[0],zh:a[1]}:limited;}
+  else if(kind.startsWith('clarify:')){const id=kind.slice(8),a={sample:['Sample name missing. Shall I list the recorded sample names? Say “Missy yes” or “Missy cancel”.','缺少样品名称。是否列出记录的样品名称？请说“Missy yes”或“Missy cancel”。'],file:['Filename missing. Shall I list the recorded filenames? Say “Missy yes” or “Missy cancel”.','缺少文件名。是否列出记录的文件名？请说“Missy yes”或“Missy cancel”。'],chart:['Graph number missing. Shall I list the graph numbers? Say “Missy yes” or “Missy cancel”.','缺少图表编号。是否列出图表编号？请说“Missy yes”或“Missy cancel”。'],compare:['Two runs are not specified. Shall I open the comparison view? Say “Missy yes” or “Missy cancel”.','尚未指定两个运行。是否打开比较页面？请说“Missy yes”或“Missy cancel”。']}[id];pendingConfirmation=a?{id,at:Date.now(),context:confirmationContext()}:null;value=a?{en:a[0],zh:a[1]}:limited;}
   else if(kind.startsWith('data:'))value=dataAnswer(kind);
   else if(kind.startsWith('refuse:')){const k=kind.slice(7),responses={cause:['I do not infer contamination or inhibition from a curve. You can inspect recorded control results and the active method rules in Results and SOP.','我不从曲线推断污染或抑制。您可以在结果及 SOP 页面查看已记录的对照结果和当前方法规则。'],hardware:['I do not diagnose instrument hardware. I can describe the current chart and its recorded flags; ask Computer analyze this chart.','我不诊断仪器硬件。可描述当前图表及其记录标记，请说 Computer analyze this chart。'],forecast:['I do not provide an unverified forecast. I can report the current chart and recorded flags; ask Computer analyze this chart.','我不提供未经验证的预测。可报告当前图表及记录标记，请说 Computer analyze this chart。'],rank:['I do not rank instruments from these records. Comparability has not been established. You can select one instrument and protocol in the Control panel to inspect its evidence.','我不依据这些记录对仪器排名，尚未确定可比性。您可在控制面板选择单一仪器和方案审核证据。'],release:['Unable to comply. Release is a laboratory decision under your SOP. You can review the profile findings in Results; this page does not authorise release.','无法执行。放行属于实验室 SOP 下的决定。您可在结果页面审核配置判定；本页面不授权放行。'],result:['Unable to comply. Voice does not replace stored values or profile outcomes. You can review the result and its method rules in Results and SOP.','无法执行。语音不替换存储值或配置判定。您可在结果及 SOP 页面审核结果和方法规则。'],delete:['Unable to comply. Voice does not delete runs or source files. You can review loaded files in Load files.','无法执行。语音不删除运行或源文件。您可在加载文件页面审核已加载文件。'],validation:['This is a research-use tool, not a laboratory validation certificate. You can review the method configuration and documentation for your own validation process.','本工具供研究使用，不是实验室验证证书。您可审核方法配置及文档，用于自己的验证流程。']};const a=responses[k];value=a?{en:a[0],zh:a[1]}:limited;}
   else if(kind.startsWith('guard:'))value={en:'This request does not yet have a verified voice data binding. You can inspect the relevant evidence in '+kind.slice(6)+'. No action or new scientific assessment was performed.',zh:'此请求尚无经验证的语音数据绑定。您可在相关页面审核证据：'+kind.slice(6)+'。未执行操作或新的科学判定。'};
@@ -20204,7 +20294,14 @@ const MISSY_CONSOLE_VOICE=(()=>{
   const fire=(i,n,ctx)=>{if(token!==generation||!listening||seen.has(i)||(typeof n==='number'&&!sameContext(ctx,context())))return;seen.add(i);armedUntil=0;if(!acknowledged.has(i)){acknowledged.add(i);const sound=window.MISSY_COMPUTER_SOUND;if(sound?.acknowledge)sound.acknowledge();else sound?.notify('voiceAcknowledge');}executeVoiceIntent(n);};
 
   r.onstart=()=>{if(token!==generation)return;busy=false;listening=true;controls();clearListenTimer();if(limit>0)listenTimer=setTimeout(()=>{if(token!==generation)return;stop();say('Time limit','已到时限');window.MISSY_COMPUTER_SOUND?.notify('voiceTimeLimit');},limit);say('Listening','正在聆听');};
-  r.onresult=e=>{if(token!==generation||!listening)return;if(window.MISSY_COMPUTER_SOUND?.speakingReply){let bargeIn=false;for(let i=e.resultIndex;i<e.results.length;i++){const text=e.results[i][0]?.transcript||'';if(/^\s*(?:computer|missy)\b/i.test(text)){bargeIn=true;seen.delete(i);acknowledged.delete(i);wakeHeard.delete(i);break;}seen.add(i);}if(!bargeIn)return;window.MISSY_COMPUTER_SOUND?.interrupt?.();}for(let i=e.resultIndex;i<e.results.length;i++){if(token!==generation||!listening)break;if(seen.has(i))continue;const result=e.results[i],text=result[0].transcript;if(/\b(?:computer|missy)\b/i.test(text)){armedUntil=Date.now()+30000;if(!wakeHeard.has(i)){wakeHeard.add(i);if(!window.MissyVoice)window.MISSY_COMPUTER_SOUND?.chime?.('wakeTone');}}if(!result.isFinal)continue;const n=interpret(text,Date.now()<armedUntil);if(n===null)continue;fire(i,n,context());}};
+  r.onresult=e=>{if(token!==generation||!listening)return;if(window.MISSY_COMPUTER_SOUND?.speakingReply){let bargeIn=false;for(let i=e.resultIndex;i<e.results.length;i++){const text=e.results[i][0]?.transcript||'';if(/^\s*(?:computer|missy)\b/i.test(text)){bargeIn=true;seen.delete(i);acknowledged.delete(i);wakeHeard.delete(i);break;}seen.add(i);}if(!bargeIn)return;window.MISSY_COMPUTER_SOUND?.interrupt?.();}for(let i=e.resultIndex;i<e.results.length;i++){if(token!==generation||!listening)break;if(seen.has(i))continue;const result=e.results[i],text=result[0].transcript;if(/\b(?:computer|missy)\b/i.test(text)){armedUntil=Date.now()+30000;if(!wakeHeard.has(i)){wakeHeard.add(i);if(!window.MissyVoice)window.MISSY_COMPUTER_SOUND?.chime?.('wakeTone');}}if(!result.isFinal)continue;const n=interpret(text,Date.now()<armedUntil);if(n===null){
+    if(wakePattern.test(text.trim().toLowerCase())){
+     cancelPrompt();
+     window.MissyVoice?.report('error',t('No action taken. Say one command or ask for voice help.','未执行操作。请说一条命令或请求语音帮助。'));
+    }
+    continue;
+   }
+   fire(i,n,context());}};
 
   r.onerror=e=>{if(token!==generation)return;const message=e.error==='offline-engine'?[e.message||'Offline English engine unavailable.',e.message||'离线英语引擎不可用。']:microphoneError(e.error);stop();say(...message,true);const cue=e.error==='no-speech'?'voiceNoSpeech':['not-allowed','service-not-allowed'].includes(e.error)?'voicePermission':'voiceUnavailable';window.MISSY_COMPUTER_SOUND?.notify(cue);};
   r.onend=()=>{if(token!==generation)return;clearListenTimer();closeMicrophone();recognizer=null;listening=false;busy=false;controls();say('Off','已关闭');};if(!window.MissyVoice)await openMicrophone(token);if(token!==generation)return;r.start();
@@ -20224,7 +20321,10 @@ const MISSY_CONSOLE_VOICE=(()=>{
   startButton=document.createElement('button');startButton.type='button';startButton.onclick=start;stopButton=document.createElement('button');stopButton.type='button';stopButton.onclick=stop;
   runtimeStatus=document.createElement('span');runtimeStatus.setAttribute('role','status');runtimeStatus.setAttribute('aria-live','polite');level=document.createElement('span');level.id='missy-voice-level';level.setAttribute('role','meter');level.setAttribute('aria-valuemin','0');level.setAttribute('aria-valuemax','100');level.setAttribute('aria-valuenow','0');level.append(document.createElement('i'));controlsBox.append(startButton,stopButton,level,runtimeStatus);host.append(controlsBox);
   const labels=()=>{summary.textContent='🎙';summary.setAttribute('aria-label',t('English voice setup','英语语音设置'));summary.title=t('English voice setup','英语语音设置');setupButton.textContent='English';setupButton.setAttribute('aria-label',t('Check offline English','设置英语（首次下载）'));setupButton.title=t('Check offline English','设置英语（首次下载）');durationText.textContent=t('min (0 = continuous)','分钟（0 为连续）');durationInput.setAttribute('aria-label',t('Listening time (minutes)','聆听时间（分钟）'));confirmButton.setAttribute('aria-label',t('Confirm listening time','确认聆听时间'));confirmButton.title=t('Confirm listening time','确认聆听时间');startButton.textContent='▶';stopButton.textContent='■';startButton.setAttribute('aria-label',t('Start voice','启动语音'));stopButton.setAttribute('aria-label',t('Stop voice','停止语音'));startButton.title=t('Start voice','启动语音');stopButton.title=t('Stop voice','停止语音');level.setAttribute('aria-label',t('Microphone level','麦克风电平'));};
-  window.MissyVoice?.bind({listen:start,command:text=>ask(/^(missy|computer)\b/i.test(text)?text:"computer "+text),meter:setLevel});
+  window.MissyVoice?.bind({listen:start,cancelPrompt,openTab:name=>{
+ if(!['results','graphs'].includes(name)||SAMPLE_SELECTION.pending||currentConfirmation())return false;
+ showTab(name);return APP_STATE.activeTab===name;
+},examples:()=>currentConfirmation()?['Yes','Cancel']:['Status report','Check the controls','Show chart','Compare'],command:text=>ask(/^(missy|computer)\b/i.test(text)?text:"computer "+text),meter:setLevel});
   labels();controls();say('Off','已关闭');
   panel.addEventListener('toggle',()=>{if(panel.open&&capability==='unchecked'){capability='checking';controls();void probe();}});
   mountQuestions();
@@ -21523,7 +21623,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  function labels(){if(!screen)return;for(const el of screen.querySelectorAll('[data-setup-text]'))el.textContent=texts[el.dataset.setupText][UI_LANG==='zh'?1:0];const select=document.getElementById('language-select');if(select)select.setAttribute('aria-label',t('Language','语言'));const dl=document.getElementById('dl-site');if(dl)dl.textContent=t(...texts.download);screen.setAttribute('aria-label',t(...texts.heading));const install=screen.querySelector('#missy-console-voice .missy-voice-settings>button');if(install)install.textContent=t('Check offline English','下载／安装英语语言包');const b=document.getElementById('missy-setup-reopen');if(b)b.textContent=t('Session setup','会话设置');}
  function filled(){for(const input of form.querySelectorAll('input'))input.classList.toggle('has-value',!!input.value.trim());}
  function open(){if(!screen||visible)return;visible=true;document.documentElement.classList.remove('missy-starting');openedAt=performance.now();document.documentElement.classList.add('missy-configuring');screen.hidden=false;const p=sopLab();form.elements.laboratory.value=p.name||'';form.elements.investigator.value=p.analyst||'';form.elements.laboratory.readOnly=!!SOP.locked;form.elements.investigator.readOnly=!!SOP.locked;profileNote.textContent=SOP.locked?t('Identity is locked with the selected SOP.','身份信息随所选 SOP 锁定。'):'';voiceControls=document.getElementById('missy-console-voice-controls');voiceHome=voiceControls.parentElement;screen.querySelector('#setup-microphone').append(voiceControls);if(voicePanel)voicePanel.open=true;MISSY_CONSOLE_VOICE.refresh();labels();filled();form.elements.laboratory.focus();}
- function leave(){if(!visible)return;const lab=form.elements.laboratory.value.trim(),analyst=form.elements.investigator.value.trim(),p=sopLab();if(!SOP.locked&&(lab!==p.name||analyst!==p.analyst)){p.name=lab;p.analyst=analyst;sopProfileEdited(true);refreshAll();}visible=false;screen.hidden=true;if(voicePanel)voicePanel.open=false;document.documentElement.classList.remove('missy-configuring');if(voiceControls&&voiceHome)voiceHome.append(voiceControls);mgClose();cmdClose();astClose();performance.mark('missy-page-ready');document.dispatchEvent(new Event('missy-ready'));(MG.open?document.querySelector('#mg-actions button'):document.querySelector('body>nav button.on'))?.focus();document.dispatchEvent(new CustomEvent('missy-session-configured',{detail:{elapsedMs:performance.now()-openedAt}}));}
+ function leave(){if(!visible)return;const lab=form.elements.laboratory.value.trim(),analyst=form.elements.investigator.value.trim(),p=sopLab();if(!SOP.locked&&(lab!==(p.name??"")||analyst!==(p.analyst??""))){p.name=lab;p.analyst=analyst;sopProfileEdited(true);refreshAll();}visible=false;screen.hidden=true;if(voicePanel)voicePanel.open=false;document.documentElement.classList.remove('missy-configuring');if(voiceControls&&voiceHome)voiceHome.append(voiceControls);mgClose();cmdClose();astClose();performance.mark('missy-page-ready');document.dispatchEvent(new Event('missy-ready'));(MG.open?document.querySelector('#mg-actions button'):document.querySelector('body>nav button.on'))?.focus();document.dispatchEvent(new CustomEvent('missy-session-configured',{detail:{elapsedMs:performance.now()-openedAt}}));}
  window.MISSY_SETUP=Object.freeze({open,leave,get isOpen(){return visible}});
  document.addEventListener('DOMContentLoaded',()=>{
  screen=document.createElement('div');screen.id='missy-setup';screen.hidden=true;screen.setAttribute('data-i18n-skip','');screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');screen.innerHTML='<div class="setup-shell"><div class="setup-title" data-setup-text="heading"></div><div class="setup-rail" aria-hidden="true"><i></i><i></i><i></i></div><div class="setup-main"><img id="setup-logo" alt="MISSY · RUO · NOT VALIDATED"><p data-setup-text="offline"></p><form id="missy-setup-form"><div class="setup-identities"><label><span data-setup-text="lab"></span><input name="laboratory" id="setup-laboratory" autocomplete="organization" maxlength="160"></label><label><span data-setup-text="investigator"></span><input name="investigator" id="setup-investigator" autocomplete="name" maxlength="160"></label></div><p id="setup-profile-note"></p><div class="setup-tools"><label id="setup-language"><span data-setup-text="language"></span></label><div id="setup-download"></div></div><section class="setup-voice"><h2 data-setup-text="voice"></h2><p class="setup-pack-name" data-setup-text="pack"></p><p data-setup-text="once"></p><p class="setup-browser-note" data-setup-text="browser"></p><div id="setup-voice-settings"></div><progress id="setup-pack-progress" max="1" value="0" hidden aria-label="Voice pack installation"></progress><p id="setup-pack-status" role="status" aria-live="polite"></p><div class="setup-microphone-label" data-setup-text="microphone"></div><div id="setup-microphone"></div></section><div class="setup-actions"><button type="button" id="setup-back" data-setup-text="back"></button><button type="submit" id="setup-enter" data-setup-text="continue"></button></div></form></div></div>';document.body.append(screen);form=screen.querySelector('form');profileNote=screen.querySelector('#setup-profile-note');screen.querySelector('#setup-logo').src=document.querySelector('#missy-startup-enter img').src;

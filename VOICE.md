@@ -1,9 +1,48 @@
-# MISSY voice controls
+# Voice controls · OI15.37-P10ab
 
-Choose **Mic** and allow microphone access on localhost. Use one complete phrase, such as **Computer status report** in MISSY R2 F90 or **Missy check the controls** in MISSY. A wake word alone does nothing. English recognition uses the bundled local model.
+All four console workspaces share 21 English phrases.
 
-While the application speaks, **Mic paused** means that audio is being discarded. Wait until **Mic on** returns before giving another command. The microphone stays enabled and resumes after playback and a short quiet interval. To release it, click the microphone again or leave the active workspace. No microphone recordings are saved.
+- **Workspace** — Where am I, Workspace status, Open menu, Open settings, Open alerts, Go back.
+- **View** — Zoom in, Zoom out, Fit page, Move left, Move right, Move up, Move down.
+- **Data** — Status report, Check the controls, Show results, Show graphs.
+- **Voice** — Voice help, Sound catalogue, Stop speaking, Stop listening.
 
-**Escape** and **Stop** interrupt speech. They do not stop a virtual instrument run. Voice interruption is disabled during playback to prevent replies from triggering commands. R2 help and unknown commands use visual feedback instead of reading command examples aloud.
+Say one command at a time. View commands use the visible toolbar. Data commands depend on the current run and workspace. R2 opens the fluorescence view and CATRINA uses its workbench curves. A simulation must have a run to show run data. Open dialogs suspend listening. Close them with the on-screen controls or Escape. The sound catalogue loads on demand and contains 515 entries in 19 groups, with 507 sound previews and 8 explicitly silent events. Sound names are independent of the recognition grammar.
 
-The level meter shows relative input during listening. Dynamic spoken answers require an installed local English voice. The bundled English model is for recognition.
+Open **Commands** beside **Stop**, or press F1 or **?**, to see examples for the active workspace. Use **Listen once** to say a single command without a name. Wait for **Listening** before speaking. This mode times out after 15 seconds of waiting once the audio input is prepared. The browser releases the microphone after the response is dispatched, the confirmation ends or the request times out.
+
+**Mic** starts continuous listening. Wait for **Mic on**, then say **Missy** or **Computer** and the command in the same phrase. A name alone does nothing. **Missy voice help** opens the command examples. **Missy stop listening** or another click on the microphone releases it.
+
+- MISSY analysis supports **Missy status report**, **Missy check the controls** and **Missy compare**. Answer a clarification with **Missy yes** or **Missy cancel** within 30 seconds in the same context. In single-command mode choose Listen once again to answer.
+- MISSY IXO IQ supports **Missy show the plate map**, **Missy well A one** and **Missy next chart** when applicable. Out-of-range numbered charts leave the current view intact.
+- MISSY R2 F90 supports **Missy status report**, **Missy show live run**, **Missy start run** and **Missy stop run**.
+- MISSY CATRINA supports **Missy status report** and, in its workbench, **Missy show the plate map**. In an available curves view use **Missy show markers** or **Missy hide markers** for Cq marks.
+
+## Review a simulation command
+
+Starting or ending a simulated run by voice requires a separate button action. Read the proposed operation and target. Confirm with the labeled button or choose Cancel. Escape cancels the request. Speech cannot confirm it. A changed target or a 15-second confirmation timeout invalidates the pending request. Use the existing manual controls whenever preferred.
+
+## Speech and privacy
+
+**Stop** silences speech. It does not stop a simulation. Escape can also close the current dialog or leave a scenario. When **Mic paused** appears, incoming audio is ignored. Wait until listening resumes. The microphone cannot interrupt narration during this pause. Use the Stop button.
+
+Serve the site over localhost or HTTPS and allow microphone access. Recognition uses the bundled English model in the browser, loaded on demand. The site does not store microphone recordings. Command feedback may contain local workspace details. Spoken replies depend on available audio clips and speech services. Manual controls remain available without speech. Exact recognition depends on the voice and environment. If the software misunderstands you, cancel and repeat a single command, or use the controls.
+
+
+## Browser support and audio checks
+
+Open the sound catalogue to test output without starting the microphone. Browsers with Web Audio synthesize cues on demand. A browser without Web Audio can use local WAV previews when it supports HTML media playback. The 507 audible entries share 394 distinct recordings rendered from the shipped cue definitions. Eight silent events remain labelled. A successful preview tests playback only.
+
+If the microphone is unavailable, check the selected input and browser permission. Use localhost or HTTPS. The Windows WebKit test browser supports the WAV previews but lacks the Web Audio capture interface required by the English model. The same workspace controls remain accessible manually.
+
+Wait for the listening indicator before speaking. If the wake word is missed, try “Computer” or choose Listen once and omit the wake word. The default echo cancellation can suppress speech from the same computer's speakers.
+
+## Local listening and recovery
+
+Open the address printed by `python Start-MISSY.py` from the extracted website folder. Opening the HTML file directly can prevent Chrome from reading the sound catalogue and speech model.
+
+- **Cancel** ends setup while waiting for permission or the English model. If permission is still pending after 15 seconds, the app ends its request. The browser may still show its own question. A late audio stream is released.
+- **Stop** interrupts speech. **Stop preview** ends a catalogue sound. Starting a preview stops current narration. **Stop listening** closes the microphone.
+- If the wake word is missed, choose **Listen once** and repeat just the command when Listening appears. The fallback never executes a guessed phrase.
+- Give one instruction at a time. In Analysis, use a complete command or a numbered control. Switching workspaces cancels unanswered comparison prompts.
+- In CATRINA, **All samples** changes only sample visibility. **All genes** separately clears the gene filter.

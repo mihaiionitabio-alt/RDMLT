@@ -296,7 +296,7 @@
     engine._native_command(1024,id);MissyBrowser.blit(engine,canvas);requests();
   });
   const modalObserver=new MutationObserver(()=>{
-    if(parent!==self)parent.postMessage({type:'workbench-modal',open:!!document.querySelector('dialog[open]') || help.style.display!=='none'},'*');
+    if(parent!==self)parent.postMessage({type:'workbench-modal',open:!!document.querySelector('dialog[open]')},'*');
   });
   for(const dialog of document.querySelectorAll('dialog'))modalObserver.observe(dialog,{attributes:true,attributeFilter:['open']});
   new MutationObserver(records=>{
@@ -385,7 +385,7 @@
           if(engine._native_console_location()===chapterNow)parent.postMessage({type:'shell-pause'},'*');
         }else stopChapterAudio();
       }
-      if(request===11)micBtn.click();
+      if(request===11)listenVoice();
       if(request===12){soundOn=!soundOn;startAudio();platformState();}
       if(request===13){
         voiceOn=!voiceOn;
@@ -393,7 +393,7 @@
         else if(!voiceOn)stopChapterAudio();else playChapter(engine._native_audio_chapter());
         platformState();
       }
-      if(request===14)helpBtn.click();
+      if(request===14)window.MissyVoice?.showGuide();
       if(request===16){
         const ptr=engine._native_reference_url(), size=engine._native_reference_url_size();
         const url=decoder.decode(engine.HEAPU8.subarray(ptr,ptr+size));
@@ -431,8 +431,8 @@
     }
   }
   /* ------------------------------------------------------------------
-     r7: original synthesised sound cues, English voice commands and the
-     "?" command sheet. All of this is interface only - every scientific
+     Synthesised sound cues and local commands for the shared voice guide.
+     This layer handles presentation and transport only. Each scientific
      calculation and control decision stays in the Fortran engine, which
      this layer reaches exclusively through _native_command.
      ------------------------------------------------------------------ */
@@ -475,114 +475,166 @@
   }
   /* ---- voice commands -------------------------------------------- */
   const COMMANDS=[
+    ['status report|status',0,0,'Current workspace status'],
     ['home|go back|main menu',1,0,'Home'],
     ['prame expression|rna assay',1009,1,'Open the PRAME RNA assay'],
     ['tracking|dna assay|construct',1009,2,'Open the construct DNA assay'],
     ['demos|synthetic demos',1023,0,'Open the synthetic demos'],
     ['configuration|setup|design',1008,0,'Configuration'],
     ['patient codes|sample codes',1034,0,'Patient / sample codes'],
-    ['plate map|plate',1037,0,'Plate map'],
-    ['start run|start|run',1002,0,'Start the virtual run'],
-    ['stop|stop run|stop the run',1020,0,'Stop and file the run'],
-    ['curves|graph|chart',1007,0,'View curves'],
-    ['quality|quality review|results',1005,0,'Results and quality review'],
+    ['plate map|plate|show plate|show plate map|show the plate map',1037,0,'Plate map'],
+    ['start run|start simulation|start the run',1002,0,'Start the simulated run'],
+    ['stop run|stop the run|stop simulation',1020,0,'Stop and file the simulated run'],
+    ['curves|graph|chart|show curves|open curves|show graph|show chart',1007,0,'View curves'],
+    ['quality|quality review|results|show results|check controls|check the controls|review controls|review the controls',1005,0,'Results and quality review'],
     ['research quality|research qc',1110,1,'Research QC'],
     ['all genes',1032,0,'Show all genes'],
     ['target only|only target',1032,1,'Show the target only'],
     ['references only|only references',1032,2,'Show the reference genes only'],
     ['all samples|every sample',1173,0,'Show every sample on the chart'],
-    ['one sample|single sample',1039,0,'Show one sample'],
-    ['cq marks|show cq|hide cq',1040,0,'Toggle the Cq marks'],
+    ['one sample|single sample',1831,0,'Show one sample'],
+    ['show markers|show cq|show c q|show cq marks|show c q marks',1830,1,'Show Cq marks'],
+    ['hide markers|hide cq|hide c q|hide cq marks|hide c q marks',1830,0,'Hide Cq marks'],
+    ['cq marks|toggle cq|toggle c q',1040,0,'Toggle Cq marks'],
     ['next sample',1016,0,'Next sample'],
     ['previous sample|last sample',1015,0,'Previous sample'],
-    ['singleplex|simplex',1044,1,'One assay per tube'],
-    ['full multiplex|all assays in one tube',1044,3,'All assays in one tube'],
-    ['multiplex|duplex pairs',1044,2,'Paired multiplex tubes'],
-    ['change layout',1035,0,'Toggle paired / singleplex layout'],
+    ['singleplex|simplex',1833,1,'Set one assay per tube'],
+    ['full multiplex|all assays in one tube',1833,3,'Set all assays in one tube'],
+    ['multiplex|duplex pairs',1833,2,'Set paired multiplex tubes'],
+    ['change layout',1833,0,'Switch between paired and singleplex layouts'],
     ['reaction calculator|pcr calculator',1450,0,'Reaction calculator'],
     ['fault scenarios|faults|scenario',1460,0,'Fault scenarios'],
     ['protocol|cycling protocol|thermal protocol',1462,0,'Thermal cycling protocol'],
     ['story|three d story|3d story',1026,0,'Open the 3D scientific story'],
-    ['next plate',1038,1,'Next plate'],
-    ['previous plate',1038,-1,'Previous plate']
+    ['next plate|next plate map',1038,1,'Next plate'],
+    ['previous plate|previous plate map',1038,-1,'Previous plate']
   ];
-  const help=document.createElement('div');
-  help.style.cssText='position:fixed;inset:0;z-index:120;display:none;background:rgba(10,6,9,.94);color:#f3e0ea;'+
-    'font:clamp(17px,1vw,32px)/1.45 system-ui,sans-serif;padding:4vh 5vw;box-sizing:border-box;overflow:auto';
-  help.id='voice-reference';document.body.append(help);
-  const helpBtn=document.createElement('button');
-  helpBtn.textContent='?';
-  helpBtn.title='Sound, voice commands and the command list';
-  helpBtn.style.cssText='position:fixed;right:14px;bottom:14px;z-index:121;width:46px;height:46px;border-radius:50%;'+
-    'border:2px solid #c99acb;background:#281723;color:#ff9b64;font:22px system-ui;cursor:pointer';
-  document.body.append(helpBtn);
-  const micBtn=document.createElement('button');
-  micBtn.textContent='voice: off';
-  micBtn.style.cssText='position:fixed;right:70px;bottom:18px;z-index:121;height:38px;padding:0 14px;border-radius:19px;'+
-    'border:2px solid #c99acb;background:#281723;color:#f3e0ea;font:14px system-ui;cursor:pointer';
-  document.body.append(micBtn);micBtn.style.display='none';helpBtn.style.display='none';
-  const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-  modalObserver.observe(help,{attributes:true,attributeFilter:['style']});
-  function renderHelp(note){
-    help.innerHTML='<h2 style="color:#ff9b64;margin:0 0 6px">Sound and voice commands</h2>'+
-      '<p style="color:#c99acb;margin:0 0 18px">Continuous English commands run locally. Say Missy or Computer followed by a command. Listening pauses during narration. Use Stop or Esc to interrupt. Nothing is recorded or stored by MISSY CATRINA.</p>'+
-      (note?'<p style="color:#ffd27a">'+esc(note)+'</p>':'')+
-      '<p><b>Say</b> any of these, or click the matching control:</p><ul style="columns:26em 2;line-height:1.7">'+
-      COMMANDS.map(c=>'<li><b>'+esc(c[0].split('|')[0])+'</b> — '+esc(c[3])+
-        '<span style="color:#cebbcc"> ('+esc(c[0].split('|').slice(1).join(', '))+')</span></li>').join('')+
-      '</ul><p style="color:#c99acb">Sound cues: a soft click when a value is accepted, a rising pair when a run starts, '+
-      'a higher pair when it finishes, a low buzz when an entry is refused, and a two-note alert for a plate-capacity warning.</p>'+
-      '<p><button id="sound-toggle" style="margin-right:10px">sound: '+(soundOn?'on':'off')+'</button>'+
-      '<button id="help-close">Back</button></p>';
-    help.querySelector('#help-close').onclick=()=>{help.style.display='none';};
-    help.querySelector('#sound-toggle').onclick=e=>{soundOn=!soundOn;startAudio();e.target.textContent='sound: '+(soundOn?'on':'off');};
+  // Match a whole command. A longer utterance must never hit a short alias.
+  function voiceIntent(text){
+    const t=String(text).toLowerCase().trim().replace(/^(?:computer|missy)[ ,]+/,'')
+      .replace(/[.!?]+$/,'').replace(/\s+/g,' ');
+    return COMMANDS.find(([aliases])=>aliases.split('|').includes(t));
   }
-  helpBtn.onclick=()=>{startAudio();renderHelp();help.style.display=help.style.display==='none'?'block':'none';};
-  function runCommand(text){
-    const t=text.toLowerCase().trim().replace(/^(?:computer|missy)[ ,]+/,'').replace(/[.!?]+$/,'');
-    if(/^(?:check|review)(?: the)? controls$/.test(t)){
-      if(inConsole&&storyPlaying()||inConsole&&engine._native_console_location()>=1&&engine._native_console_location()<=9){
-        window.MissyVoice?.report('answer','For run controls, open Results and quality in the CATRINA workbench.');
-        return null;
-      }
-      const ok=engine._native_command(1005,0);requests();
-      window.MissyVoice?.report('answer',ok?'Results and quality review.':'Open a run to review controls.');
-      return ok?'quality review':null;
+  function voiceState(){
+    if(!engine||initializing||resumeSim.waiting)return null;
+    const p=statusPtr();
+    if(!p)return null;
+    try{
+      engine._native_startup_state(p);
+      const page=engine.HEAP32[p/4];
+      engine._native_therapy_status(p);
+      const a=engine.HEAP32.slice(p/4,p/4+13);
+      // The changing cycle is not part of the identity of a running simulation.
+      return {page,active:!!a[0],filed:a[1],chosen:a[2],key:[page,...a.slice(0,7),...a.slice(8)].join('/')};
+    }finally{engine._free(p);}
+  }
+  // Read only the command catalogue. Opening help must not evaluate a guard,
+  // send a native command or alter a run. Shared status and results are listed above.
+  function guideEntries(){
+    if(inConsole)return [];
+    const entries=[];
+    for(const [aliases,id,,title] of COMMANDS){
+      if(id===0||id===1005)continue;
+      const names=aliases.split('|');
+      const phrase=names.find(name=>name==='show the plate map'||name==='show curves')||names[0];
+      let hint='';
+      if([1002,1009,1833].includes(id))hint='Idle · confirm on screen';
+      else if(id===1020)hint='Running · confirm on screen';
+      else if([1008,1023,1034].includes(id))hint='Idle';
+      else if(id===1110)hint='Select a recorded run';
+      else if(id===1007)hint='Open or start a run';
+      else if([1032,1040,1173,1830,1831,1015,1016].includes(id))hint='In Curves';
+      else if(id===1038)hint='On a multi-plate map';
+      entries.push([phrase,hint?title+' · '+hint:title]);
     }
-    
-    for(const [pat,id,arg] of COMMANDS){
-      if(pat.split('|').some(p=>t===p||((id!==1002&&id!==1020)&&t.includes(p)))){
-        window.MissyVoice?.report('summary',pat.split('|')[0]);const accepted=engine._native_command(id,arg);requests();if(id===1020&&!accepted)return null;return pat.split('|')[0];
-      }
+    return entries;
+  }
+  function decline(message){
+    window.MissyVoice?.report('error',message);
+    return false;
+  }
+  function voiceBlocked(){
+    return overlay.style.display!=='none'||pending.size||document.querySelector('dialog[open]:not(#voice-confirm)')||
+      engine._native_editing();
+  }
+  function enabledControl(id,arg){
+    const n=1409,p=engine._malloc(n*4);
+    if(!p)return false;
+    try{
+      engine._native_probe(p,n);
+      const a=engine.HEAP32.subarray(p/4,p/4+n);
+      for(let i=9;i<9+7*a[1]&&i+6<n;i+=7)
+        if(a[i]===id&&a[i+1]===arg&&a[i+6])return true;
+      return false;
+    }finally{engine._free(p);}
+  }
+  function voiceGuard(text){
+    const intent=voiceIntent(text);
+    if(!intent)return decline('No action taken. Say “Missy voice help” for commands.');
+    const [,id,arg,title]=intent,s=voiceState();
+    if(!s)return decline('CATRINA is still loading.');
+    if(id===0)return true;
+    if(inConsole)return decline('Open the CATRINA workbench to use this command.');
+    if(voiceBlocked())return decline('Finish editing or close the open panel first.');
+    if(id===1020&&!s.active)return decline('No simulation running.');
+    if(id===1002&&s.filed>=8)return decline('Simulation history is full.');
+    if(s.active&&[1002,1008,1009,1023,1034,1833].includes(id))return decline('A simulation is already running.');
+    if(id===1005&&!s.filed||id===1110&&!s.chosen)return decline('Open a recorded run first.');
+    if([1007,1032,1040,1173,1830,1831,1015,1016].includes(id)){
+      if(!s.active&&!s.chosen)return decline('Open a run first.');
+      if(id!==1007&&s.page!==103)return decline('Open curves first.');
     }
-    return null;
+    if(id===1038&&s.page!==110)return decline('Open the plate map first.');
+    if([1032,1038,1015,1016].includes(id)&&!enabledControl(id,arg))return decline('This control is unavailable in the current view.');
+    if(![1002,1020,1009,1833].includes(id))return true;
+    const label=id===1002?'Start run':id===1020?'Stop and file':id===1009?'Open profile':'Apply layout';
+    return {confirm:'CATRINA · '+title+'?',label,valid:()=>!voiceBlocked()&&voiceState()?.key===s.key};
+  }
+  function runCommand(text,approved=false){
+    const guard=voiceGuard(text);
+    if(!guard)return null;
+    if(guard.confirm&&!approved){decline('Use the on-screen control to confirm this action.');return null;}
+    const [pat,id,arg,title]=voiceIntent(text);
+    let note=title;
+    if(id===0){
+      const s=voiceState(),chapter=engine._native_console_location();
+      note=inConsole?'CATRINA · '+(chapter>=1&&chapter<=9?'chapter '+chapter:'story'):
+        'CATRINA · '+(s.active?'simulation running':'idle')+' · '+s.filed+' filed';
+    }else{
+      const accepted=engine._native_command(id,arg);requests();
+      const state=voiceState();
+      if(!accepted||!state||id===1002&&!state.active||id===1020&&state.active){
+        decline('Command not applied. Check the CATRINA display.');return null;
+      }
+      if(id===1040||id===1830)note=engine._native_command(1832,0)&1?'Cq marks on':'Cq marks off';
+      else if(id===1002)note='Simulation started.';
+      else if(id===1020)note='Simulation stopped · '+state.filed+' filed';
+      else if(id===1833)note='Layout applied.';
+    }
+    window.MissyVoice?.report('answer',note);
+    return pat.split('|')[0];
   }
   let rec=null,listening=false;
-  micBtn.onclick=()=>{
+  function listenVoice(){
     startAudio();
     const R=window.MissyVoice?.Recognition;
-    if(!R){renderHelp('This browser has no speech recognition, so voice commands are unavailable here. The command list below still works as a keyboard and mouse reference.');help.style.display='block';return;}
+    if(!R){window.MissyVoice?.showGuide();return;}
     if(rec){rec.stop();return;}
     rec=new R();rec.lang='en-US';rec.continuous=true;rec.interimResults=true;
-    rec.onstart=()=>{listening=true;micBtn.textContent='voice: listening';micBtn.style.borderColor='#5ad17a';};
-    rec.onend=()=>{rec=null;listening=false;micBtn.textContent='voice: off';micBtn.style.borderColor='#c99acb';};
-    rec.onerror=e=>{listening=false;micBtn.textContent='voice: off';
-      renderHelp('Speech recognition stopped: '+e.error+'. Use localhost and allow microphone access.');help.style.display='block';};
+    rec.onstart=()=>{listening=true;platformState();};
+    rec.onend=()=>{rec=null;listening=false;platformState();};
+    rec.onerror=()=>{listening=false;platformState();};
     rec.onresult=e=>{
       for(let i=e.resultIndex;i<e.results.length;i++){
         if(!e.results[i].isFinal)continue;
-        const heard=e.results[i][0].transcript;
-        const hit=runCommand(heard);
-        micBtn.textContent=hit?'heard: '+hit:'not a command';
-        cue(hit?1:4);
-        setTimeout(()=>{if(listening)micBtn.textContent='voice: listening';},1800);
+        cue(runCommand(e.results[i][0].transcript,true)?1:4);
       }
     };
-    try{rec.start();}catch(err){renderHelp('Could not start speech recognition: '+err.message);help.style.display='block';}
-  };
-  addEventListener('keydown',e=>{
-    if(e.key==='?'||(e.key==='/'&&e.shiftKey)){helpBtn.click();}
-  });
+    try{rec.start();}catch{
+      rec=null;listening=false;platformState();
+      decline('Could not start voice input. Check microphone access.');
+    }
+  }
   canvas.addEventListener('pointerdown',()=>{startAudio();},{once:true});
   /* ---- chapter narration -------------------------------------------
      One clip at a time: a new chapter stops and releases the previous one
@@ -621,7 +673,8 @@
       caption,inspecting,ended:chapterAudio.ended},'*');
   }
   window.MissyVoice?.bind({
-    listen:()=>micBtn.click(),
+    listen:listenVoice,
+    guard:voiceGuard,guideEntries,
     command:text=>runCommand(text),
     speaking:()=>!!chapterAudio&&!chapterAudio.paused&&!chapterAudio.ended,
     stop(){

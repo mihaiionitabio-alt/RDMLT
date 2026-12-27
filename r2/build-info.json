@@ -1,8 +1,8 @@
 {
   "application": "MISSY R2 F90",
   "base": "RDMLT 7b99707ac9480f8dd895a890528485c3d971fc2e",
-  "sourceSha256": "d08c0276f0bde18583855016364e87e3e9a703792ae692e92189b3c900e9c729",
-  "generatedSha256": "861adc7dce20a0ab6bb1f7438b00051c9cc5dbeea3911cc8d3d9629b61363824",
+  "sourceSha256": "b652abf9f1fda096c9ece120f6bc9792dfba8fa5e2bae6ed86cd81a0a54ebaf3",
+  "generatedSha256": "120f3a8cc7b869716e7d2776611c5926285da7e1e138d9ea24acf1ab7c365dbc",
   "compiler": "LFortran version: 0.69.0\nStatus: alpha (expected to fail on third-party codes)\nPlatform: Linux\nLLVM: 21.1.7\nDefault target: x86_64-conda-linux-gnu\nLSP Version: 3.17.0\nJSON_RPC Version: 2.0",
   "exports": [
     "native_blind_thermal",
@@ -49,6 +49,8 @@
     "native_visual_detail",
     "native_visual_part_at",
     "native_visual_part_map",
+    "native_voice_intent",
+    "native_voice_target",
     "native_well_visible",
     "native_width"
   ],
@@ -236,9 +238,9 @@
     },
     {
       "module": "native_ui",
-      "seconds": 0.0,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 104.63,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     }
   ]
 }

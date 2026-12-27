@@ -16407,9 +16407,27 @@ const MISSY_CONSOLE_VOICE=(/* @r2fn R2-C0086-F10163 */()=>{
  }
  /* @r2fn R2-C0086-F10177 */function clearListenTimer(){if(listenTimer!==null){clearTimeout(listenTimer);listenTimer=null;}}
  /* @r2fn R2-C0086-F10178 */function parse(text){const s=String(text).trim().toLowerCase().replace(/^number\s+/,'').replace(/[.!?。！？]+$/,'').trim().replace(/[\uff10-\uff19]/g,/* @r2fn R2-C0086-F10179 */d=>String.fromCharCode(d.charCodeAt(0)-0xfee0));if(/^(?:[0-9]|1[0-5])$/.test(s))return Number(s);const i=words.indexOf(s);return i<0?null:i;}
- // Whole words only. Ignore filler, but reject conflicting commands and negation.
- const wakePattern=/\b(?:computer|missy)\b/ig;
- /* @r2fn R2-C0086-F10180 */function resolve(text,armed=false){let s=String(text).normalize('NFKC').toLowerCase();const wakes=[...s.matchAll(wakePattern)];if(wakes.length)s=s.slice(wakes.at(-1).index+wakes.at(-1)[0].length);else if(!armed)return null;const tokens=s.match(/[a-z]+(?:'[a-z]+)?|[+-]?\d+(?:\.\d+)?/g)||[];if(tokens.some(/* @r2fn R2-C0086-F10181 */x=>['no','not','never',"don't",'dont','cancel'].includes(x)))return null;const found=new Set();for(const token of tokens){let n=parse(token);if(!MG.sheet&&['next','forward','advance'].includes(token))n=2;if(!MG.sheet&&['previous','back','backward'].includes(token))n=1;if(n!==null)found.add(n);}return found.size===1?[...found][0]:null;}
+ // Require a leading wake word unless the caller has already armed recognition.
+ // Never extract a control number or a direction from a longer utterance.
+ const wakePattern=/^(?:computer|missy)(?:[\s,:]+|$)/;
+ function controlPhrase(text,armed){
+  let s=String(text).normalize('NFKC').toLowerCase().trim().replace(/\s+/g,' ');
+  if(wakePattern.test(s))s=s.replace(wakePattern,'');
+  else if(!armed)return null;
+  if(/\b(?:computer|missy)\b/.test(s))return null;
+  return s.trim();
+ }
+ /* @r2fn R2-C0086-F10180 */function resolve(text,armed=false){
+  const phrase=controlPhrase(text,armed);
+  if(!phrase)return null;
+  const s=phrase.replace(/[.!?。！？]+$/,'').trim().replace(/^please /,'').replace(/,? please$/,'');
+  if(!MG.sheet){
+   if(/^(?:go )?(?:next|forward|advance)$/.test(s))return 2;
+   if(/^(?:go )?(?:previous|back|backward)$/.test(s))return 1;
+  }
+  const key=/^(?:(?:press|select|choose) )?(?:(?:control|button|voice) )?(?:number )?([a-z]+|\d{1,2})$/.exec(s);
+  return key?parse(key[1]):null;
+ }
  /* @r2fn R2-C0086-F10182 */function say(en,zh,error=false){const text=t(en,zh);if(status){status.textContent=text;status.title=text;}if(runtimeStatus){runtimeStatus.textContent=error?text:'';runtimeStatus.title=text;runtimeStatus.classList.toggle('voice-error',error);}}
  const shown=/* @r2fn R2-C0086-F10183 */e=>e&&!e.disabled&&e.getClientRects().length>0;
  // Focus mode hides the same action row; its numbered commands remain available.
@@ -16428,10 +16446,28 @@ const MISSY_CONSOLE_VOICE=(/* @r2fn R2-C0086-F10163 */()=>{
  /* @r2fn R2-C0086-F10190 */function command(text){if(window.MISSY_SETUP?.isOpen)return false;const n=parse(text);if(n===null||document.hidden||document.getElementById('missy-sound-settings')?.open)return false;if(!MG.open){if(n===0){mgOpen();return true;}const tabs=['load','sop','results','panel','graphs','review','export','integrity'];if(n>=1&&n<=8){showTab(tabs[n-1]);return true;}return false;}if(MG.sheet&&n===0&&shown(document.getElementById('mg-sheet'))){mgSheetClose();say('0','0');return true;}const active=document.activeElement;if(active&&(/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)||active.isContentEditable))return false;const button=keys().get(n);if(!actionable(button))return false;button.click();say(String(n),String(n));return true;}
  let questionDialog,questionOutput,questionAudio,lastAnswer=null;
  let pendingConfirmation=null;
+ function cancelPrompt(){pendingConfirmation=null;}
+ // Hiding an iframe does not fire visibilitychange in its document. Invalidate
+ // questions on every workspace departure, including brief hide/show pairs.
+ const frameChanges=new MutationObserver(cancelPrompt);
+ for(let w=window;w.frameElement;w=w.parent){
+  frameChanges.observe(w.frameElement,{attributes:true,attributeFilter:['hidden','inert']});
+ }
+ MISSY_HOOKS.use('showTab','console-voice/cancel-on-tab-change',282,next=>function(...args){
+  const before=APP_STATE.activeTab,result=next(...args);
+  if(APP_STATE.activeTab!==before)cancelPrompt();
+  return result;
+ });
  const confirmationContext=/* @r2fn R2-C0086-F10191 */()=>[APP_STATE.activeTab,!!MG.open,MG.scope,MG.chart,MG.sheet?.kind,RUNS.length,!!window.MISSY_LEARNING?.active,!!window.MISSY_SETUP?.isOpen].join('|');
  const currentConfirmation=/* @r2fn R2-C0086-F10192 */()=>{if(pendingConfirmation&&(Date.now()-pendingConfirmation.at>30000||pendingConfirmation.context!==confirmationContext()))pendingConfirmation=null;return pendingConfirmation;};
  const limited={en:"I'm sorry, my responses are limited. You must ask the right questions.",zh:'抱歉，我的回答范围有限。请提出我能回答的问题。'};
- /* @r2fn R2-C0086-F10193 */function interpret(text,armed=false){let s=String(text).normalize('NFKC').toLowerCase();const short=s.trim().replace(/^(?:computer|missy)[,\s:]*/,'').replace(/[.!?。！？]+$/,'').trim();if(/^(?:yes|affirmative|是|确认)$/.test(short)&&currentConfirmation())return 'confirm:yes';if(/^(?:no|negative|否|不)$/.test(short)&&currentConfirmation())return 'confirm:no';const wakes=[...s.matchAll(wakePattern)];if(wakes.length)s=s.slice(wakes.at(-1).index+wakes.at(-1)[0].length);else if(!armed)return null;if(window.MISSY_LEARNING?.active)return 'learning:'+s.trim();const subject=s.trim().replace(/[!?。！？]+$/,'');s=s.replace(/[.,!?;:。！？，；：]/g,' ').replace(/\s+/g,' ').trim();if(!s)return null;if(s==='this is not a drill')return 'ship:drill:0';if(/^(?:cancel red alert|stand down|all clear)$/.test(s))return 'ship:standdown';if(/\b(?:not|never|don't|dont|cancel)\b/.test(s))return null;
+ /* @r2fn R2-C0086-F10193 */function interpret(text,armed=false){
+  const short=controlPhrase(text,true)?.replace(/[.!?。！？]+$/,'').trim();
+  if(/^(?:yes|affirmative|是|确认)$/.test(short)&&currentConfirmation())return 'confirm:yes';
+  if(/^(?:no|negative|cancel|否|不)$/.test(short)&&currentConfirmation())return 'confirm:no';
+  let s=controlPhrase(text,armed);
+  if(!s)return null;
+  if(window.MISSY_LEARNING?.active)return 'learning:'+s.trim();const subject=s.trim().replace(/[!?。！？]+$/,'');s=s.replace(/[.,!?;:。！？，；：]/g,' ').replace(/\s+/g,' ').trim();if(!s)return null;if(s==='this is not a drill')return 'ship:drill:0';if(/^(?:cancel red alert|stand down|all clear)$/.test(s))return 'ship:standdown';if(/\b(?:not|never|don't|dont|cancel)\b/.test(s))return null;
   const incomplete={'locate sample':'sample','locate file':'file','show chart':'chart','display chart':'chart','compare':'compare','查找样品':'sample','查找文件':'file','显示图表':'chart','比较':'compare'};if(incomplete[s])return 'clarify:'+incomplete[s];
   if(/^(?:status report|give (?:me )?a status report|report status|状态报告)$/.test(s))return 'f:report';
   if(/^(?:full report|read everything|完整报告)$/.test(s))return 'f:fullreport';
@@ -16463,7 +16499,7 @@ const MISSY_CONSOLE_VOICE=(/* @r2fn R2-C0086-F10163 */()=>{
   const facts={memory:'memory','memory status':'memory','how much memory':'memory','what time is it':'clock','the date':'clock','uptime':'uptime','how long have you been open':'uptime','how many files':'files','list the files':'listfiles','what files':'listfiles','how many samples':'samples','list the samples':'listsamples','read the sample names':'listsamples','describe the table':'table',"what is in this table":'table','more':'more','continue':'more','go on':'more','内存':'memory','时间':'clock','日期':'clock','列出文件':'listfiles','列出样本':'listsamples','表格内容':'table','继续':'more'};if(facts[s])return 'f:'+facts[s];
   const row=s.match(/^read row (\d{1,4})$/);if(row)return 'f:row:'+row[1];
   const col=s.match(/^(?:statistics|stats) for (.+)$/);if(col)return 'f:col:'+col[1];
-  const chart=s.match(/^(?:please )?(?:show |open |go to )?(?:chart|graph)(?: number)? (.+)$/);if(chart){const n=chartNumber(chart[1]);if(n!==null)return 'chart:'+n;}
+  const chart=s.match(/^(?:please )?(?:show |open |go to )?(?:chart|graph)(?: number)? (.+)$/);if(chart){const n=chartNumber(chart[1]);return n===null?null:'chart:'+n;}
   if(/^(?:analyse|analyze|describe|summarise|summarize|check)(?: this| the| current)? (?:chart|graph)$|^(?:what does this (?:chart|graph) show|how many (?:outliers|errors|flagged points)|is (?:everything|all data) (?:normal|nominal))$/.test(s))return 'q:analyse';
   if(/^(?:white|light|dark|black) background$/.test(s))return s.startsWith('white')||s.startsWith('light')?'theme:light':'theme:dark';
   if(/^(?:list charts|list graphs|what charts are available)$/.test(s))return 'q:chartlist';
@@ -16532,7 +16568,11 @@ const MISSY_CONSOLE_VOICE=(/* @r2fn R2-C0086-F10163 */()=>{
  if(action==='zoom')return MG.open&&MG.chart?pair('Console chart zoom '+Math.round(MG.zoom*100)+' percent; horizontal pan '+MG.panX+'; vertical pan '+MG.panY+'.','控制台图表缩放 '+Math.round(MG.zoom*100)+'%；水平平移 '+MG.panX+'；垂直平移 '+MG.panY+'。'):pair('No Console chart zoom is active.','当前没有活动的控制台图表缩放。');
  if(action==='dates'){const dates=RUNS.map(/* @r2fn R2-C0086-F10237 */r=>runTimes(r)).map(/* @r2fn R2-C0086-F10238 */t=>Number.isFinite(t.start)?t.start:t.created).filter(Number.isFinite);if(!dates.length)return pair('No readable run start or creation time is available.','没有可读的运行开始或创建时间。');const lo=new Date(Math.min(...dates)).toISOString(),hi=new Date(Math.max(...dates)).toISOString();return pair(dates.length+' runs have a start or creation time, from '+lo+' to '+hi+'. Creation time is used when start time is unavailable.','有 '+dates.length+' 次运行提供开始或创建时间，从 '+lo+' 至 '+hi+'。缺少开始时间时使用创建时间。');}
  if(action==='identify run'){const n=chartNumber(query),r=n!==null?RUNS[n-1]:null;if(!r)return pair('Requested run unavailable.','所选运行不可用。');return pair('Run '+n+'. '+runName(r)+'. '+(r.wells||[]).length+' stored result rows; '+new Set((r.wells||[]).map(/* @r2fn R2-C0086-F10239 */w=>w.target).filter(Boolean)).size+' recorded targets.','第 '+n+' 次运行。'+runName(r)+'。存储结果 '+(r.wells||[]).length+' 行；记录靶标 '+new Set((r.wells||[]).map(/* @r2fn R2-C0086-F10240 */w=>w.target).filter(Boolean)).size+' 个。');}
- if(action==='run diagnostic on module'){if(query==='charts')return pair(chartList().length+' registered chart definitions. This is an inventory, not a diagnostic test.','注册图表定义 '+chartList().length+' 个。这是清单，不是诊断测试。');if(query==='readers')return pair(RUNS.length+' decoded run views; '+APP_STATE.errorLog.length+' retained software faults. No new reader self-test was run.','已解码运行视图 '+RUNS.length+' 个；保留软件故障 '+APP_STATE.errorLog.length+' 个。未运行新的读取器自检。');if(query==='audio')return pair((window.MISSY_COMPUTER_SOUND?.catalog?.length||0)+' catalogue entries. Offline voice capability: '+capability+'. This does not test microphone or speaker hardware.','声音目录 '+(window.MISSY_COMPUTER_SOUND?.catalog?.length||0)+' 项。离线语音能力：'+capability+'。这不测试麦克风或扬声器硬件。');if(query==='profile')return factAnswer('f:report');return pair('Available module inventories: readers, charts, audio, profile.','可用模块清单：readers、charts、audio、profile。');}
+ if(action==='run diagnostic on module'){if(query==='charts')return pair(chartList().length+' registered chart definitions. This is an inventory, not a diagnostic test.','注册图表定义 '+chartList().length+' 个。这是清单，不是诊断测试。');if(query==='readers')return pair(RUNS.length+' decoded run views; '+APP_STATE.errorLog.length+' retained software faults. No new reader self-test was run.','已解码运行视图 '+RUNS.length+' 个；保留软件故障 '+APP_STATE.errorLog.length+' 个。未运行新的读取器自检。');if(query==='audio'){
+ let cues=window.MISSY_COMPUTER_SOUND?.catalog;
+ try{cues=cues||parent.MissyVoice?.sounds?.catalog}catch{}
+ if(!cues?.length)return pair('Sound catalogue unavailable. Open Voice commands and choose Sound catalogue to load it.','声音目录不可用。请在语音命令中打开声音目录。');
+ return pair(cues.length+' catalogue entries. Offline voice capability: '+capability+'. This does not test microphone or speaker hardware.','声音目录 '+cues.length+' 项。离线语音能力：'+capability+'。这不测试麦克风或扬声器硬件。');}if(query==='profile')return factAnswer('f:report');return pair('Available module inventories: readers, charts, audio, profile.','可用模块清单：readers、charts、audio、profile。');}
  const matches=[];for(let i=0;i<RUNS.length;i++){const r=RUNS[i];if(action==='locate file'){if(String(r.file||'').toLowerCase()===query)matches.push('Run '+(i+1)+': '+r.file);continue;}for(const w of r.wells||[]){if(action.startsWith('locate')?String(w.sample||'').toLowerCase()===query:String(w.target||'').toLowerCase()===query)matches.push('Run '+(i+1)+', well '+label(w.well,'not recorded')+', sample '+label(w.sample,'not recorded')+', target '+label(w.target,'not recorded'));}}
  if(!matches.length)return pair('No exact match in loaded records.','已加载记录中没有完全匹配项。');factPage={values:matches,at:0};const page=factAnswer('f:more');return pair(matches.length+' matching stored rows or run views. '+page.en,matches.length+' 个匹配的存储行或运行视图。'+page.zh);
  }
@@ -16674,7 +16714,7 @@ const MISSY_CONSOLE_VOICE=(/* @r2fn R2-C0086-F10163 */()=>{
   r.onresult=/* @r2fn R2-C0086-F10320 */e=>{if(token!==generation||!listening)return;if(window.MISSY_COMPUTER_SOUND?.speakingReply){let bargeIn=false;for(let i=e.resultIndex;i<e.results.length;i++){const text=e.results[i][0]?.transcript||'';if(/^\s*(?:computer|missy)\b/i.test(text)){bargeIn=true;seen.delete(i);acknowledged.delete(i);wakeHeard.delete(i);break;}seen.add(i);}if(!bargeIn)return;window.MISSY_COMPUTER_SOUND?.interrupt?.();}for(let i=e.resultIndex;i<e.results.length;i++){if(token!==generation||!listening)break;if(seen.has(i))continue;const result=e.results[i],text=result[0].transcript;if(/\b(?:computer|missy)\b/i.test(text)){armedUntil=Date.now()+30000;if(!wakeHeard.has(i)){wakeHeard.add(i);window.MISSY_COMPUTER_SOUND?.chime?.('wakeTone');}}if(!result.isFinal)continue;const n=interpret(text,Date.now()<armedUntil);if(n===null)continue;fire(i,n,context());}};
 
   r.onerror=/* @r2fn R2-C0086-F10321 */e=>{if(token!==generation)return;const message=microphoneError(e.error);stop();say(...message,true);const cue=e.error==='no-speech'?'voiceNoSpeech':['not-allowed','service-not-allowed'].includes(e.error)?'voicePermission':'voiceUnavailable';window.MISSY_COMPUTER_SOUND?.notify(cue);};
-  r.onend=/* @r2fn R2-C0086-F10322 */()=>{if(token!==generation)return;clearListenTimer();closeMicrophone();recognizer=null;listening=false;busy=false;controls();say('Off','已关闭');};await openMicrophone(token);if(token!==generation)return;r.start();
+  r.onend=/* @r2fn R2-C0086-F10322 */()=>{if(token!==generation)return;cancelPrompt();clearListenTimer();closeMicrophone();recognizer=null;listening=false;busy=false;controls();say('Off','已关闭');};await openMicrophone(token);if(token!==generation)return;r.start();
  }catch(e){if(token!==generation)return;const message=microphoneError(e.name==='Error'?e.message:e.name);stop();say(...message,true);window.MISSY_COMPUTER_SOUND?.notify(['NotAllowedError','SecurityError'].includes(e.name)?'voicePermission':'voiceUnavailable');}finally{if(token===generation&&!recognizer){busy=false;controls();}}}
  /* @r2fn R2-C0086-F10323 */function placeControls(){if(window.MISSY_SETUP?.isOpen)return;const box=document.getElementById('missy-console-voice-controls'),host=MG.open?document.getElementById('mg-statusbar'):document.querySelector('#statusbar .sb-right');if(box&&host&&box.parentElement!==host)host.append(box);}
  /* @r2fn R2-C0086-F10324 */function setScreenChartTheme(mode){mode=mode==='light'?'light':'dark';document.documentElement.dataset.chartTheme=mode;MG.theme=mode;try{localStorage.setItem('missy_screen_chart_theme_v1',mode);}catch{}if(MG.open)mgRender();const button=document.getElementById('missy-chart-theme');if(button){button.textContent=mode==='dark'?'☀':'☾';button.setAttribute('aria-label',t('Switch chart background','切换图表背景'));}}

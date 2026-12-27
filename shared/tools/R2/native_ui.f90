@@ -54,7 +54,7 @@ use native_audio
  character(len=24),save::edit_buffer=''
  logical,save::show_group(5,maxruns)=.true.,show_name(maxw,maxruns)=.true.
  ! Voice commands as in MISSY: wake word "Computer", then a command from a short grammar.
- logical,save::vc_on=.false.,vc_alert=.false.,help_on=.false.
+ logical,save::vc_on=.false.,vc_alert=.false.
  character(len=200),save::vc_buf='',vc_heard='',vc_reply=''
  integer,save::vc_n=0,vc_pack=0     ! English pack: 0 not checked 1 checking 2 downloading 3 ready 4 not offered 5 failed
  logical,save::dirty=.true.,dragging=.false.,mv_drag=.false.
@@ -664,7 +664,6 @@ contains
    call label('Choose a view to open it full screen',24,50,ink,1)
   end if
   call button(1,0,'Back',width-170,14,150,42,.true.)
-  call mic_button(width-330,14,140)
   tw=(width-60-(cols-1)*28)/cols;th=(height-122-((n+cols-1)/cols-1)*28)/((n+cols-1)/cols)
   do i=1,n
    k=vl(i)
@@ -721,72 +720,9 @@ contains
    call play_cue('voiceStop')
   end if
  end subroutine
-! @nativefn NR2-M03-F0125H
- subroutine draw_overlays()
-  ! The "?" help switch in the bottom-right corner of every page and, when open, the panel with
-  ! every voice command, key and mouse action.
-  if(page<0)return
-  if(help_on)call draw_help()
-  call button(122,0,'?',width-60,height-60,48,48,.true.)
- end subroutine
- subroutine draw_help()
-  character(len=90),parameter::vcmd(26)=[character(len=90):: &
-   'Computer                      say a command in the same phrase', &
-   'Computer help                 show this list on screen', &
-   'Computer close help           close this panel', &
-   'Computer status report        run, cycle, block and lid, runs filed', &
-   'Computer start run            start the virtual PCR (profile or selection)', &
-   'Computer show live run        open the run that is acquiring', &
-   'Computer stop run             stop and file the current run', &
-   'Computer show results         results table of the filed runs', &
-   'Computer next run             next filed run', &
-   'Computer previous run         previous filed run', &
-   'Computer check the controls   PC, NTC, extraction blank, verdict', &
-   'Computer target channel       target gene curves (FAM)', &
-   'Computer endogenous channel   endogenous gene curves (YY)', &
-   'Computer temperature          block temperature chart', &
-   'Computer zoom in / zoom out   chart magnification', &
-   'Computer reset view           chart zoom and position', &
-   'Computer scenarios            qPCR scenario catalogue', &
-   'Computer references           sources and references', &
-   'Computer animation theatre    full-screen scenes', &
-   'Computer profile              configure profile', &
-   'Computer download             RDMLt file of the selected run', &
-   'Computer go home              home page', &
-   'Computer go back              one level back', &
-   'Computer sound on / sound off interface sounds', &
-   'Computer red alert / cancel red alert', &
-   'Computer stop listening       microphone off']
-  character(len=90),parameter::keys(9)=[character(len=90):: &
-   'Mic / Voice commands button   microphone on or off (every page)', &
-   '? button, F1 or ?             open / close this help', &
-   'Esc                           close help; otherwise home', &
-   'Enter                         start screen: enter the app', &
-   'Space                         stop the run that is acquiring', &
-   'Left / Right arrows           previous / next theatre scene', &
-   'Mouse wheel                   zoom live chart and molecules', &
-   'Drag                          pan the chart, rotate molecules', &
-   'Click a card or view          open it; Back goes one level up']
-  integer::x,y,w,h,i
-  character(len=60)::pk
-  w=min(width-80,1500);h=min(height-90,880);x=(width-w)/2;y=40
-  call soft_panel(x,y,w,h,14,rgba(16,10,20,248))
-  call card_frame(x,y,w,h,orange,3)
-  call hotspot(122,0,x,y,w,h)                 ! click anywhere on the panel to close it
-  call label('Help: commands',x+24,y+16,orange,2)
-  call label('Say "Missy" or "Computer" plus a command. Listening pauses during speech. Esc stops speech.', &
-   x+24,y+56,ink,1)
-  call label('Voice commands',x+24,y+92,cyan,1)
-  do i=1,size(vcmd)
-   call label(trim(vcmd(i)),x+24+merge(0,w/2,i<=13),y+120+mod(i-1,13)*26,ink,1)
-  end do
-  call label('Keys, buttons and mouse',x+24,y+480,cyan,1)
-  do i=1,size(keys)
-   call label(trim(keys(i)),x+24+merge(0,w/2,i<=5),y+508+mod(i-1,5)*26,ink,1)
-  end do
-  pk=pack_text()
-  if(len_trim(pk)>0)call label(trim(pk),x+24,y+h-60,purple,1)
-  call label('Replies use recorded cues or local English speech when available.',x+24,y+h-34,purple,1)
+ ! The browser dock owns the single guide, focus and microphone switch.
+ subroutine request_voice_guide()
+  call sys_script("window.MissyVoice?.showGuide()")
  end subroutine
 ! @nativefn NR2-M03-F0125P
  subroutine voice_pack()
@@ -807,15 +743,6 @@ contains
    t=''
   end select
  end function
- subroutine mic_button(x,y,w)
-  ! Voice-command (microphone) switch, present on every page.
-  integer,intent(in)::x,y,w
-  if(vc_on)then
-   call button(120,0,'Mic: on',x,y,w,42,.true.)
-  else
-   call button(120,0,'Mic: off',x,y,w,42,.true.)
-  end if
- end subroutine
 ! @nativefn NR2-M03-F0125W
  subroutine voice_event(kind,value)
   integer,intent(in)::kind,value
@@ -849,123 +776,230 @@ contains
   end select
  end subroutine
 ! @nativefn NR2-M03-F0125X
+ ! Parse one addressed utterance. Matching the entire phrase prevents a negation,
+ ! a question or an unrelated longer word from selecting a run operation.
+ integer function voice_intent(heard) result(id)
+  character(len=*),intent(in)::heard
+  character(len=190)::text
+  integer::i,k,first
+  id=0
+  if(len_trim(heard)>len(text))return
+  text=adjustl(heard)
+  do i=1,len_trim(text)
+   k=iachar(text(i:i))
+   if(k>=65.and.k<=90)text(i:i)=achar(k+32)
+  end do
+  i=len_trim(text)
+  if(i==0)return
+  if(index('.!?',text(i:i))>0)text(i:i)=' '
+  first=index(text,' ')
+  if(first<=1.or.first>len_trim(text))return
+  select case(text(1:first-1))
+  case('missy','computer')
+   continue
+  case default
+   return
+  end select
+  select case(adjustl(text(first+1:)))
+  case('stop speaking','stop narration','stop talking','silence','quiet')
+   id=3
+  case('cancel red alert','cancel alert')
+   id=4
+  case('red alert')
+   id=5
+  case('stop listening','voice off','voice control off','voice commands off')
+   id=6
+  case('close help','hide help')
+   id=7
+  case('help','what can i say','commands','show commands')
+   id=8
+  case('status','status report','run status')
+   id=9
+  case('controls','check controls','check the controls')
+   id=10
+  case('stop run','stop the run','stop virtual run','stop simulated run','abort run','abort the run')
+   id=2
+  case('live','show run','show live run','watch','watch run','current run','show current run')
+   id=11
+  case('start run','start the run','start virtual run','start simulated run','begin run','run pcr','run the pcr')
+   id=1
+  case('result','results','show result','show results','open results')
+   id=12
+  case('next','next run')
+   id=13
+  case('previous','previous run','last run')
+   id=14
+  case('endogenous','endogenous channel','reference gene','second channel','yellow','yellow channel')
+   id=15
+  case('target','target channel','fam','fam channel','fluorescence','show fluorescence')
+   id=16
+  case('temperature','show temperature','temperature chart')
+   id=17
+  case('zoom in','magnify')
+   id=18
+  case('zoom out')
+   id=19
+  case('reset','reset view','reset zoom')
+   id=20
+  case('scenario','scenarios','show scenarios','fault','faults','fault scenarios')
+   id=21
+  case('reference','references','source','sources','show references')
+   id=22
+  case('theatre','theater','animation','animation theatre','animation theater')
+   id=23
+  case('profile','configure','configure profile')
+   id=24
+  case('home','go home','entry screen')
+   id=25
+  case('back','go back','return')
+   id=26
+  case('sound off','mute')
+   id=27
+  case('sound on')
+   id=28
+  case('download','export','export run','download run')
+   id=29
+  end select
+ end function
+ ! Browser input adapter uses the same grammar as native_event while deciding
+ ! whether the recognized final transcript needs the operator's confirmation.
+ integer(c_int) function native_voice_intent(bytes,n) result(id) bind(c)
+  integer(c_int8_t),intent(in)::bytes(*)
+  integer(c_int),value::n
+  character(len=190)::text
+  integer::i
+  id=0
+  if(n<1.or.n>len(text))return
+  text=' '
+  do i=1,n
+   if(bytes(i)<32.or.bytes(i)>126)return
+   text(i:i)=achar(int(bytes(i)))
+  end do
+  id=int(voice_intent(text),c_int)
+ end function
+ ! Identify the simulated operation, run serial and number affected. This
+ ! contains only state which remains stable while the operator is reading.
+ subroutine native_voice_target(kind,out) bind(c)
+  integer(c_int),value::kind
+  integer(c_int),intent(out)::out(4)
+  integer::n
+  out=0
+  select case(kind)
+  case(1)
+   if(ui_busy())return
+   n=selection_runs()
+   if(n==0)then
+    n=p_runs
+    if(.not.scenario_available(p_scenario))return
+   end if
+   if(n<=0.or.n>maxruns-nh)return
+   out=[1,nh+1,n,p_scenario]
+  case(2)
+   if(ui_busy())out=[2,current%serial,remaining,p_scenario]
+  end select
+ end subroutine
  subroutine voice_command(heard)
   ! Grammar of the MISSY voice console: "Computer" (wake word) followed by a command. Answers
   ! use the MISSY cues and Calm voice; unknown commands get the "not in grammar" tone.
   character(len=*),intent(in)::heard
-  character(len=200)::t,c
-  integer::i,k
-  t=' '//heard
-  do i=1,len_trim(t)
-   if(t(i:i)>='A'.and.t(i:i)<='Z')t(i:i)=achar(iachar(t(i:i))+32)
-   if(index('.,;:!?"',t(i:i))>0)t(i:i)=' '
-  end do
-  k=index(t,'computer',back=.true.)
-  if(k>0)then
-   c=adjustl(t(k+8:))
-  else
-   k=index(t,'missy',back=.true.)
-   if(k==0)return
-   c=adjustl(t(k+5:))
-  end if
+  integer::intent
+  intent=voice_intent(heard)
   vc_heard=trim(heard)
-  if(trim(c)=='stop speaking'.or.trim(c)=='stop narration')then
+  if(intent==3)then
    call sys_script("window.MissyVoice?.stopAudio()")
    vc_reply='Speech stopped.'
    return
   end if
-  if(len_trim(c)==0)then
-   vc_reply='Please include a command.';return
-  end if
-  if(has('cancel red alert').or.has('cancel alert'))then
+  select case(intent)
+  case(4)
    vc_alert=.false.;call play_tone('map003');call speak('Manual red alert stopped.',.true.)
-  else if(has('red alert'))then
+  case(5)
    vc_alert=.true.;call play_cue('redalert')
-  else if(has('stop listening').or.has('voice off').or.has('voice control off').or.has('voice commands off'))then
+  case(6)
    call voice_toggle()
-  else if(has('close help').or.has('hide help'))then
-   help_on=.false.;call play_cue('commandClose')
-  else if(has('help').or.has('what can i say').or.has('commands'))then
-   help_on=.true.;call play_tone('map003')
+  case(7)
+   call sys_script("window.MissyVoice?.closeGuide()")
+  case(8)
+   call request_voice_guide()
    vc_reply='Commands are shown on screen.'
-  else if(has('status'))then
+  case(9)
    call play_tone('map003');call speak(voice_status_text(),.true.)
-  else if(has('control'))then
+  case(10)
    call play_tone('map003');call speak(controls_text(),.true.)
-  else if(has('stop').or.has('abort'))then
+  case(2)
    if(ui_busy())then
     call action(7,0);call play_cue('cancel')
    else
     call play_tone('map005');call speak('No run in progress.',.true.)
    end if
-  else if(has('live').or.has('show run').or.has('watch').or.has('current run'))then
+  case(11)
    if(ui_busy())then
     call action(55,0);call play_cue('reviewCurves')
    else
     call play_tone('map005');call speak('No run in progress.',.true.)
    end if
-  else if(has('start').or.has('begin').or.has('run pcr').or.has('run the pcr'))then
+  case(1)
    if(ui_busy())then
     call play_tone('map005');call speak('A run is already in progress. '//trim(live_run_text())//'.',.true.)
    else
-    call action(55,0);call play_cue('working')
+    call action(55,0)
+    if(ui_busy())then
+     call play_cue('working')
+    else
+     call play_tone('map005');call speak(trim(message),.true.)
+    end if
    end if
-  else if(has('result'))then
+  case(12)
    if(nh>0)then
     call action(3,0);call play_cue('resultsPage')
    else
     call play_tone('map005');call speak('No runs filed yet.',.true.)
    end if
-  else if(has('next'))then
+  case(13)
    call action(9,0);call play_cue('next')
-  else if(has('previous').or.has('last run'))then
+  case(14)
    call action(8,0);call play_cue('previous')
-  else if(has('endogen').or.has('reference gene').or.has('second channel').or.has('yellow'))then
+  case(15)
    if(page/=1)page=merge(1,page,ui_busy().or.nh>0)
    graphmode=2;call play_cue('signalSelected')
-  else if(has('target').or.has('fam').or.has('fluorescence'))then
+  case(16)
    if(page/=1)page=merge(1,page,ui_busy().or.nh>0)
    graphmode=0;call play_cue('signalSelected')
-  else if(has('temperature'))then
+  case(17)
    if(page/=1)page=merge(1,page,ui_busy().or.nh>0)
    graphmode=1;zoom=1;pan=0;call play_cue('graphSelected')
-  else if(has('zoom in').or.has('magnif'))then
+  case(18)
    zoom=min(20d0,zoom*1.2d0);call play_cue('zoomIn')
-  else if(has('zoom out'))then
+  case(19)
    zoom=max(1d0,zoom/1.2d0);call play_cue('zoomOut')
-  else if(has('reset'))then
+  case(20)
    call action(18,0);call play_cue('zoomReset')
-  else if(has('scenario').or.has('fault'))then
+  case(21)
    call action(20,0);call play_cue('sopPage')
-  else if(has('reference').or.has('source'))then
+  case(22)
    call action(6,0);call play_cue('license')
-  else if(has('theatre').or.has('theater').or.has('animation'))then
+  case(23)
    call action(73,0);call play_cue('graphsPage')
-  else if(has('profile').or.has('configure'))then
+  case(24)
    call action(5,0);call play_cue('profileSelect')
-  else if(has('home').or.has('entry screen'))then
+  case(25)
    page=0;view_mv=.false.;call play_cue('workspaceBack')
-  else if(has('back').or.has('return'))then
+  case(26)
    call action(1,0);call play_cue('consoleClose')
-  else if(has('sound off').or.has('mute'))then
+  case(27)
    call play_cue('affirmative');au_on=.false.
-  else if(has('sound on'))then
+  case(28)
    au_on=.true.;call play_cue('affirmative')
-  else if(has('download').or.has('export'))then
+  case(29)
    if(selected>0.and..not.ui_busy())then
     call action(11,0);call play_cue('download')
    else
     call play_tone('map005');call speak('Select a filed run first.',.true.)
    end if
-  else
+  case default
    call play_tone('map004')
    vc_reply='Unknown command. Open Help for commands.'
-  end if
- contains
-  logical function has(w)
-   character(len=*),intent(in)::w
-   has=index(' '//trim(c)//' ',' '//w)>0
-  end function
+  end select
  end subroutine
 ! @nativefn NR2-M03-F0125Y
  function voice_status_text() result(t)
@@ -1048,7 +1082,7 @@ contains
   case(90)
    c='enter'
   case(122)
-   c='commandOpen';if(help_on)c='commandClose'
+   c='commandOpen'
   case(1,74)
    c='consoleClose';if(page==2.or.page==4.or.page==5.or.page==6.or.page==1)c='workspaceBack'
   case(106,97,99)
@@ -1321,7 +1355,7 @@ contains
   integer(c_int),value::capacity
   integer::i,g,slot
   n=0
-  if(page/=1.or.plot_n<=0.or.plot_mode/=graphmode.or.help_on)return
+  if(page/=1.or.plot_n<=0.or.plot_mode/=graphmode)return
   slot=0
   if(.not.ui_busy().and.selected>0)slot=selected
   if(slot/=plot_slot)return
@@ -2884,7 +2918,7 @@ contains
  function native_render() result(ptr) bind(c)
   type(c_ptr)::ptr
   character(len=32)::chart_source
-  integer::cw,shown_cycle,i,x0,nsrc,vx,vw,sndx,sndw,spkx
+  integer::cw,shown_cycle,i,x0,nsrc,sndx,sndw,spkx
   real(c_double)::dv(5)
   logical::dh(5)
   character(len=32)::dn(5)
@@ -2916,11 +2950,11 @@ contains
   if(page/=7.and.page/=11.and.page/=12.and.preview_mode.and..not.pv_bg)call cancel_preview()   ! background cache runs continue
   if(page==-2)then
    call allocate_frame(width,height,rgba(10,7,12,255));call draw_preload();call draw_memory_stats()
-   call draw_overlays();ptr=c_loc(pixels(1));dirty=.false.;return
+   ptr=c_loc(pixels(1));dirty=.false.;return
   end if
   if(page==-1)then
    call allocate_frame(width,height,bg);call draw_boot();call draw_memory_stats()
-   call draw_overlays();ptr=c_loc(pixels(1));dirty=.false.;return
+   ptr=c_loc(pixels(1));dirty=.false.;return
   end if
   if(page==9)then
    call allocate_frame(width,height,rgba(10,7,12,255))
@@ -2939,11 +2973,10 @@ contains
    end if
    call button(71,0,'Next',width-360,16,130,42,.true.)
    call button(74,0,'Home',width-220,16,190,42,.true.)
-   call mic_button(width-940,16,140)
    if(any(theatre_k==[1,2,3,4,5,8,9]))call begin_model_pick()
    call draw_theatre_scene(theatre_k,16d0,78d0,real(width-32,c_double),real(height-90,c_double),theatre_t,theatre_dt)
    call draw_memory_stats()
-   call draw_overlays();ptr=c_loc(pixels(1));dirty=.false.;return
+   ptr=c_loc(pixels(1));dirty=.false.;return
   end if
   ! Two device pixels per logical pixel: a full-screen window 1920 wide renders 3840 x 2160 (4K).
   ! (A higher scale on small windows was too slow for the 2-D drawings in the browser.)
@@ -2952,7 +2985,7 @@ contains
    call allocate_frame(width,height,rgba(10,7,13,255))
    call draw_view_menu()
    call draw_memory_stats()
-   call draw_overlays();ptr=c_loc(pixels(1));dirty=.false.;return
+   ptr=c_loc(pixels(1));dirty=.false.;return
   end if
   if(page==12.and.view_mv)then
    ! molecule tools on a full-screen 3D molecule view
@@ -2971,8 +3004,7 @@ contains
    call button(99,-1,'View <',x0,10,90,42,.true.);x0=x0+95
    call button(99,1,'View >',x0,10,90,42,.true.);x0=x0+95
    call button(1,0,'Back',x0,10,90,42,.true.);x0=x0+95
-   call mic_button(x0,10,120)
-   call draw_overlays();ptr=c_loc(pixels(1));dirty=.false.;return
+   ptr=c_loc(pixels(1));dirty=.false.;return
   end if
   if(page==15)then
    call allocate_frame(width,height,rgba(10,7,13,255))
@@ -3032,8 +3064,7 @@ contains
    call button(99,-1,'<',width-420,10,50,42,.true.)
    call button(99,1,'>',width-365,10,50,42,.true.)
    call button(1,0,'Back',width-310,10,130,42,.true.)
-   call mic_button(width-170,10,150)
-   call draw_overlays();ptr=c_loc(pixels(1));dirty=.false.;return
+   ptr=c_loc(pixels(1));dirty=.false.;return
   end if
   if(page==10)then
    call allocate_frame(width,height,rgba(10,7,13,255))
@@ -3045,10 +3076,9 @@ contains
     call button(1,0,'Home',x0,16,75,42,.true.)
    end if
    x0=x0+80
-   call mic_button(x0,16,120)
    call mv_draw(16d0,70d0,real(width-32,c_double),real(height-80,c_double))
    call draw_memory_stats()
-   call draw_overlays();ptr=c_loc(pixels(1));dirty=.false.;return
+   ptr=c_loc(pixels(1));dirty=.false.;return
   end if
   shown_cycle=current%ncy
   if(.not.ui_busy().and.selected>0)shown_cycle=history(selected)%ncy
@@ -3075,20 +3105,9 @@ contains
   else
    call button(1,0,'Home / Go back',width-200,32,170,42,.true.)
   end if
-  vx=700;vw=280;sndx=width-540;sndw=160;spkx=width-370
+  sndx=width-540;sndw=160;spkx=width-370
   if(width<1600)then
-   vx=width-630;vw=180;sndx=width-440;sndw=90;spkx=width-340
-  end if
-  if(vc_on)then
-   call button(120,0,'Voice commands: on',vx,32,vw,42,.true.)
-   if(len_trim(vc_heard)>0)then
-    call label('Heard: '//trim(vc_heard),vx,80,cyan,1)
-   else
-    call label('Say "Computer" then a command ("Computer help")',vx,80,cyan,1)
-   end if
-  else
-   call button(120,0,'Voice commands: off',vx,32,vw,42,.true.)
-   if(vc_pack>0)call label(trim(pack_text()),vx,80,purple,1)
+   sndx=width-440;sndw=90;spkx=width-340
   end if
   if(ui_busy().and.page/=1)call button(55,0,'Live run: '//trim(live_run_text()),width-900,32,340,42,.true.)
   if(au_on)then
@@ -3097,9 +3116,9 @@ contains
    call button(93,0,'Sounds: off',sndx,32,sndw,42,.true.)
   end if
   if(voice_on)then
-   call button(94,0,'Voice: on',spkx,32,sndw,42,.true.)
+   call button(94,0,'Speech: on',spkx,32,sndw,42,.true.)
   else
-   call button(94,0,'Voice: off',spkx,32,sndw,42,.true.)
+   call button(94,0,'Speech: off',spkx,32,sndw,42,.true.)
   end if
   if(page==0)then
    call molecule_banner(60d0,122d0,real(width-520,c_double),172d0,anim_t)
@@ -3214,7 +3233,7 @@ contains
    call button(11,0,'Download selected RDMLt',width-300,132,260,36,selected>0)
   end if
   call draw_memory_stats()
-  call draw_overlays();ptr=c_loc(pixels(1));dirty=.false.
+  ptr=c_loc(pixels(1));dirty=.false.
  end function
 ! @nativefn NR2-M03-F0120
  function stats_lines(n) result(l)
@@ -3476,7 +3495,7 @@ contains
   case(120)
    call voice_toggle()
   case(122)
-   help_on=.not.help_on
+   call request_voice_guide()
   end select
  end subroutine
 
@@ -3989,11 +4008,8 @@ contains
    end if
    if(page==9.and.value==37)call action(70,0)
    if(page==9.and.value==39)call action(71,0)
-   if(help_on.and.(value==27.or.value==112.or.value==191))then
-    help_on=.false.;dirty=.true.;return
-   end if
-   if(value==112.or.value==191)then
-    help_on=.true.;dirty=.true.;return
+   if(value==112.or.(value==191.and.int(x)==63))then
+    call request_voice_guide();return
    end if
    if(value==27)then
     if(page==10.and.structure_return/=0)then

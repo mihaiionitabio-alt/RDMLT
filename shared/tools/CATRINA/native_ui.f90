@@ -5985,7 +5985,7 @@ contains
    case(4);graph_pany(graph_context)=graph_pany(graph_context)-.15d0/graph_zoomy(graph_context)
    end select
    call graph_clamp()
-  case(1173);sample_show(:,graph_run)=.true.;all_samples=.true.;gene_show=.true.
+  case(1173);sample_show(:,graph_run)=.true.;all_samples=.true.
   case(1150)
    if(.not.active)then
     lesson_serial(story_chapter)=0;call prepare_lesson(story_chapter)
@@ -6502,9 +6502,40 @@ contains
  end function
  integer(c_int) function native_command(id,arg) bind(c) result(okc)
   integer(c_int),value::id,arg
+  integer::prior_tube(7)
   okc=0
   if(id==1020.and..not.active)return
   select case(id)
+  ! Explicit display states for speech. The manual controls remain toggles.
+  ! Reject stale requests outside the curves view or without a run.
+  case(1830,1831)
+   if(page/=103.or.(.not.active.and.chosen<=0))return
+   if(arg<0.or.arg>1)return
+   if(id==1830)then
+    show_cq=arg==1
+   else
+    all_samples=arg==1
+   end if
+   dirty=.true.;okc=1;return
+  case(1832)
+   ! Current display flags, even after direct pointer or keyboard changes.
+   okc=merge(1,0,show_cq)+merge(2,0,all_samples);return
+  case(1833)
+   ! Reuse the normal layout action and verify the resulting configuration.
+   if(active.or.arg<0.or.arg>3)return
+   prior_tube=tp%tube
+   if(arg==0)then
+    call therapy_action(1035,0)
+    if(any(tp%tube/=prior_tube))okc=1
+   else
+    call therapy_action(1044,int(arg))
+    select case(arg)
+    case(1);if(all(tp%tube==[1,2,3,4,5,6,7]))okc=1
+    case(2);if(all(tp%tube==[1,1,2,2,3,3,4]))okc=1
+    case(3);if(all(tp%tube==1))okc=1
+    end select
+   end if
+   dirty=.true.;return
   case(1821)
    shell_navigation=.true.;okc=1;return
   case(1822)
