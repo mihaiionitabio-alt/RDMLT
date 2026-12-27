@@ -2,10 +2,10 @@
    Folder export streams. ZIP export requires space for one uncompressed archive. */
 import {shell,installedReceipt} from './install.js';
 const scope = new URL('../',import.meta.url);
-const CACHE = 'missy-site-v162-p10t:' + scope.pathname;
+const CACHE = 'missy-site-v162-p10w:' + scope.pathname;
 async function verified(){
-  const meta=await caches.open('missy-control-v162-p10t:'+scope.pathname);
-  const rescue=await caches.open('missy-rescue-v162-p10t:'+scope.pathname);
+  const meta=await caches.open('missy-control-v162-p10w:'+scope.pathname);
+  const rescue=await caches.open('missy-rescue-v162-p10w:'+scope.pathname);
   const marker=await installedReceipt();
   if(!marker)throw Error('Finish installation before export.');
   const man=await marker.clone().json(),cache=await caches.open(CACHE);
@@ -91,10 +91,12 @@ export async function toZip(onProgress,progress) {
   const {createWriter}=await import('./zip-stream.js');
   const {keys,read}=await verified();
   let done = 0, bytes = 0;
+  let readError;
   const zip = createWriter({
     async pull(ctrl) {
       if (done >= keys.length) return ctrl.close();
-      const rel=keys[done],res=await read(rel);
+      const rel=keys[done];let res;
+      try{res=await read(rel)}catch(error){readError=error;throw error}
       ctrl.enqueue({ name: rel, stream: () => res.body });
       bytes += +res.headers.get('Content-Length') || 0;
       done++;
@@ -103,7 +105,10 @@ export async function toZip(onProgress,progress) {
   });
   // The earlier helper expected a separate download service worker. This
   // works offline on the same origin and never offers a partially checked ZIP.
-  const blob=await new Response(zip,{headers:{'Content-Type':'application/zip'}}).blob();
+  // Response.blob can obscure the original cache failure with a generic network error.
+  let blob;
+  try{blob=await new Response(zip,{headers:{'Content-Type':'application/zip'}}).blob()}
+  catch(error){throw readError||error}
   const receipt={size:blob.size,blocks:await scanZip(blob,null,progress)};
   const link=document.createElement('a');
   link.href=URL.createObjectURL(blob);

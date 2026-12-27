@@ -1,4 +1,55 @@
 @import url("display.css");
+/* Shared type scale for the two HTML workspaces. Keep form controls distinct
+   from the compact auxiliary text in their fixed status bars. */
+@media screen {
+  :root {
+    --reading-body:clamp(16px, .94vw, 26px);
+    --reading-control:clamp(16px, .90vw, 24px);
+    --reading-table:clamp(15px, .85vw, 24px);
+    --reading-label:clamp(15px, .84vw, 22px);
+    --reading-heading:clamp(19px, 1.15vw, 34px);
+  }
+  body:has(>nav button[data-tab])>main,body #qc-main#qc-main {
+    font-size:var(--reading-body);line-height:1.45
+  }
+  body :is(main,#qc-main) :is(.card h3,.card h4) {
+    font-size:var(--reading-body);line-height:1.4
+  }
+  body :is(main,#qc-main) :is(label,.hint,.card p.sub,.metric span,summary,.legend,.steps li),
+  body #qc-main .card .mut:not(h2 *),body #qc-main #qc-training-banner {
+    font-size:var(--reading-label)!important;line-height:1.4
+  }
+  body :is(main,#qc-main) :is(table,th,td) {font-size:var(--reading-table)}
+  body #tab-results .metric b {font-size:var(--reading-heading)}
+  body #tab-results .tag {font-size:var(--reading-label)}
+  body #tab-results #sop-results .compact-results .result-more {
+    padding-inline:.4em;white-space:nowrap;min-height:44px;font-size:var(--reading-label)
+  }
+  body #tab-results #sop-results :is(small,.pill,.hint),
+  body #qc-main #runsTable :is(small,.pill,.mut) {font-size:var(--reading-label)!important}
+  body #qc-main .iq-exports button,body #qc-main .iq-exports .iq-bundle {
+    font-size:var(--reading-control);min-height:44px
+  }
+  body #qc-main #runsTable :is(th,td) {
+    padding:.55em .42em;white-space:normal;overflow-wrap:anywhere;line-height:1.35
+  }
+  body #qc-main #runsTable :is(th,td).num {overflow-wrap:normal}
+  body #qc-main #runsTable .qc-pick-run {min-width:9em}
+  /* Resize only the presentation. Keep plot coordinates, individual export
+     dimensions and linked data unchanged. Follow both columns on wide screens. */
+  body #qc-main #curveCard .grid2>div {min-width:0}
+  body #qc-main #curveCard .grid2 :is(#ampCanvas,#meltCanvas) {
+    display:block;box-sizing:border-box;width:100%;height:auto;aspect-ratio:560/260
+  }
+}
+@media screen and (min-width:1600px) {
+  :root {--section-width:clamp(210px,11vw,310px)}
+  body>nav:has(button[data-tab]),body #qc-lcars-nav#qc-lcars-nav {width:var(--section-width)}
+  body:has(>nav button[data-tab])>main,body #qc-main#qc-main {margin-left:calc(var(--section-width) + 32px)}
+  body:has(>nav button[data-tab])>main {
+    width:calc(100% - var(--section-width) - 32px);max-width:calc(100% - var(--section-width) - 32px)
+  }
+}
 /* One section rail for analysis and equipment qualification. Keep narrow screens horizontal. */
 @media screen and (min-width:1024px) {
   body > nav:not([id]) button[data-tab], body #qc-lcars-nav#qc-lcars-nav button:nth-child(n) {
@@ -7,7 +58,7 @@
     min-height:clamp(48px,5.65vh,78px)!important;
     padding:6px 16px 6px 9px!important;
     color:var(--ms-bg)!important; background:var(--ms-secondary)!important;
-    font:650 clamp(14px,.78vw,18px)/1.22 system-ui,sans-serif!important;
+    font:650 var(--reading-control)/1.22 system-ui,sans-serif!important;
     text-transform:none!important; text-align:right;
     border-radius:0 22px 22px 0!important; border:0!important;
     white-space:normal;
@@ -37,7 +88,7 @@
     border-color:var(--ms-boundary)!important
   }
   body:has(>nav button[data-tab])>main>section>.card>h2,body #qc-main#qc-main>.card>h2 {
-    color:var(--ms-action)!important;font:700 clamp(17px,1vw,24px)/1.35 system-ui!important;
+    color:var(--ms-action)!important;font:700 var(--reading-heading)/1.35 system-ui!important;
     text-transform:none!important;
   }
   body :is(#qc-main,main) :is(input:not([type=checkbox],[type=radio]),select,textarea):focus-visible {
@@ -79,7 +130,7 @@
     width:100%;box-sizing:border-box;min-height:120px;padding:1.3em 1em;
     background:var(--ms-bg);color:var(--ms-ink)!important;
     border:2px dashed var(--ms-boundary)!important;border-radius:12px;
-    font:500 clamp(15px,.77vw,18px)/1.55 system-ui,sans-serif;
+    font:500 var(--reading-body)/1.55 system-ui,sans-serif;
     white-space:normal;text-align:center;cursor:pointer
   }
   body :is(main,#qc-main) button#drop:is(:hover,.over,.hot,:focus-visible) {
@@ -92,7 +143,7 @@
   body :is(#qc-main,main) :is(input:not([type],[hidden]),input[type=search],select,textarea,input[type=text]) {
     background:var(--ms-bg);border:1px solid var(--ms-boundary);
     color:var(--ms-ink);border-radius:8px;
-    box-sizing:border-box;font:500 clamp(14px,.72vw,17px)/1.35 system-ui,sans-serif;
+    box-sizing:border-box;font:500 var(--reading-control)/1.35 system-ui,sans-serif;
     padding:.48em .7em;min-height:40px;max-width:100%;
   }
   body :is(#qc-main,main) :is(input,textarea)::placeholder {color:var(--ms-unavailable);opacity:1}
@@ -105,7 +156,7 @@
   body #qc-main .qc-inline-review button,body #qc-main .qc-file-controls button {
     background:var(--ms-control);color:var(--ms-ink);border:1px solid var(--ms-boundary);
     padding:.52em 1.05em;min-height:40px;border-radius:2rem;
-    font:600 clamp(14px,.72vw,17px)/1.3 system-ui,sans-serif;cursor:pointer
+    font:600 var(--reading-control)/1.3 system-ui,sans-serif;cursor:pointer
   }
   body :is(#qc-main,main) button.act:enabled {
     background:var(--ms-action);border-color:var(--ms-action);color:var(--ms-bg)
@@ -113,7 +164,7 @@
   body #qc-main .qc-file-controls {
     display:flex;flex-wrap:wrap;gap:.8em;align-items:center;margin-top:.8em
   }
-  body #qc-main .qc-file-controls label {color:var(--ms-ink);font:500 clamp(14px,.72vw,17px)/1.4 system-ui,sans-serif}
+  body #qc-main .qc-file-controls label {color:var(--ms-ink);font:500 var(--reading-control)/1.4 system-ui,sans-serif}
   body #qc-main .qc-file-controls button:first-child:enabled {
     background:var(--ms-action);color:var(--ms-bg);border-color:var(--ms-action)
   }
@@ -129,17 +180,17 @@
   }
   body #tab-results .toolbar:has(#sop-search) {
     display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));
-    gap:.9em;align-items:end;max-width:90rem;margin-block:1em
+    gap:.9em;align-items:end;max-width:110em;margin-block:1em
   }
   body #tab-results .toolbar:has(#sop-search)>label {
     min-width:0;max-width:none;width:auto;display:grid;gap:.32em;
-    font:600 clamp(14px,.72vw,17px)/1.35 system-ui,sans-serif;color:var(--ms-ink)
+    font:600 var(--reading-control)/1.35 system-ui,sans-serif;color:var(--ms-ink)
   }
   body #tab-results .toolbar :is(select,#sop-search) {
-    display:block;min-width:0;width:100%;max-width:100%;margin:0;height:44px
+    display:block;min-width:0;width:100%;max-width:100%;margin:0;height:auto;min-height:max(44px,2.4em)
   }
   body :is(#runsTable,#sop-results table) :is(th,td) {
-    font-size:clamp(14px,.7vw,16px);line-height:1.4;padding:.62em .7em;
+    font-size:var(--reading-table);line-height:1.4;padding:.62em .7em;
     border-bottom:1px solid var(--ms-boundary);font-variant-numeric:tabular-nums
   }
   body :is(#runsTable,#sop-results table) th {
@@ -176,7 +227,7 @@
   }
   body :is(#tab-results,#qc-main) :is(select,input[type=search]) {
     background:var(--ms-panel);color:var(--ms-ink);border:1px solid var(--ms-boundary);
-    border-radius:.45em;font:500 clamp(15px,.8vw,22px)/1.3 system-ui,sans-serif;min-height:44px
+    border-radius:.45em;font:500 var(--reading-control)/1.3 system-ui,sans-serif;min-height:44px
   }
   body :is(#tab-results,#qc-main) :is(th,td) {font-variant-numeric:tabular-nums}
   body :is(#tab-results,#qc-main) button:disabled {cursor:default}

@@ -1,4 +1,4 @@
-# MISSY P10t local repair kit
+# MISSY P10w local repair kit
 
 Extract the participant archive first. Run python -B recovery/missy_transfer.py from the extracted website. Select a separate installation folder. Install / Resume uses the current extracted website. Repair from USB lets you select another verified copy. When using the separately extracted kit, select the folder containing console.html. This Python repair kit uses local sources only. The browser installer can also use the published website.
 

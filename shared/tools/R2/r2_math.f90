@@ -1,6 +1,7 @@
 ! SPDX-License-Identifier: GPL-3.0-only
 ! Numerical port of js/core/util.js. No browser or file-system dependencies.
 module r2_math
+  use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
   use iso_c_binding, only: c_double, c_int, c_int64_t
   implicit none
   private
@@ -41,6 +42,12 @@ contains
   real(c_double) function rng_uniform(state) result(v)
     real(c_double), intent(inout) :: state
     integer(c_int64_t) :: t,s
+    ! Reject invalid state without consuming a draw. Reduce large finite
+    ! seeds to the 32-bit stream before the signed integer conversion.
+    v=0
+    if(.not.ieee_is_finite(state))return
+    if(abs(state)>=real(huge(0_c_int64_t)-1831565813_c_int64_t,c_double)) &
+      state=modulo(aint(state),4294967296.0_c_double)
     s=iand(int(state,c_int64_t)+1831565813_c_int64_t,mask32); state=real(s,c_double)
     t=mul32(ieor(s,shiftr(s,15)),ior(s,1_c_int64_t))
     t=ieor(t,iand(t+mul32(ieor(t,shiftr(t,7)),ior(t,61_c_int64_t)),mask32))
@@ -50,12 +57,13 @@ contains
   real(c_double) function rng_gauss(state) result(v)
     real(c_double), intent(inout) :: state
     real(c_double) :: u,w
+    v=0
+    if(.not.ieee_is_finite(state))return
     u=rng_uniform(state)+1.0e-12_c_double; w=rng_uniform(state)
     v=sqrt(-2.0_c_double*log(u))*cos(6.283185307179586_c_double*w)
   end function
 ! @r2fn R2-C0117-F00007
   real(c_double) function rng_poisson(state,mean) result(v)
-    use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
     real(c_double), intent(inout) :: state
     real(c_double), intent(in) :: mean
     real(c_double) :: p,l
@@ -67,10 +75,6 @@ contains
     v=0
     if(.not.ieee_is_finite(mean).or..not.ieee_is_finite(state))return
     if(mean<=0)return
-    ! The uniform generator stores its unsigned 32-bit state in binary64.
-    ! Reduce oversized user-supplied seeds before its signed conversion.
-    if(abs(state)>=real(huge(0_c_int64_t)-1831565813_c_int64_t,c_double)) &
-      state=modulo(aint(state),4294967296.0_c_double)
     if(mean>50)then
       ! After clamping at zero, truncation equals floor without a narrow integer conversion.
       v=aint(max(0.0_c_double,mean+sqrt(mean)*rng_gauss(state)+0.5_c_double))

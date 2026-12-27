@@ -1204,7 +1204,7 @@ contains
    call more_codes('Block C',lab,nl)
   end if
   span=(x1-x0)/zoom;v=(x0+x1)/2+pan*(x1-x0);x0=v-span/2;x1=v+span/2
-  cfg=[real(width,c_double),real(height,c_double),x0,x1,lo,hi,80d0,170d0,real(width-110,c_double),real(height-360,c_double)]
+  cfg=[real(width,c_double),real(height,c_double),x0,x1,lo,hi,116d0,170d0,real(width-146,c_double),real(height-360,c_double)]
   p=r2_render_chart(cfg,plot_x(1:n),plot_y(1:n),starts(1:nc+1),nc,n,colors(1:nc+6),sty(1:2*nc),lab(1:nl),nl,mouse,sp,0)
   if(c_associated(p))then
    plot_n=n;plot_series=nc;plot_starts=starts
@@ -3909,7 +3909,7 @@ contains
     mv_lx=mx;mv_ly=my
    end if
    if(dragging)then
-    pan=pan-(mx-lastx)/max(1,width-110)/zoom;lastx=mx
+    pan=pan-(mx-lastx)/max(1,width-146)/zoom;lastx=mx
    end if
   case(3)
    if(drawn_part>0.and..not.drawn_drag.and.abs(mx-drawn_down(1))+abs(my-drawn_down(2))<=5.and.(page==9.or.page==12))then

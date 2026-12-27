@@ -441,7 +441,7 @@ window.MissyIQExports = (() => {
       @media print {.iq-exports {display:none!important}}
     `);
     document.head.append(style);
-    function controls(after,label,get) {
+    function controls(after,label,get,cv) {
       const row=el('div'), status=el('output');
       row.className='iq-exports';
       row.setAttribute('role','group');
@@ -465,7 +465,13 @@ window.MissyIQExports = (() => {
             if(hadFocus&&b.isConnected&&document.activeElement===document.body)b.focus({preventScroll:true});
           }
         };
+        if(cv && fmt==='SVG')cv.iqSaveSVG=()=>b.click();
         row.append(b);
+      }
+      if(cv?.closest('.qc-trend-device')){
+        const note=el('span','CSV includes the full device series at every zoom.');
+        note.className='hint';
+        row.append(note);
       }
       row.append(status);
       after.after(row);
@@ -476,7 +482,7 @@ window.MissyIQExports = (() => {
       controls(cv,i?'melting curve':'amplification curve',()=>{
         const f=curves(selected(),Number($('wellSel').value))[i];
         return f && plotted(f,cv.parentElement.querySelector('.qc-plot svg'));
-      });
+      },cv);
     }
     controls($('plateLegend'),'plate',()=>plate(selected(),$('plateMetric').value));
 // The local run object identifies a pair. A date is only a plot coordinate.
@@ -605,7 +611,7 @@ window.MissyIQExports = (() => {
           if(anchor.parentElement.querySelector('.iq-exports'))return;
           const sn=group.dataset.deviceSn;
           controls(anchor.parentElement.querySelector('.qc-plot')||anchor,sn+(i?' Tm':' Cq'),()=>
-            plotted(trend(byDevice(sn),i),cv.parentElement.querySelector('.qc-plot svg')));
+            plotted(trend(byDevice(sn),i),cv.parentElement.querySelector('.qc-plot svg')),cv);
         });
       }
     }

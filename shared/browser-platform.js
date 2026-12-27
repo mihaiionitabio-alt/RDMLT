@@ -19,6 +19,27 @@ function missyReceipt(items,retained,unit,stage){
  return button;
 }
 window.MissyBrowser = Object.freeze({
+  // Called only after a native refusal. Explain demonstrable field errors
+  // using parse_profile (R2) and profile_ok (CATRINA) integer bounds.
+  profileIssue(bytes,workspace) {
+    if(bytes.length>262144)return '';
+    let profile;
+    try{profile=JSON.parse(new TextDecoder().decode(bytes));}catch{return '';}
+    if(!profile||typeof profile!=='object')return '';
+    const formats=workspace==='r2'?['missy-native-profile/1','missy-native-profile/2','missy-native-profile/3']:['catrina-prame-profile/1'];
+    if(!formats.includes(profile.format))return '';
+    for(const [field,maximum] of [['seed',999999],['runs',workspace==='r2'?20:8]]){
+      if(!Object.hasOwn(profile,field)){
+        if(workspace==='r2')return 'Missing profile field '+field+'.';
+        continue;
+      }
+      const value=profile[field];
+      if(!Number.isInteger(value)||value<1||value>maximum)
+        return 'Profile field '+field+' must be a whole number from 1 to '+maximum+'.';
+    }
+    return '';
+  },
+
   importReceipt(items,retained) {
     const dlg=document.createElement('dialog'), title=document.createElement('h2'), list=document.createElement('ol'), ok=document.createElement('button');
     dlg.id='import-receipt';
@@ -257,6 +278,7 @@ window.MissyBrowser = Object.freeze({
     const rgba = new Uint8ClampedArray(engine.HEAPU8.buffer, pointer, w * h * 4);
 
     canvas.getContext('2d').putImageData(new ImageData(rgba, w, h), 0, 0);
+    if(canvas.hasAttribute('data-read-lens'))canvas.dispatchEvent(new Event('missy-frame'));
 
   },
 

@@ -1,4 +1,4 @@
-# MISSY P10t offline copies
+# MISSY P10w offline copies
 
 ## Recovering a simulation
 

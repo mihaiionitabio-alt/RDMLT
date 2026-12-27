@@ -409,7 +409,7 @@ contains
       tw=text_width(lab(1:split-1),split-1)
       call draw_text(lab(1:split-1),split-1,max(0,nint(cfg(7)+cfg(9)/2)-tw/2),h-19,col(4),0)
       tw=text_width(lab(split+1:nl),nl-split)
-      call draw_text(lab(split+1:nl),nl-split,0,nint(cfg(8)+cfg(10)/2)+tw/2,col(4),1)
+      call draw_text(lab(split+1:nl),nl-split,max(0,nint(cfg(7))-80),nint(cfg(8)+cfg(10)/2)+tw/2,col(4),1)
     end if
     if(best>0) then
       call aa_line(rx,clip(2),rx,clip(4),col(5),1.0_c_double,.false.,clip)

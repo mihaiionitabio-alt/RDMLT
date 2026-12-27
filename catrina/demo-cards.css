@@ -77,11 +77,12 @@
 #experiment .large .coverage{width:min(90%,54em);margin:auto}
 #experiment .panes{grid-template-rows:minmax(16em,1.3fr) minmax(12em,1fr)}
 #run-sop,#run-sop-view{font:clamp(16px,1vw,38px) "Segoe UI",sans-serif}
-#run-sop{position:fixed;top:16%;right:19%;z-index:5;background:#9de4e4;color:#191321;border:none;border-radius:2em;padding:.4em 1em;cursor:pointer}
+#review-tools #run-sop{background:var(--ms-secondary);color:var(--ms-bg)}
+#review-tools #download-submitted{background:var(--ms-action);color:var(--ms-bg)}
 #run-sop-view{width:85vw;height:83vh;background:#191321;color:#f8edf7;border:1px solid #ba90bd}
 #run-sop-view header{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#30243c;padding:.5em}
 #run-sop-view button{background:#ffbc90;border-radius:2em;padding:.45em 1em;font:inherit}
-#run-sop-view pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85em}
+#run-sop-view pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:max(16px,.85em)}
 #run-sop-view::backdrop{background:#090610dd}
 
 #demo-files .actions .demo-qc{background:#d6b3df;color:#251625}

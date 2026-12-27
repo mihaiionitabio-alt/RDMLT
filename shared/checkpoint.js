@@ -121,16 +121,38 @@ function validWellEvent(event){
  return Array.isArray(event)?event.length===2&&[1500,1501,1502,1503,1505,1506].includes(event[0])&&
   [-1,0,1].includes(event[1]):Number.isFinite(event)&&event>0;
 }
-function plausible(key,value){
- if(!value||typeof value!=='object')return false;
- if(key==='r2')return value.format===1&&typeof value.build==='string'&&/^[a-f0-9]{64}$/.test(value.build)&&
-   vector(value.state,12)&&boundedList(value.steps,1000000)&&value.steps.length>0&&value.steps.every(validInstrumentStep);
- return key==='catrina'&&boundedList(value.runs,8)&&value.runs.every(r=>r&&Number.isInteger(r.demo)&&r.demo>=0&&r.demo<=6&&
-   (r.demo!==0||profile(r.profile,true))&&(r.stopped===undefined||typeof r.stopped==='boolean')&&
-   vector(r.started,16)&&vector(r.state,16)&&boundedList(r.ticks,500000)&&r.ticks.every(t=>Number.isFinite(t)&&t>0))&&
-   (value.well?profile(value.well.profile,true)&&boundedList(value.well.events,100000)&&
-    value.well.events.every(validWellEvent)&&vector(value.well.state,15):value.runs.length>0);
+function structureError(key,value){
+ if(!value||typeof value!=='object')return 'Expected a simulation object.';
+ const field=(record,name,path)=>Object.hasOwn(record,name)?
+   'Invalid '+path+name+'.':'Missing '+path+name+'.';
+ if(key==='r2'){
+  if(value.format!==1)return field(value,'format','R2 ');
+  if(typeof value.build!=='string'||!/^[a-f0-9]{64}$/.test(value.build))return field(value,'build','R2 ');
+  if(!vector(value.state,12))return field(value,'state','R2 ');
+  if(!boundedList(value.steps,1000000)||!value.steps.length)return field(value,'steps','R2 ');
+  const bad=value.steps.findIndex((step,index)=>!validInstrumentStep(step,index));
+  return bad<0?'':'Invalid R2 step '+(bad+1)+'.';
+ }
+ if(key!=='catrina')return 'Unknown simulation workspace.';
+ if(!boundedList(value.runs,8))return field(value,'runs','CATRINA ');
+ for(const [index,run] of value.runs.entries()){
+  const path='CATRINA run '+(index+1)+' ';
+  if(!run||!Number.isInteger(run.demo)||run.demo<0||run.demo>6)return 'Invalid '+path+'demo.';
+  if(run.demo===0&&!profile(run.profile,true))return field(run,'profile',path);
+  if(run.stopped!==undefined&&typeof run.stopped!=='boolean')return field(run,'stopped',path);
+  if(!vector(run.started,16))return field(run,'started',path);
+  if(!vector(run.state,16))return field(run,'state',path);
+  if(!boundedList(run.ticks,500000)||!run.ticks.every(t=>Number.isFinite(t)&&t>0))return field(run,'ticks',path);
+ }
+ if(value.well){
+  const well=value.well,path='CATRINA well ';
+  if(!profile(well.profile,true))return field(well,'profile',path);
+  if(!boundedList(well.events,100000)||!well.events.every(validWellEvent))return field(well,'events',path);
+  if(!vector(well.state,15))return field(well,'state',path);
+ }else if(!value.runs.length)return 'Expected a CATRINA run or well.';
+ return '';
 }
+function plausible(key,value){return !structureError(key,value)}
 async function exportRecord(key){
  assertKey(key);
  const hit=await inspect(key,await access(key),'v1',true);
@@ -154,7 +176,8 @@ async function importRecord(key,data,engine){
  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
  const record={body:bytes,kind,saved,version,digest};
  const hit=await inspect(key,{current:record},'v1');
- if(!plausible(key,hit.value))throw Error('Unsupported simulation structure.');
+ const reason=structureError(key,hit.value);
+ if(reason)throw Error(reason);
  if(key==='r2'&&engine&&hit.value.build!==engine)throw Error('This backup requires a different R2 engine.');
  const row=await access(key,current=>{
   if(current.current||current.previous)throw Error('A saved simulation already exists. No data overwritten.');

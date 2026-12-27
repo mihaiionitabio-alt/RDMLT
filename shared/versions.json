@@ -1,14 +1,14 @@
 {
- "oi": "OI15.29-P10t",
+ "oi": "OI15.32-P10w",
  "update": 162,
  "siteFiles": 641,
- "payloadSha256": "759b911213db89d6a4ad42ab807565f48f56327b29c65495b86a22860275f861",
+ "payloadSha256": "cea639fc5f7373db0b109d0edb78e7e8674409b225cc2be7db998be056fe3ded",
  "components": [
   {
    "name": "Console and navigation",
-   "vi": "2.28",
+   "vi": "2.31",
    "files": 71,
-   "sha256": "19648902f201de6dacdbe305449f007766596d86641aee6cba88aff804767b24",
+   "sha256": "eb1d6bfcadde767a001f4796f51f04fee8282a3e3c6773b7ad60131e3eb6ef7a",
    "depends": [],
    "paths": [
     "NAMES.md",
@@ -86,9 +86,9 @@
   },
   {
    "name": "MISSY analysis",
-   "vi": "5.29",
+   "vi": "5.32",
    "files": 53,
-   "sha256": "cd69a4dbed247be0f027da0d25a16fdb1f4742cb80669534f2d44d70caf38962",
+   "sha256": "53285302e8dc00f4e702a49d90adf8c18a15b14e29fd93a783e4cc49f74248e4",
    "depends": [],
    "paths": [
     "investigations/analysis-steps.js",
@@ -148,9 +148,9 @@
   },
   {
    "name": "MISSY IXO IQ",
-   "vi": "3.16",
+   "vi": "3.17",
    "files": 2,
-   "sha256": "52c3e7edad0dea1a14800de1d1fd5a445d0763c61faf4b378741f922445ab179",
+   "sha256": "f241e41018133411974f1a477393bbe103a66388050b74a2ae8cd598b77e5815",
    "depends": [],
    "paths": [
     "lightcycler/LightCycler480_Instrument_QC_Verification_Improved.html",
@@ -159,9 +159,9 @@
   },
   {
    "name": "R2 workspace",
-   "vi": "1.24",
+   "vi": "1.27",
    "files": 42,
-   "sha256": "97c33389a08a277444d29d86874cd6cfd3fa822cbdec2c3c0e69123f755c7970",
+   "sha256": "88a22b519c9e75370bad6ed0787d7f809bdb09602db2469bb12e70657e6ee912",
    "depends": [],
    "paths": [
     "r2/LICENSE",
@@ -210,9 +210,9 @@
   },
   {
    "name": "CATRINA workspace",
-   "vi": "1.10",
+   "vi": "1.13",
    "files": 388,
-   "sha256": "0d5533b8a61a9bf7766598780f102bb5d2230f49381e55e7a140cc38bfdabe46",
+   "sha256": "fb0756bf0c7bc24a6b811f9e6ca5d517454276ee4241f379d4367e24bce10483",
    "depends": [],
    "paths": [
     "catrina/LICENSE",
@@ -607,9 +607,9 @@
   },
   {
    "name": "R2 Fortran",
-   "vi": "1.17",
+   "vi": "1.18",
    "files": 38,
-   "sha256": "05960ec5afdae7df37ed511b6c326f5ebdec20c03bf41bf6617ff3c2a1fcf038",
+   "sha256": "5a334cbac638575fd528f9a3808d73e5829d40ea20168685dbd16c3b0697e998",
    "depends": [
     "profile_codec"
    ],
@@ -656,9 +656,9 @@
   },
   {
    "name": "CATRINA Fortran",
-   "vi": "1.16",
+   "vi": "1.17",
    "files": 33,
-   "sha256": "006b4c93f9e2a15674ec7fb2c23f3523f30598a393702508e60117d9418d4af3",
+   "sha256": "50a0d47c611cb245525fb787bde4f0d2c2299f9c77f6dcdad1bfa0594beab62f",
    "depends": [
     "profile_codec"
    ],
@@ -700,9 +700,9 @@
   },
   {
    "name": "Shared alerts",
-   "vi": "4.28",
+   "vi": "4.31",
    "files": 6,
-   "sha256": "d3e765ef899dccc638a799ae56b09f467f1c39fb4a59e73a20b7d3ad60b340f1",
+   "sha256": "d186fd8d15f659e132e4171aeaaf0184700a4603025b0805e539d0b8e30cb639",
    "depends": [],
    "paths": [
     "ALERTS.md",

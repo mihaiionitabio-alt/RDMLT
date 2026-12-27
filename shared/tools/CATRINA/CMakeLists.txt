@@ -31,6 +31,11 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/wasm-product.json" AND NOT IS_DIRECTORY "
     foreach(check IN ITEMS profile_codec_check cq_variation_check ui_display_check well_command_check)
       add_executable(${check} tests/${check}.f90)
       target_link_libraries(${check} PRIVATE missy_native)
+      # The demo replay creates a full-run temporary. Reserve stack space on
+      # MinGW for this test only, without changing browser memory or host limits.
+      if(MINGW AND check STREQUAL "cq_variation_check")
+        target_link_options(${check} PRIVATE "-Wl,--stack,67108864")
+      endif()
       if(check STREQUAL "well_command_check")
         target_compile_options(${check} PRIVATE -ffpe-trap=invalid,zero,overflow)
       endif()

@@ -93,12 +93,17 @@ window.bindR2Examination=function(engine,canvas,redraw) {
     const sets=[...state.measurements.map(m=>({pts:m.points.map(projected),label:m.label})),
       ...state.pins.map((p,i)=>({pts:[projected(p)],label:'Pin '+(i+1)})),
       {pts:state.pending.map(projected),label:''}].filter(a=>a.pts.length && a.pts.every(p=>p));
-    const key=JSON.stringify([sets,w,h,g.left,g.top,g.scale]);
+    const port=document.getElementById('native-viewport');
+    const clip=port?.classList.contains('is-reading')?port.getBoundingClientRect():null;
+    const inset=clip?[Math.max(0,clip.top-g.top),Math.max(0,g.left+w*g.scale-clip.right),
+      Math.max(0,g.top+h*g.scale-clip.bottom),Math.max(0,clip.left-g.left)]:[0,0,0,0];
+    const key=JSON.stringify([sets,w,h,g.left,g.top,g.scale,inset]);
     if(key===overlayKey)return;overlayKey=key;
     if(!sets.length){hideAnnotations();return;}
     viewport.style.display='block';
     if(viewport.width!==w || viewport.height!==h){viewport.width=w;viewport.height=h;}
     Object.assign(viewport.style,{left:g.left+'px',top:g.top+'px',width:w*g.scale+'px',height:h*g.scale+'px'});
+    viewport.style.clipPath='inset('+inset.map(value=>value+'px').join(' ')+')';
     const ctx=viewport.getContext('2d');ctx.clearRect(0,0,w,h);
     ctx.font=Math.max(16,Math.round(h/66))+'px sans-serif';ctx.lineWidth=Math.max(2,h/500);ctx.lineJoin='round';
     for(const {pts,label} of sets){
@@ -247,6 +252,8 @@ window.bindR2Examination=function(engine,canvas,redraw) {
   addEventListener('keydown',e=>{if(!state||engine._native_editing?.()||e.ctrlKey||e.altKey||e.metaKey)return;
     if((e.key==='Backspace'||e.key==='Escape')&&state.mode==='inspect'&&popBoard()){e.preventDefault();e.stopImmediatePropagation();return;}
     const mode={m:'distance',p:'pin',s:'section',Escape:'inspect'}[e.key];if(mode && (mode!=='inspect'||state.mode!=='inspect')){e.preventDefault();e.stopImmediatePropagation();command('mode',mode);}},true);
+  canvas.addEventListener('missy-viewport',paint);
+  new ResizeObserver(paint).observe(canvas);
   sync.scene=()=>native(0).ok;
   return sync;
 };

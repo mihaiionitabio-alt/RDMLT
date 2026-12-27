@@ -45,6 +45,59 @@
   function restoreRoute(state){
     engine.HEAP32.set(state,routePtr/4);engine._native_route(1,routePtr);
   }
+  const readerViewport=document.getElementById('native-viewport');
+  let inSettings=false, resizeRequest=0, lastFit='';
+  function settingsOverlap(){
+    // Read the native hit regions after a reflow. Some cases have six rows,
+    // others only two. The Fortran layout supplies the positions of both the
+    // editable values and their Save settings footer.
+    const capacity=5+7*200, ptr=engine._malloc(capacity*4);
+    if(!ptr)return null;
+    try{
+      engine._native_probe(ptr,capacity);
+      const values=engine.HEAP32, header=ptr>>>2, count=Math.min(200,values[header+1]);
+      let lastValue=-Infinity, firstSave=Infinity;
+      for(let i=0;i<count;i++){
+        const start=header+5+i*7, action=values[start], y=values[start+3];
+        if(action===30)lastValue=Math.max(lastValue,y+values[start+5]);
+        if(action===12)firstSave=Math.min(firstSave,y);
+      }
+      return Math.max(0,lastValue+8-firstSave);
+    }finally{engine._free(ptr);}
+  }
+  function fitInstrument(){
+    resizeRequest=0;
+    if(!engine || !readerViewport || !readerViewport.classList.contains('is-reading'))return;
+    // Scrollbars and paint zoom must not change the instrument's logical layout.
+    const availableWidth=readerViewport.offsetWidth, availableHeight=readerViewport.offsetHeight;
+    if(!availableWidth || !availableHeight)return;
+    const key=[availableWidth,availableHeight,inSettings].join('/');
+    if(lastFit===key)return;
+    lastFit=key;
+    let height=Math.min(1080,Math.max(800,Math.round(availableHeight/1.35)));
+    const widthFor=h=>Math.min(1920,Math.max(1440,Math.round(h*availableWidth/availableHeight)));
+    engine._native_event(5,widthFor(height),height,0);
+    if(inSettings){
+      const overlap=settingsOverlap();
+      // Additional vertical room is shared between the two native card rows.
+      if(overlap===null || overlap>0){
+        height=overlap===null?1080:Math.min(1080,height+2*(overlap+1));
+        engine._native_event(5,widthFor(height),height,0);
+      }
+    }
+    MissyBrowser.blit(engine,canvas);
+  }
+  function queueFit(){
+    if(!resizeRequest)resizeRequest=requestAnimationFrame(fitInstrument);
+  }
+  function observeSettingsPage(){
+    if(!capturePtr || !readerViewport)return;
+    engine._native_status(capturePtr);
+    const showingSettings=engine.HEAP32[capturePtr>>>2]===7;
+    if(showingSettings===inSettings)return;
+    inSettings=showingSettings;
+    queueFit();
+  }
   function recordRoute(){
     if(!routePtr || visit===null || pending!==null)return;
     engine._native_route(0,routePtr);
@@ -149,6 +202,7 @@
   function requests(){
     if(recovery?.replaying)return;
     recordRoute();
+    observeSettingsPage();
     examine();
     const detail=engine._native_visual_detail()||examine.scene?.()||0;
     if(inConsole && detail!==lastDetail){
@@ -297,7 +351,16 @@
       }
       requests();
     });
-    if(inConsole)engine._native_event(5,1920,1080,0);else MissyBrowser.bindResize(engine);
+    if(readerViewport){
+      const sizeObserver=new ResizeObserver(queueFit);
+      sizeObserver.observe(readerViewport);
+      document.addEventListener('visibilitychange',queueFit);
+      queueFit();
+    }else if(inConsole){
+      engine._native_event(5,1920,1080,0);
+    }else{
+      MissyBrowser.bindResize(engine);
+    }
     const faults = new Map(Object.entries({cooling:11, led:6, noise:9}));
     const faultId = faults.get(new URLSearchParams(location.search).get('fault-game'));
     if (faultId) engine._native_event(11,0,0,faultId);
@@ -314,7 +377,9 @@
           if(/[.]json$/i.test(file.name)&&lead!==123)status='Refused. Expected a JSON profile object.';
           else if(lead===123&&!/[.]json$/i.test(file.name))status='Refused. JSON configuration requires an explicit .json profile.';
           else if(lead===123){
-            input(bytes,'_native_file');status=engine._native_import_status()===0?'Profile applied':'Refused. Profile was not applied.';
+            input(bytes,'_native_file');
+            status=engine._native_import_status()===0?'Profile applied':
+              'Refused. '+(MissyBrowser.profileIssue(bytes,'r2')||'Profile was not applied.');
           }else status=input(bytes,'_native_import_run')===1?'Run filed':refusal();
         }catch(e){status=String(e.message||e)}
         items.push({name:file.name,status});

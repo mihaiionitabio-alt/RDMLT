@@ -7,7 +7,7 @@ button,input,select{font:inherit;color:inherit;background:var(--control);border:
 button,select,label{cursor:pointer}button:disabled{opacity:1;color:var(--muted);background:var(--panel);border:1px dashed var(--edge);cursor:default}
 button:hover:not(:disabled),button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
 button:focus-visible,input:focus-visible,select:focus-visible,label:focus-within{outline:3px solid var(--focus);outline-offset:2px}
-.chip{display:flex;align-items:center;justify-content:center;gap:.45em;position:fixed;right:.4em;top:2px;z-index:2147483647;font:600 clamp(14px,.55vw,21px)/1.1 system-ui;background:var(--panel);color:var(--ink);min-height:44px;padding:.3em .6em;border-radius:.65em;border-color:var(--edge);box-shadow:0 2px 6px var(--shade)}
+.chip{display:flex;align-items:center;justify-content:center;gap:.45em;position:fixed;right:.4em;top:var(--alert-top,2px);bottom:var(--alert-bottom,auto);z-index:2147483647;font:600 clamp(14px,.55vw,21px)/1.1 system-ui;background:var(--panel);color:var(--ink);min-height:44px;padding:.3em .6em;border-radius:.65em;border-color:var(--edge);box-shadow:0 2px 6px var(--shade)}
 .chip span:last-child{font-size:.92em;color:var(--muted)}.chip.muted{border-style:dashed}.chip.urgent{border:3px solid var(--w)}
 .chip i{height:.63em;width:.63em;border:2px solid var(--muted);border-radius:100%}.chip .online{background:var(--focus);border-color:var(--focus)}
 dialog{background:var(--bg);color:var(--ink);font:clamp(16px,.74vw,29px)/1.4 system-ui;width:100dvw;max-width:none;max-height:none;height:100dvh;inset:0;margin:0;padding:0 clamp(12px,2vw,100px);border:0;border-top:.2em solid var(--accent)}

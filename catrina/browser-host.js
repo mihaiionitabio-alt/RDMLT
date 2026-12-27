@@ -107,6 +107,8 @@
   function input(bytes, entry) {
     const result = MissyBrowser.input(engine, bytes, entry);
     if ((entry === '_native_therapy_file' || entry === '_native_optical_file') && result !== 1) {
+      const issue=entry==='_native_therapy_file'&&MissyBrowser.profileIssue(bytes,'catrina');
+      if(issue)throw Error(issue);
       throw Error('Fortran rejected the profile or measurements: check limits, identifiers and history capacity. No invalid data were accepted.');
     }
   }
@@ -185,20 +187,21 @@
   }
   const sopButton=document.createElement('button'),sopView=document.createElement('dialog');
   sopButton.id='run-sop';sopButton.hidden=true;sopButton.textContent='View SOP JSON';
-  sopView.id='run-sop-view';
+  sopView.id='run-sop-view';sopView.setAttribute('aria-label','Experiment SOP');
   sopView.innerHTML='<header><strong>Experiment SOP</strong><button>Back</button></header><pre></pre>';
   const downloadSource=document.createElement('button');
   downloadSource.id='download-submitted';
   downloadSource.hidden=true;
   downloadSource.textContent='Download original file';
-  downloadSource.style.cssText='position:fixed;top:24%;right:19%;z-index:5;font:clamp(16px,1vw,38px) Segoe UI,sans-serif;background:#ffbc90;color:#191321;border:none;border-radius:2em;padding:.4em 1em;cursor:pointer';
   downloadSource.onclick=()=>{
     const file=submittedFiles.get(chosenRun());if(!file)return;
     const link=document.createElement('a');
     link.download=file.name;link.href=URL.createObjectURL(file);
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   };
-  document.body.append(sopButton,sopView,downloadSource);
+  // Keep file actions outside the native source table at every zoom level.
+  document.getElementById('review-tools').prepend(sopButton,downloadSource);
+  document.body.append(sopView);
   sopView.querySelector('button').onclick=()=>sopView.close();
   sopButton.onclick=()=>{
     const sop=sourceRuns.get(chosenRun());if(!sop)return;
@@ -391,8 +394,39 @@
         platformState();
       }
       if(request===14)helpBtn.click();
-      if(request===16){const q=engine._native_reference_url(),n=engine._native_reference_url_size(),u=decoder.decode(engine.HEAPU8.subarray(q,q+n));if(/^https?:\/\//i.test(u))window.open(u,'_blank','noopener,noreferrer');}
-      
+      if(request===16){
+        const ptr=engine._native_reference_url(), size=engine._native_reference_url_size();
+        const url=decoder.decode(engine.HEAPU8.subarray(ptr,ptr+size));
+        const citations=Array.from(sourceList.querySelectorAll('[data-citation-source]'))
+          .filter(item=>item.dataset.citationSource===url);
+        if(!url || !citations.length){
+          if(!sourceList.open)sourceList.showModal();
+          sourceList.querySelector('ol').scrollTop=0;
+          continue;
+        }
+        const dialog=document.createElement('dialog');
+        dialog.id='local-source-citation';
+        dialog.setAttribute('aria-labelledby','local-citation-heading');
+        dialog.style.cssText='max-width:min(82vw,65ch);max-height:80vh;overflow:auto;overflow-wrap:anywhere;background:#18131c;color:#eee3ef;border:1px solid #956e94;padding:1.4em;font:clamp(17px,1.05vw,30px)/1.5 system-ui';
+        const heading=document.createElement('h2');
+        heading.id='local-citation-heading';
+        heading.textContent=citations.length>1?'Citations for this source':'Source citation';
+        dialog.append(heading);
+        for(const item of citations){
+          const citation=document.createElement('p');
+          citation.textContent=item.textContent;
+          dialog.append(citation);
+        }
+        const close=document.createElement('button');
+        close.textContent='Back';
+        close.style.font='inherit';
+        close.addEventListener('click',()=>dialog.close());
+        dialog.addEventListener('close',()=>{dialog.remove();canvas.focus();},{once:true});
+        dialog.append(close);
+        document.body.append(dialog);
+        dialog.showModal();
+      }
+
       if(request===2)MissyBrowser.download(engine,decoder,sourceRuns.has(chosenRun())?null:generatedSlots.get(chosenRun()));
     }
   }
@@ -474,8 +508,8 @@
   ];
   const help=document.createElement('div');
   help.style.cssText='position:fixed;inset:0;z-index:120;display:none;background:rgba(10,6,9,.94);color:#f3e0ea;'+
-    'font:16px system-ui,sans-serif;padding:4vh 5vw;box-sizing:border-box;overflow:auto';
-  document.body.append(help);
+    'font:clamp(17px,1vw,32px)/1.45 system-ui,sans-serif;padding:4vh 5vw;box-sizing:border-box;overflow:auto';
+  help.id='voice-reference';document.body.append(help);
   const helpBtn=document.createElement('button');
   helpBtn.textContent='?';
   helpBtn.title='Sound, voice commands and the command list';
@@ -493,9 +527,9 @@
     help.innerHTML='<h2 style="color:#ff9b64;margin:0 0 6px">Sound and voice commands</h2>'+
       '<p style="color:#c99acb;margin:0 0 18px">Continuous English commands run locally. Say Missy or Computer followed by a command. Listening pauses during narration. Use Stop or Esc to interrupt. Nothing is recorded or stored by MISSY CATRINA.</p>'+
       (note?'<p style="color:#ffd27a">'+esc(note)+'</p>':'')+
-      '<p><b>Say</b> any of these, or click the matching control:</p><ul style="columns:2;line-height:1.7">'+
+      '<p><b>Say</b> any of these, or click the matching control:</p><ul style="columns:26em 2;line-height:1.7">'+
       COMMANDS.map(c=>'<li><b>'+esc(c[0].split('|')[0])+'</b> — '+esc(c[3])+
-        '<span style="color:#9b8a96"> ('+esc(c[0].split('|').slice(1).join(', '))+')</span></li>').join('')+
+        '<span style="color:#cebbcc"> ('+esc(c[0].split('|').slice(1).join(', '))+')</span></li>').join('')+
       '</ul><p style="color:#c99acb">Sound cues: a soft click when a value is accepted, a rising pair when a run starts, '+
       'a higher pair when it finishes, a low buzz when an entry is refused, and a two-note alert for a plate-capacity warning.</p>'+
       '<p><button id="sound-toggle" style="margin-right:10px">sound: '+(soundOn?'on':'off')+'</button>'+
@@ -1013,7 +1047,8 @@
   // Keyboard activation and assistive technologies can issue clicks without a pointer sequence.
   pauseSurface.addEventListener('click',e=>{if(e.detail===0)parent.postMessage({type:'shell-reveal'},'*');});
   addEventListener('keydown',e=>{
-    if(!projecting || (e.code!=='Space' && e.key!=='Escape'))return;
+    if(!projecting || (e.code!=='Space' && e.key!=='Escape') ||
+       document.querySelector('dialog[open]') || (e.code==='Space' && e.target?.closest('button:not(#scene-pause),a,area')))return;
     e.preventDefault();e.stopImmediatePropagation();
     if(e.repeat)return;
     if(e.key==='Escape')parent.postMessage({type:'shell-escape'},'*');
@@ -1112,6 +1147,7 @@
   const directEntry=inConsole && new URLSearchParams(location.search).has('direct');
   let pollDestination;
   const reviewTools=document.getElementById('review-tools');
+  const qcReview=document.getElementById('qc-open'), roleReview=document.getElementById('role-settings');
   let demoPage=false;
   if(parent!==self && location.search.includes('workbench'))addEventListener('message',e=>{
     if(e.source!==parent || e.data?.type!=='workbench-back')return;
@@ -1137,11 +1173,25 @@
       }else canvas.focus();
     }
   });
-  let workbenchState=0, homeLayout=false, initializing=false;
+  let workbenchState=0, workbenchPage=0, compactRows=false, initializing=false;
   function fitWorkbench(){
-    if(!homeLayout){engine._native_event(5,innerWidth,innerHeight,0);return;}
-    const w=Math.min(1920,Math.max(1600,innerWidth));
-    const h=Math.round(Math.max(920,Math.min(1160,w*innerHeight/innerWidth)));
+    // Native logical dimensions, not CSS magnification. On page 100 the last
+    // rail ends at y=778, followed by a status line at height-25. On 101
+    // draw_therapy_page chooses its larger value glyphs for rows >=42 tall.
+    // Avoid allocating an 8K buffer on a 4K monitor or crowding the input rows.
+    const host=document.getElementById('native-viewport');
+    const extent=host?.clientHeight || Math.max(1,innerHeight-reviewTools.offsetHeight);
+    let w=1920,h=1080;
+    if(workbenchPage===100 && innerWidth<3000){
+      w=Math.max(1600,Math.min(1920,Math.round(824*innerWidth/extent)));
+      h=Math.max(824,Math.min(1080,Math.round(w*extent/Math.max(1,innerWidth))));
+    }else if(workbenchPage===101 && innerWidth<3000){
+      h=1024;
+    }else if(compactRows && innerWidth<3000){
+      // A seven-channel matrix ends at y=708. Keep its three notes and
+      // action row clear. Unmapped user files retain the taller source table.
+      w=1760;h=900;
+    }
     engine._native_event(5,w,h,0);
   }
   // Compare history only across a synchronous simulation tick. Importing,
@@ -1411,15 +1461,25 @@
         demoPage=canBack;
         parent.postMessage({type:'demo-page',open:demoPage},'*');
       }
-      const home=page===100 || (parent!==self && page===101);
-      if(home!==homeLayout){homeLayout=home;fitWorkbench();}
+      const compact=page===119 || (page===102 && selectedSlot>0 &&
+        (generatedSlots.has(selectedSlot) || syntheticArchives.has(submittedFiles.get(selectedSlot))));
+      if(page!==workbenchPage || compact!==compactRows){
+        workbenchPage=page;compactRows=compact;fitWorkbench();
+      }
     }
     const locationCode=engine._native_console_location();
-    const hideReview=!homeLayout || initializing || inConsole && location.search.includes('console-story') || locationCode>=1 && locationCode<=9;
-    if(following && locationCode>=1 && locationCode<=9){following=false;parent.postMessage({type:'story-restored'},'*');}
-    if(reviewTools.hidden!==hideReview){
-      if(hideReview && reviewTools.contains(document.activeElement))canvas.focus();
+    const isChapter=locationCode>=1 && locationCode<=9;
+    if(following && isChapter){following=false;parent.postMessage({type:'story-restored'},'*');}
+    // Projection has its own camera controls. Keep the reader on ordinary
+    // workbench and structure views without exposing unrelated QC actions.
+    const hideReview=initializing || (inConsole && isChapter) || (!workbenchState && !inConsole);
+    const hideQC=workbenchPage!==100 && !(parent!==self && workbenchPage===101);
+    if(reviewTools.hidden!==hideReview || qcReview.hidden!==hideQC){
+      if((hideReview && reviewTools.contains(document.activeElement)) ||
+         (hideQC && [qcReview,roleReview].includes(document.activeElement)))canvas.focus();
+      qcReview.hidden=roleReview.hidden=hideQC;
       reviewTools.hidden=hideReview;
+      if(!hideReview && workbenchState)fitWorkbench();
     }
     if(pollDestination)pollDestination();
     if(selectedPart && engine._native_console_location()!==partChapter)clearPart();

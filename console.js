@@ -104,11 +104,12 @@ function placeShellNotice(){
  if(notice.parentElement!==container)container.append(notice);
 }
 document.addEventListener('close',()=>{if(!$('shell-notice').hidden)placeShellNotice();},true);
-function announce(level,message,action='',cause=''){
+function announce(level,message,action='',cause='',dismissOn=''){
  placeShellNotice();
  const notice=$('shell-notice');
  const prefix=level==='warning'?'Warning':level==='caution'?'Caution':'Advisory';
  notice.dataset.level=level;
+ notice.dataset.dismissOn=dismissOn;
  notice.replaceChildren();
  for(const [part,value] of [['condition',prefix+' · '+message],['action',action],['cause',cause]]){
    if(!value)continue;
@@ -127,6 +128,8 @@ function toggleAlertAudio(){
 }
 function openModal(id){
  const next=$(id);
+ const notice=$('shell-notice');
+ if(notice.dataset.dismissOn===id){clearTimeout(noticeTimer);notice.hidden=true;}
  for(const d of document.querySelectorAll('dialog[open]'))if(d!==next)d.close();
  if(!next.open)next.showModal();
  if(id!=='loading')sync();
@@ -267,7 +270,7 @@ async function readStorage(){
  try{
    const root=new URL('./',location.href);
    const names=await caches.keys();
-   const key=part=>'missy-'+part+'-v162-p10t:'+root.pathname;
+   const key=part=>'missy-'+part+'-v162-p10w:'+root.pathname;
    let marker,pending=false;
    for(const kind of ['control','rescue']){
      if(!names.includes(key(kind)))continue;
@@ -295,7 +298,7 @@ async function readStorage(){
  }catch{show('unavailable','Storage check unavailable. Open Install and repair.')}
 }
 function statusSnapshot(){
- return {build:'OI15.29-P10t',captured:new Date().toISOString(),browserOnline:navigator.onLine,
+ return {build:'OI15.32-P10w',captured:new Date().toISOString(),browserOnline:navigator.onLine,
   storage:storageState,background:copyField.textContent,downloadKiBs:speeds,progress:$('transfer-detail').hidden?'':$('transfer-summary').textContent,preparationPaused:pauseWarmup,workspaces:Array.from(workspaceNames,workspaceStatus),
   recent:startupEvents.slice()};
 }
@@ -573,7 +576,7 @@ async function copyTick(){
    copyText('Checking saved site…');
    const tools=await import('./recovery/install.js');
    if(blockedCopy())return;
-   if(!tools.QuietInstaller || tools.BUILD!=='OI15.29-P10t')throw Error('version');
+   if(!tools.QuietInstaller || tools.BUILD!=='OI15.32-P10w')throw Error('version');
    const state=await tools.savedState();
    if(state.installed==='complete'){
      const full=await tools.inventory();
@@ -823,12 +826,27 @@ function autoQC(visitId){
  const latest=qcGroups.at(-1);
  if(active==='analysis'&&!admission&&!transfer&&latest?.pending)qcStart(latest);
 }
-async function rememberVirtual(module,bytes){
- const archive=await openArchive(bytes),xml=await archive.get('rdml_data.xml'),sop=await archive.text('analysis/missy.sop.json');
- if(!xml||!sop)throw Error('Missing RDML or embedded QC profile');
- const profile=JSON.parse(sop),doc=new DOMParser().parseFromString(new TextDecoder().decode(xml),'application/xml');
+async function readQCInputs(archive,name){
+ const xml=await archive.get('rdml_data.xml');
+ if(!xml)throw Error('Missing RDML file (rdml_data.xml) in '+name);
+ const sop=await archive.text('analysis/missy.sop.json');
+ if(sop===null)throw Error('Missing SOP profile (analysis/missy.sop.json) in '+name);
+ let profile;
+ try{profile=JSON.parse(sop);}catch{throw Error('Invalid SOP profile JSON in '+name);}
+ const schema=profile?.schema,supported='qpcr-sop-profile/1';
+ if(typeof schema!=='string'||!schema.trim())throw Error('Missing or invalid SOP schema in '+name);
+ if(schema!==supported){
+  const version=/^[\w./-]{1,60}$/.test(schema)?' '+schema:'';
+  throw Error('Unsupported SOP schema'+version+' in '+name+'. Expected '+supported+'.');
+ }
+ return {xml,sop,profile};
+}
+async function rememberVirtual(module,bytes,name){
+ const archive=await openArchive(bytes);
+ const {xml,sop,profile}=await readQCInputs(archive,name||'the generated run');
+ const doc=new DOMParser().parseFromString(new TextDecoder().decode(xml),'application/xml');
  const id=doc.querySelector('run')?.getAttribute('id');
- if(!id||doc.querySelector('parsererror')||doc.querySelectorAll('run').length!==1||profile.schema!=='qpcr-sop-profile/1')throw Error('Invalid virtual experiment or SOP JSON');
+ if(!id||doc.querySelector('parsererror')||doc.querySelectorAll('run').length!==1)throw Error('Invalid virtual experiment in '+(name||'the generated run'));
  const label=module==='r2'?'R2 F90':'CATRINA';
  let g=qcGroups.at(-1);
  if(!g||g.module!==module||g.sop!==sop||g.ids.includes(id)||g.batch.length>=8){
@@ -845,8 +863,10 @@ addEventListener('message',e=>{
  if(e.data?.type!=='generated-qc')return;
  const module=['catrina-home','r2'].find(k=>frames.get(k)?.contentWindow===e.source);
  if(!module)return;
- qcChain=qcChain.then(()=>rememberVirtual(module,new Uint8Array(e.data.bytes))).catch(err=>announce('caution','Virtual run unavailable in MISSY. '+err.message));
- if(active==='analysis'&&!admission&&!transfer)qcChain.then(()=>announce('advisory','New simulation ready. Choose Load generated runs or open Results.'));
+ qcChain=qcChain.then(async()=>{
+  await rememberVirtual(module,new Uint8Array(e.data.bytes),e.data.name);
+  if(active==='analysis'&&!admission&&!transfer)announce('advisory','New simulation ready. Choose Load generated runs or open Results.');
+ }).catch(err=>announce('caution','Virtual run unavailable in MISSY. '+err.message));
 });
 
 
@@ -910,8 +930,7 @@ $('qc-send').onclick=async()=>{
    $('qc-info').textContent='Checking archive '+(batch.length+1)+' of '+selected.length+' / '+r.name;
    await new Promise(resolve=>setTimeout(resolve,16));
    if(cancelled())return;
-   const z=await openArchive(r.bytes),profile=await z.text('analysis/missy.sop.json'),xml=await z.get('rdml_data.xml');
-   if(!xml||!profile||JSON.parse(profile).schema!=='qpcr-sop-profile/1')throw Error('Missing RDML or QC profile in '+r.name);
+   const {xml,sop:profile}=await readQCInputs(await openArchive(r.bytes),r.name);
    if(sop&&profile!==sop){
      const label=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),
        byte=>byte.toString(16).padStart(2,'0')).join('').slice(0,12);
@@ -976,9 +995,9 @@ function poolAdd(module,name,bytes,generatedSource=null){
    runPool.splice(i,1);
  }
  runPool.push({module,name,bytes,generatedSource,at:Date.now()});
- if(runPool.length<64||!$('bucket-limit').textContent)
- announce('advisory','Run captured: '+name+' ('+runPool.length+' in the bucket).','Open Settings · Run bucket to send it to another module.');
- const d=document.getElementById('run-bucket');if(d&&d.open)drawPool();
+ if($('run-bucket').open)drawPool();
+ else if(runPool.length<64||!$('bucket-limit').textContent)
+  announce('advisory','Run captured: '+name+' ('+runPool.length+' in the bucket).','Open Settings · Run bucket to send it to another module.','','run-bucket');
 }
 const examination=MissyExamination({send:data=>sendTo(active,data),context:()=>({module:active,destination:activeId}),reveal:revealControls,
  navigate:(module,id)=>{if(!native(module)||!entries(module).some(e=>e.id===id))return false;playing=false;visit(module,id);return true;},
@@ -1037,7 +1056,78 @@ function syncExamination(){
  $('scene-controls').setAttribute('aria-controls',modelTools?'exam-panel':'stage');
  $('scene-controls').setAttribute('aria-expanded',String(modelTools?examination.open:detail));
 }
+// The browser retains the original CSS layout and chart coordinates at each
+// scale. The surrounding toolbar stays in view, including when a dialog opens.
+const pageReader=(()=>{
+ const stage=$('stage'),tools=$('page-reader'),levels=[1,1.25,1.5,1.75,2,2.5,3];
+ const minus=$('page-minus'),plus=$('page-plus'),fit=$('page-fit');
+ const arrows=Array.from(tools.querySelectorAll('[data-move]'));
+ let step=0,x=0,y=0,key='',target=null;
+ function apply(){
+   const z=levels[step],max=(z-1)*100;
+   x=Math.min(max,Math.max(x,0));y=Math.min(max,Math.max(y,0));
+   stage.classList.toggle('zoom-page',step>0);
+   if(target){
+     target.style.scale=step?String(z):'';
+     target.style.translate=step?(-x*stage.clientWidth/100)+'px '+(-y*stage.clientHeight/100)+'px':'';
+   }
+   minus.disabled=step===0;plus.disabled=step===levels.length-1;
+   fit.textContent=step?Math.round(z*100)+'%':'Fit';
+   fit.setAttribute('aria-label',step?'Fit page, currently '+fit.textContent:'Fit page');
+   const edge={left:x===0,right:x===max,up:y===0,down:y===max};
+   for(const b of arrows)b.disabled=edge[b.dataset.move];
+ }
+ function zoom(at){
+   const ratio=levels[at]/levels[step];
+   x=(x+50)*ratio-50;y=(y+50)*ratio-50;
+   step=at;apply();
+ }
+ minus.onclick=()=>zoom(Math.max(0,step-1));
+ plus.onclick=()=>zoom(Math.min(levels.length-1,step+1));
+ fit.onclick=()=>zoom(0);
+ for(const b of arrows)b.onclick=()=>{
+   const [dx,dy]={left:[-20,0],right:[20,0],up:[0,-20],down:[0,20]}[b.dataset.move];
+   x+=dx;y+=dy;apply();
+ };
+ new ResizeObserver(()=>{if(step)apply();}).observe(stage);
+ let savedCue=null;
+ function showReader(show){
+   const next=show?frames.get(active):null;
+   const visitKey=active+'/'+activeId;
+   if(next!==target||key!==visitKey){
+     savedCue=null;step=x=y=0;apply();
+     key=visitKey;target=next;
+   }
+   tools.hidden=!next;
+ }
+ // Native focus scrolling cannot see the clipping outside the scaled story frame.
+ showReader.cue=open=>{
+   if(!target)return;
+   if(open && !savedCue)savedCue={step,x,y};
+   if(!open && savedCue){({step,x,y}=savedCue);savedCue=null;apply();}
+   const button=target.contentDocument?.querySelector(open?'#cue-detail button':'#cue-expand');
+   if(!button||!step||!stage.clientWidth||!stage.clientHeight)return;
+   const box=button.getBoundingClientRect(),frame=target.getBoundingClientRect();
+   const view=stage.getBoundingClientRect(),z=levels[step];
+   const offset=(lo,hi)=>lo<0?lo:Math.max(0,hi);
+   x+=100*offset(frame.left+box.left*z-view.left-10,frame.left+box.right*z-view.right+10)/stage.clientWidth;
+   y+=100*offset(frame.top+box.top*z-view.top-10,frame.top+box.bottom*z-view.bottom+10)/stage.clientHeight;
+   apply();
+ };
+ return showReader;
+})();
+function restoreNavigation(){
+ if(!document.body.classList.contains('native-expanded'))return;
+ document.body.classList.remove('native-expanded');
+ sendTo(active,{type:'native-restore'});
+}
+addEventListener('message',e=>{
+ if(e.data?.type!=='native-expand'||e.source!==frames.get(active)?.contentWindow||
+    !['r2','catrina','catrina-home'].includes(active))return;
+ document.body.classList.toggle('native-expanded',e.data.on===true);
+});
 function sync(){
+ document.body.classList.toggle('native-workspace',active==='r2'||active==='catrina-home');
  updateWorkspaceState();
  qcSelector.hidden=active!=="analysis"||!qcGroups.length;
  $('back').style.visibility=['catrina-home','r2'].includes(active) && frames.get(active)?.dataset.modal==='true'?'hidden':'';
@@ -1059,6 +1149,7 @@ function sync(){
    textIfChanged('overview-part-description',overviewPart.description);
  }else delete $('overview-inspection').dataset.part;
  $('transport').hidden=!chapter;
+ pageReader(['analysis','lc480','pilot','labs'].includes(active)||!!chapter);
  $('prev-chapter').disabled=!chapter||storyChapter()===1;
  $('next-chapter').disabled=!chapter||storyChapter()===9;
  if(!chapter || !detail)$('part-select-label').hidden=true;
@@ -1447,6 +1538,16 @@ function makeFrame(k,prepare=false){
    let inner='';try{inner=f.contentWindow.location.href;}catch(e){}
    if(inner==='about:blank'||f.dataset.failure||!verifyPage(k,f))return;
    f.dataset.document='yes';
+   if(k==='catrina'){
+     const dialog=f.contentDocument?.getElementById('cue-detail');
+     if(dialog){
+       // The dialog close event is queued. A keyboard user can reopen it first.
+       // Pan before paint and ignore stale messages from the previous opening.
+       const reveal=()=>{if(active===k&&frames.get(k)===f&&storyChapter())pageReader.cue(dialog.open)};
+       new MutationObserver(reveal).observe(dialog,{attributes:true,attributeFilter:['open']});
+       new ResizeObserver(()=>{if(dialog.open)reveal()}).observe(dialog);
+     }
+   }
    if(badge && badge.dataset.state==='loading')badge.querySelector('small').textContent=k==='analysis'?'Verifying':'Initializing';
    if(active===k && admission?.k===k)step(2,'Loaded the local '+routes[k][0]+' document');
    if(k==='analysis' && active===k)sendTo(k,{type:'shell-activate'});
@@ -1500,6 +1601,7 @@ function saveDeparture(discard){
  if(native(active)||active==='analysis')sendTo(active,{type:'shell-save-view',visit:entry.visit,discard});
 }
 function visit(k,id,push=true,popped=null,departure=null){
+ restoreNavigation();
  foreground();
  if(k==='catrina' && id==='catrina-home')k='catrina-home';
  storyActivity=0;
@@ -1654,9 +1756,11 @@ addEventListener('message',e=>{
    playing=false;sync();announce('caution','Chapter narration could not be loaded.','Reopen the chapter from the participant folder.');return;
  }
  if(d?.type==='shell-cue-detail' && active==='catrina'){
-   cueDetail=d.open===true;
+   const dialog=frames.get(active)?.contentDocument?.getElementById('cue-detail');
+   if(!storyChapter()||!dialog||dialog.open!==(d.open===true))return;
+   cueDetail=dialog.open;
    if(cueDetail)playing=false;
-   sync();return;
+   sync();pageReader.cue(cueDetail);return;
  }
  if(d?.type==='shell-cue-model' && active==='catrina' && storyChapter()){
    if(d.id==='markers' || entries('r2').some(view=>view.id===d.id)){
@@ -1729,6 +1833,7 @@ addEventListener('message',e=>{
  }
 });
 function openMenu(){
+ restoreNavigation();
  menuTopicCounts=new Map(r2TopicCounts);
  $('detail').hidden=active!=='catrina'||!/^ch[1-9]$/.test(activeId);$('detail').textContent=$('camera-tools').hidden?'Scene controls':'Close controls';clearTimeout(timer);clearTimeout(delayPanel);$('loading').close();browsed=groupOf(active);topic='All';drawMenu();if(!$('wheel').open)openModal('wheel');sync();$('modules').querySelector('[aria-pressed=true]')?.focus();}
 function resume(){visit(active,activeId,false);$('menu').focus();}
@@ -2177,6 +2282,7 @@ $('play').onclick=()=>{
 };
 $('wheel').oncancel=e=>{e.preventDefault();resume();};$('loading').oncancel=e=>{e.preventDefault();openMenu();};
 addEventListener('keydown',e=>{
+ if(alertPanelOpen())return;
  if(e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select'))return;
  if($('mode-picker').open||$('animal-settings').open||document.querySelector('dialog[open]:not(#wheel):not(#loading)'))return;
  if(examination.shortcut(e)){e.preventDefault();return;}
@@ -2203,8 +2309,10 @@ addEventListener('message',e=>{
 });
 
 addEventListener('keydown',e=>{
- if(document.querySelector('dialog[open]'))return;
- if(e.key==='Escape'){e.preventDefault();if(!e.repeat)escapeStory();}
+ if(alertPanelOpen()||document.querySelector('dialog[open]'))return;
+ if(e.key==='Escape'){e.preventDefault();if(!e.repeat){
+   if(document.body.classList.contains('native-expanded'))restoreNavigation();else escapeStory();
+ }}
  else if(e.key===' ' && active==='catrina' && !e.target.closest?.('button,input,select,textarea,summary,a[href],[contenteditable]')){e.preventDefault();$('play').click();}
 });
 for(const name of ['pointermove','pointerdown','wheel','focusin'])addEventListener(name,revealControls,{passive:true});

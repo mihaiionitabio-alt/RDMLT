@@ -29,7 +29,7 @@
   // part first and retain the linked destination if this frame does not show it.
   const partLabels={
     1:'T cell',6:'PRAME peptide',10:'Target cell',11:'Transcription landmark',
-    12:'Translation landmark',16:'Peptide–HLA',40:'RNA template',
+    12:'Translation landmark',16:'Peptideâ€“HLA',40:'RNA template',
     41:'DNA template',42:'Complementary strand',48:'Reporter dye',49:'Quencher dye'
   };
   const nativeParts={
@@ -38,7 +38,13 @@
     probe:[49,48,null],growth:[42,41,null],construct:[null,41,null],limits:[40,12,16,1]
   };
   const dialog=document.createElement('dialog');
-  dialog.className='cue-zoom';
+  dialog.className='cue-zoom';dialog.id='cue-detail';
+  const expand=document.createElement('button');
+  expand.id='cue-expand';expand.type='button';expand.textContent='Enlarge illustration';
+  expand.setAttribute('aria-haspopup','dialog');
+  expand.setAttribute('aria-controls',dialog.id);
+  expand.addEventListener('click',openDetail);
+  image.after(expand);
   dialog.setAttribute('aria-label','Illustration detail');
   const enlarged=document.createElement('img'),largeMap=document.createElement('map');
   largeMap.name='enlarged-cue-parts';
@@ -47,6 +53,14 @@
   dialog.append(enlarged,largeMap,close);document.body.append(dialog);
   const items=[];
   function scale(){
+    if(!image.hidden && image.clientWidth){
+      const bounds=image.getBoundingClientRect();
+      // Keep the text button out of the picture and its clickable regions.
+      const below=bounds.bottom+8;
+      expand.style.top=(below+expand.offsetHeight<=innerHeight ?
+        below : Math.max(0,bounds.top-8-expand.offsetHeight))+'px';
+      expand.style.left=Math.max(0,bounds.right-expand.offsetWidth)+'px';
+    }
     for(const {a,img,rect} of items){
       const w=img.clientWidth,h=img.clientHeight;
       if(w&&h)a.coords=rect.map((v,i)=>Math.round(v*(i%2?h/222:w/536))).join(',');
@@ -99,5 +113,7 @@
   }
   const observer=new ResizeObserver(scale);
   for(const img of [image,enlarged]){img.addEventListener('load',scale);observer.observe(img);}
+  observer.observe(expand);
+  addEventListener('resize',scale);
   window.bindCatrinaModelParts=bind;
 })();

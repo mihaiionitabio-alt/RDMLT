@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const src=document.currentScript, owner=src.dataset.owner, base=new URL('.',src.src);
-const build=Object.freeze({oi:'OI15.29-P10t',vi:'4.28'});
+const build=Object.freeze({oi:'OI15.32-P10w',vi:'4.31'});
 const isFileAlert=r=>['File evidence','Files and transfers'].includes(r.category)||['IQ-303','IQ-304'].includes(r.id.split('/')[0]);
 const names={AN:'MISSY',IQ:'MISSY IXO IQ',R2:'MISSY R2 F90',CA:'MISSY CATRINA'};
 const levels={E:'Emergency',W:'Warning',C:'Caution',A:'Advisory'};
@@ -1031,12 +1031,14 @@ function init(){
    // names, private labels, protocol text, notes and raw identity keys local.
    function savePairs(a,b,pairs,positions){
      if(!valid()){status.textContent='Source changed. Reopen this comparison before exporting.';return}
-     const fields=['chart','observation','unit','value','secondary','lower','upper','spread','spread_upper','flags_count'];
+     const fields=['chart','channel','origin','observation','unit','value','secondary','lower','upper','spread','spread_upper','flags_count'];
      const rows=[['inspect_run','protocol_group',...fields.map(k=>'left_'+k),...fields.map(k=>'right_'+k)]];
      const groups=new Map();
      const number=x=>Number.isFinite(x)?x:'';
+     // Origin may come from an imported history. Export only known categories.
+     const origin=p=>['synthetic training','simulation','imported'].includes(p.origin)?p.origin:'unspecified';
      const side=(chart,p,index)=>[
-       chart.item.code,index,chart.type==='cusum'?'σ':chart.item.unit||'',
+       chart.item.code,chart.item.channel||'unspecified',origin(p),index,chart.type==='cusum'?'σ':chart.item.unit||'',
        number(p.value),number(p.other),number(p.lcl),number(p.ucl),
        chart.spread?number(p.spread):'',chart.spread?number(p.sUcl):'',p.flags.length
      ];
@@ -1109,7 +1111,7 @@ function init(){
      if(!n)return;
      const positions=[a,b].map(chart=>new Map(chart.series.map((p,i)=>[p,i+1])));
      const save=btn('Matched runs (CSV)',()=>savePairs(a,b,pairs,positions));
-     save.title='Run and protocol numbers apply to this view only. Names are omitted.';
+     save.title='Run, protocol and variant numbers apply to this view only. Private names are omitted.';
      results.firstChild.after(save);
      const more=node('details'),table=node('table'),head=node('tr');
      more.append(node('summary','Inspect matched runs'));
@@ -1175,6 +1177,21 @@ function init(){
  const badge=l=>node('span',l,'badge '+l);
 // Preview uses the real badge and tone renderers without entering the findings store.
  const signalTest=node('dialog',null,'signal-test');
+ // Cycle at keyboard boundaries, including the Alerts launcher inside Status.
+ document.addEventListener('keydown',e=>{
+  if(e.key!=='Tab'||e.defaultPrevented||e.metaKey||e.altKey||e.ctrlKey)return;
+  const path=e.composedPath(),modal=path.find(el=>el instanceof HTMLDialogElement&&el.open);
+  if(!modal||!(modal===dlg||modal===signalTest||modal.id==='system-status'))return;
+  const targets=Array.from(modal.querySelectorAll('button,input,textarea,select,summary,a[href],[tabindex],#missy-alerts'),
+    el=>el===host?root.querySelector('button.chip'):el)
+   .filter(el=>el&&el.tabIndex>=0&&!el.matches(':disabled')&&!el.closest('[inert]')&&
+     el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
+  if(!targets.length)return;
+  const at=targets.indexOf(path[0]);
+  if(at<0||(e.shiftKey?at===0:at===targets.length-1)){
+   e.preventDefault();targets[e.shiftKey?targets.length-1:0].focus();
+  }
+ },true);
  signalTest.setAttribute('aria-label','Test alert signals');
  const signalRows=node('div',null,'signal-list');
  const checkSignals=btn('Test signals',()=>{
@@ -1353,6 +1370,7 @@ function init(){
   return box;
  }
  function show(r){
+  const hadFocus=detail.contains(root.activeElement);
   revealLine=()=>{};
   // Evidence can be reordered while typing. Reuse the live draft only for
   // this exact event. Its code alone can also identify a replacement.
@@ -1363,6 +1381,7 @@ function init(){
   detail.replaceChildren();
   if(!r){
    detail.append(node('h2',history?'No matching history':'No matching alerts'),node('p','Only connected workspaces report events. An empty queue does not certify a run or qualify equipment.'));
+   if(hadFocus)close.focus();
    return;
   }
   const heading=node('div',null,'meta');heading.append(badge(r.level),node('strong',levels[r.level]+'  /  '+r.id),node('span',names[r.mod]));heading.append(node('b',r.tier,'tier'));
@@ -1467,6 +1486,7 @@ function init(){
     editing.setSelectionRange(...caret);
    }
   }
+  if(hadFocus&&!detail.contains(root.activeElement))detail.querySelector('.when').focus();
  }
  paint=()=>{
   if(dlg.open)readProducer();
@@ -1517,7 +1537,7 @@ function init(){
    const chart=row.id.includes('/')?row.lines[0]?.label.split(' · ')[1]:'';
    b.append(badge(row.level),line,node('strong',chart||row.title));list.append(b);
   }
-  list.scrollTop=last;if(focused)list.querySelector('[data-record="'+focused+'"]')?.focus({preventScroll:true});
+  list.scrollTop=last;if(focused)(list.querySelector('[data-record="'+focused+'"]')||list.querySelector('[aria-pressed=true]')||close).focus({preventScroll:true});
   if(!keep){detail.dataset.record=String(picked?.n);show(picked)}
 
  };
