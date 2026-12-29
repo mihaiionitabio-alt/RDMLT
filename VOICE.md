@@ -1,4 +1,4 @@
-# Voice controls · OI15.38-P10ac
+# Voice controls · OI15.39-P10ad
 
 All four console workspaces share 21 English phrases.
 
@@ -52,3 +52,9 @@ Open the address printed by `python Start-MISSY.py` from the extracted website f
 When listening, a short tone marks a recognized “Missy” or “Computer”. Say the name and command together. A wake word alone runs nothing. In Listen once, the name is optional.
 
 A rising pair acknowledges a recognized shared command. A falling pair signals a blocked or unclear request. Workspace commands can also use their own spoken replies or cues. The visible result tells you what happened. A tone never authorizes a simulation. Start and stop still require on-screen confirmation. Use Commands → Command tones to mute this feedback separately from narration.
+
+## Speech filter
+
+Commands > Speech filter is on by default. It checks for speech locally while the microphone is active. It keeps up to 300 ms of preceding input in memory so short words can reach the recognizer. Listening still requires a microphone action. Turning off the filter restores continuous input to the recognizer. Try this if your voice is missed in a quiet room. The choice is saved for this browser.
+
+The filter uses the bundled WebRTC detector. If the detector cannot start, standard recognition remains available. It cannot identify the speaker or guarantee rejection of background speech. The command rules, wake words and manual confirmations still apply.

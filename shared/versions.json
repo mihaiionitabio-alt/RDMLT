@@ -1,14 +1,14 @@
 {
- "oi": "OI15.38-P10ac",
+ "oi": "OI15.39-P10ad",
  "update": 162,
  "siteFiles": 1037,
- "payloadSha256": "e6bb83609ce3290746fb98c17d5566dd111f40b58f887cefc935c257335e99f6",
+ "payloadSha256": "8462c347b698a5f0f77bead31418353f64bb413f31ba416657f9aef97091544a",
  "components": [
   {
    "name": "Console and navigation",
-   "vi": "2.37",
+   "vi": "2.38",
    "files": 466,
-   "sha256": "d75b01d43e2818091d843aa47b8e616429be117c8c08f0fb5a3bfa0887710fec",
+   "sha256": "7e902e19002676dfa96fffc3f765beba27ce8705151c0123db35b06f8a1a45e3",
    "depends": [],
    "paths": [
     "NAMES.md",
@@ -481,9 +481,9 @@
   },
   {
    "name": "MISSY analysis",
-   "vi": "5.38",
+   "vi": "5.39",
    "files": 53,
-   "sha256": "66b3e3dbbd35055a75b876f5cf7b5d1fac53ecd0c20315e582daa1bff99a01c0",
+   "sha256": "cbb4a9e2e74c681019ab7477ab4ef03bc832405aef90e55e90abca7f9d94f426",
    "depends": [],
    "paths": [
     "investigations/analysis-steps.js",
@@ -543,9 +543,9 @@
   },
   {
    "name": "MISSY IXO IQ",
-   "vi": "3.22",
+   "vi": "3.23",
    "files": 2,
-   "sha256": "c66d2e7b066f7d434b43769ea500b014b33bec4cd2014c662f57f1afcb8a190b",
+   "sha256": "3f5037432d699b0ee894f28285a5007f0efc216f22955266afd76dc3bbb94b45",
    "depends": [],
    "paths": [
     "lightcycler/LightCycler480_Instrument_QC_Verification_Improved.html",
@@ -554,9 +554,9 @@
   },
   {
    "name": "R2 workspace",
-   "vi": "1.33",
+   "vi": "1.34",
    "files": 42,
-   "sha256": "21a281c5895f2a66982d830baf557f429187782319b8d83c85a842383aa0c676",
+   "sha256": "a07d12082355bb136763fd3f97bdc7de19013c40d6e6d17d7605fafd48f88928",
    "depends": [],
    "paths": [
     "r2/LICENSE",
@@ -605,9 +605,9 @@
   },
   {
    "name": "CATRINA workspace",
-   "vi": "1.19",
+   "vi": "1.20",
    "files": 388,
-   "sha256": "47c4b9d8235e453488b5d9d2b93127219fb408e63fd1315786376376856e0a45",
+   "sha256": "f7d48a82e097c326a6ca5dc09f372495e87c93e71f7abd86264a9c5aa3046b39",
    "depends": [],
    "paths": [
     "catrina/LICENSE",
@@ -1096,9 +1096,9 @@
   },
   {
    "name": "Shared alerts",
-   "vi": "4.37",
+   "vi": "4.38",
    "files": 6,
-   "sha256": "4005e311d6e6ceb9addc946b60faf34d9efc0d99c5b559c05d52537fac95caa7",
+   "sha256": "26264f86912a5237e97bd3b4f226a50c9ae89b1d5e678aab66106b524ad24bac",
    "depends": [],
    "paths": [
     "ALERTS.md",
