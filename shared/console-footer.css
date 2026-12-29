@@ -47,6 +47,16 @@ body:has(>#evidence)>#console-footer{
 #console-footer #netstat{max-width:11em;flex:0 1 auto;min-width:0;white-space:normal;line-height:1.18}
 #console-footer #offline-transfer{flex:none;padding:0;order:0}
 #console-footer #footer-view{display:none}
+/* Cinema keeps transfer progress visible without pinning every button.
+   Keyboard focus, an open View menu and an active microphone need controls. */
+body.controls-idle #console-footer:has(#footer-center.show,#voice-dock.listening){
+ opacity:1!important;pointer-events:auto!important
+}
+body.cinema.controls-idle:not(:has(#scene-controls:focus-visible,#caption-band :focus-visible))
+ #console-footer:has(#offline-transfer:not([hidden])):not(:has(:focus-visible,#footer-center.show,#voice-dock.listening,#voice-dock.waiting-voice,#voice-dock .line.open))
+ >:not(#offline-transfer){
+ opacity:0;pointer-events:none
+}
 #console-footer :is(button:enabled:hover,button:focus-visible){outline:2px solid var(--ms-focus);outline-offset:1px}
 body:is(.native-expanded,.demo-screen):has(>#console-footer){grid-template-rows:minmax(0,1fr) auto!important}
 body:is(.native-expanded,.demo-screen) #stage{height:auto;min-height:0}

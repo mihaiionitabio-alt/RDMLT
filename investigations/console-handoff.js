@@ -1,7 +1,7 @@
 "use strict";
 const CaseConsole=(()=>{
  let resource, verification;
- const digest='ebe187c79a6e8ee97a96a2c146b27fe6602cf6adf961f901e752680ee4fec122';
+ const digest='6a1f821e17f9e8cc463b9bb1a79afae5182939ad7f89051e45d66ebd80f4175d';
  function loadDocument(){
   if(!resource)resource=(async()=>{
    if(!window.missyConsoleDocument)await new Promise((ok,fail)=>{
@@ -28,7 +28,7 @@ const CaseConsole=(()=>{
    const root=new URL('../',location.href);
    const names=await caches.keys();
    for(const kind of ['control','rescue']){
-    const name='missy-'+kind+'-v162-p10ah:'+root.pathname;
+    const name='missy-'+kind+'-v162-p10ai:'+root.pathname;
     if(!names.includes(name) || !await (await caches.open(name)).match(new URL('recovery/manifest.json',root)))continue;
     await new Promise((ok,fail)=>{
      function loaded(){

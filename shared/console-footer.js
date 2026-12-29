@@ -68,6 +68,7 @@ window.createConsoleFooter = function({current,show,sound,toggleSound}) {
   audio.classList.toggle('warn',!!s.alerting);
   presentation(nativeKey(key)?api?.view():null);
   view.hidden=$('transport').hidden&&reader.hidden;
+  if(view.hidden&&viewListeners)collapse();
  }
  function collapse(){
   viewListeners?.abort();viewListeners=null;
@@ -81,6 +82,11 @@ window.createConsoleFooter = function({current,show,sound,toggleSound}) {
   // console. Watch the foreground page and its nested documents only.
   viewListeners=new AbortController();
   const config={capture:true,signal:viewListeners.signal};
+  // The keyboard may leave View without a pointer event, including when a
+  // shortcut focuses a dialog. Keep Tab inside the controls uninterrupted.
+  document.addEventListener('focusin',e=>{
+   if(!center.contains(e.target)&&!view.contains(e.target))collapse();
+  },config);
   function watch(frame){
    const doc=frame?.contentDocument;
    if(!doc)return;
