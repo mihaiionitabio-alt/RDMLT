@@ -1,13 +1,22 @@
-# Voice controls · OI15.40-P10ae
+# Voice controls · OI15.41-P10af
 
-All four console workspaces share 21 English phrases.
+Open **Commands** for shortcuts you can click or say. The first row contains navigation actions. The next four buttons switch workspaces. The larger text names a page and the smaller text gives its spoken phrase. For single-line buttons, say the label. Use the search field to narrow long page lists.
+
+- **Open analysis** goes to Load files in MISSY.
+- **Open qualification** opens equipment qualification without loading demos.
+- **Open instrument** returns to the R2 instrument home.
+- **Open workbench** switches to the CATRINA workbench.
+
+**What else can I say?** explains commands for the current workspace. Expand **Zoom, movement and voice controls** for magnification, panning, command tones and speech filtering. In MISSY, the footer also shows status, memory and render timing as space permits. Details opens diagnostics, **?** opens Ask MISSY and Audio opens the sound settings.
+
+## Shared phrases
 
 - **Workspace** — Where am I, Workspace status, Open menu, Open settings, Open alerts, Go back.
 - **View** — Zoom in, Zoom out, Fit page, Move left, Move right, Move up, Move down.
 - **Data** — Status report, Check the controls, Show results, Show graphs.
-- **Voice** — Voice help, Sound catalogue, Stop speaking, Stop listening.
+- **Voice** — Voice help, Stop speaking, Stop listening.
 
-Say one command at a time. View commands use the visible toolbar. Data commands depend on the current run and workspace. R2 opens the fluorescence view and CATRINA uses its workbench curves. A simulation must have a run to show run data. Open dialogs suspend listening. Close them with the on-screen controls or Escape. The sound catalogue loads on demand and contains 515 entries in 19 groups, with 507 sound previews and 8 explicitly silent events. Sound names are independent of the recognition grammar.
+Say one command at a time. View commands use the visible toolbar. Data commands depend on the current run and workspace. R2 opens the fluorescence view and CATRINA uses its workbench curves. A simulation must have a run to show run data. Open dialogs suspend listening. Close them with the on-screen controls or Escape.
 
 Open **Commands** beside **Stop**, or press F1 or **?**, to see examples for the active workspace. Use **Listen once** to say a single command without a name. Wait for **Listening** before speaking. This mode times out after 15 seconds of waiting once the audio input is prepared. The browser releases the microphone after the response is dispatched, the confirmation ends or the request times out.
 
@@ -31,18 +40,17 @@ Serve the site over localhost or HTTPS and allow microphone access. Recognition 
 
 ## Browser support and audio checks
 
-Open the sound catalogue to test output without starting the microphone. Browsers with Web Audio synthesize cues on demand. A browser without Web Audio can use local WAV previews when it supports HTML media playback. The 507 audible entries share 394 distinct recordings rendered from the shipped cue definitions. Eight silent events remain labelled. A successful preview tests playback only.
 
-If the microphone is unavailable, check the selected input and browser permission. Use localhost or HTTPS. The Windows WebKit test browser supports the WAV previews but lacks the Web Audio capture interface required by the English model. The same workspace controls remain accessible manually.
+If the microphone is unavailable, check the selected input and browser permission. Use localhost or HTTPS. The Windows WebKit test browser lacks the Web Audio capture interface required by the English model. The same workspace controls remain accessible manually.
 
 Wait for the listening indicator before speaking. If the wake word is missed, try “Computer” or choose Listen once and omit the wake word. The default echo cancellation can suppress speech from the same computer's speakers.
 
 ## Local listening and recovery
 
-Open the address printed by `python Start-MISSY.py` from the extracted website folder. Opening the HTML file directly can prevent Chrome from reading the sound catalogue and speech model.
+Open the address printed by `python Start-MISSY.py` from the extracted website folder. Opening the HTML file directly can prevent Chrome from loading the speech model.
 
 - **Cancel** ends setup while waiting for permission or the English model. If permission is still pending after 15 seconds, the app ends its request. The browser may still show its own question. A late audio stream is released.
-- **Stop** interrupts speech. **Stop preview** ends a catalogue sound. Starting a preview stops current narration. **Stop listening** closes the microphone.
+- **Stop** interrupts speech. **Stop listening** closes the microphone.
 - If the wake word is missed, choose **Listen once** and repeat just the command when Listening appears. The fallback never executes a guessed phrase.
 - Give one instruction at a time. In Analysis, use a complete command or a numbered control. Switching workspaces cancels unanswered comparison prompts.
 - In CATRINA, **All samples** changes only sample visibility. **All genes** separately clears the gene filter.

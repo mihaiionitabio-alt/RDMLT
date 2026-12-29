@@ -470,7 +470,7 @@ const groups={
  'Workspace':['where am i','workspace status','open menu','open settings','open alerts','go back'],
  'View':['zoom in','zoom out','fit page','move left','move right','move up','move down'],
  'Data':['status report','check the controls','show results','show graphs'],
- 'Voice':['voice help','sound catalogue','stop speaking','stop listening']
+ 'Voice':['voice help','stop speaking','stop listening']
 };
 const commands=Object.freeze(Object.values(groups).flat());
 // Keep the decoder's vocabulary in sync with the guide and the active workspace.
@@ -485,7 +485,7 @@ function commandGrammar(owner){
   catrina:['show the plate map','show curves','show markers','hide markers','show results','start run','stop run','all genes','references only','target only','all samples','home','show chart','rna assay','dna assay','quality review','show plate map','start simulation','stop simulation']
  };
  const key=owner.moduleName==='lc480'?'iq':owner.moduleName;
- const phrases=new Set([...commands,...(more[key]||[]),'voice commands','what can i say','what can i say here','commands','help','show commands','mic off','microphone off','stop narration','stop talking','quiet','silence','sound catalog','red alert','cancel red alert','start run','stop run','show temperature','cancel','yes','no']);
+ const phrases=new Set([...commands,...navLinks(owner).map(x=>x.phrase),'show chart one',...(more[key]||[]),'voice commands','what can i say','what can i say here','commands','help','show commands','mic off','microphone off','stop narration','stop talking','quiet','silence','red alert','cancel red alert','start run','stop run','show temperature','cancel','yes','no']);
  for(const row of examples){
    const text=String(Array.isArray(row)?row[0]:row).toLowerCase().trim();
    if(/^[a-z ]+$/.test(text))phrases.add(text);
@@ -514,7 +514,12 @@ function readView(owner,phrase){
  feedback(phrase+' · '+(scale.selectedOptions?.[0]?.textContent||scale.textContent));return true;
 }
 function sharedAction(owner,phrase){
- if(phrase==='sound catalogue'||phrase==='sound catalog'){showGuide(true);return true}
+ const link=navLinks(owner).find(x=>x.phrase===phrase);
+ if(link){
+  const done=gotoLink(owner,link);
+  feedback(done?link.label:'Finish the current selection first.');
+  return done||'refused';
+ }
  if(!commands.includes(phrase))return false;
  if(groups.View.includes(phrase))return readView(owner,phrase)||'refused';
  if(groups.Data.includes(phrase)){
@@ -560,105 +565,110 @@ function loadCatalog(){
  return pendingCatalogue;
 }
 const sounds=Object.freeze({get catalog(){return catalogue},loadCatalog});
-// Windows WebKit supports native media but has no Web Audio context.
-const wavFiles=Object.freeze({"ready":"1","working":"2","received":"3","loaded":"4","affirmative":"5","download":"6","logs":"7","error":"8","redalert":"9","enter":"10","loadPage":"11","sopPage":"12","resultsPage":"13","panelPage":"14","graphsPage":"15","reviewPage":"16","formatsPage":"17","consoleOpen":"18","consoleClose":"19","commandOpen":"20","commandClose":"21","assistedOpen":"22","assistedClose":"23","previous":"24","next":"25","chartClose":"26","chartMenu":"27","viewMenu":"28","appearanceMenu":"29","zoomMenu":"30","panMenu":"31","zoomIn":"32","zoomOut":"33","zoomReset":"34","panLeft":"35","panRight":"36","panUp":"37","panDown":"38","themeLight":"39","themeDark":"40","chartType":"41","chartAxis":"42","language":"43","profileSelect":"44","profileOpen":"45","profileSave":"46","profileLock":"47","commandClear":"48","cancel":"49","voiceStart":"50","voiceStop":"51","voiceSetup":"52","timeSaved":"53","statusSave":"54","details":"55","license":"56","shortcutSettings":"57","shortcutSave":"58","reportBuild":"59","reportSelection":"60","voiceAcknowledge":"61","reviewOverview":"62","reviewPlate":"63","reviewCompare":"64","reviewStatistics":"65","reviewControls":"66","reviewRuns":"67","reviewCurves":"68","reviewRising":"69","reviewInstrument":"70","workspaceEnter":"71","workspaceBack":"72","graphSelected":"73","signalSelected":"74","targetSelected":"75","resultsFiltered":"76","demoBegin":"77","demoPlayback":"78","demoExit":"79","packChecking":"80","packInstalling":"81","packReady":"82","packFailed":"83","voiceNoSpeech":"84","voicePermission":"85","voiceUnavailable":"86","voiceTimeLimit":"87","graphCSV":"88","graphSVG":"89","graphPNG":"90","graphBundle":"91","resultCSV":"92","resultWorkbook":"93","resultBundle":"94","derivedTable":"95","allDerivedTables":"96","logDisplay":"97","interactiveDisplay":"98","colourDisplay":"99","map002":"100","map003":"101","map004":"102","map005":"103","map013":"104","map014":"105","map015":"106","map016":"107","map017":"108","map018":"109","map020":"110","map021":"105","map022":"111","map025":"112","map028":"113","map029":"114","map030":"104","map039":"115","map040":"116","map042":"107","map043":"107","map044":"117","map045":"118","map046":"108","map049":"105","map050":"105","map051":"105","map052":"105","map053":"105","map054":"105","map055":"105","map056":"105","map057":"105","map058":"105","map059":"105","map060":"119","map061":"108","map062":"120","map066":"106","map067":"121","map069":"107","map071":"112","map072":"106","map074":"105","map075":"120","map076":"122","map077":"123","map078":"124","map079":"125","map080":"126","map081":"108","map083":"127","map084":"128","map085":"129","map086":"130","map087":"131","map089":"132","map090":"133","map091":"106","map092":"134","map093":"126","map094":"135","map098":"136","map099":"130","map100":"137","map107":"138","map108":"105","map109":"105","map110":"107","map111":"107","map112":"107","map114":"139","map115":"140","map116":"141","map117":"106","map118":"112","map119":"142","map120":"108","map121":"108","map123":"143","map124":"106","map125":"144","map126":"145","map127":"105","map128":"121","map129":"108","map130":"105","map131":"105","map132":"146","map133":"147","map134":"148","map135":"106","map136":"149","map137":"110","map138":"150","map139":"151","map140":"152","map141":"106","map142":"153","map143":"154","map144":"106","map145":"100","map146":"105","map147":"121","map148":"121","map150":"106","map152":"106","map154":"155","map155":"156","map156":"157","map157":"158","map158":"159","map159":"160","map160":"161","map163":"162","map165":"121","map166":"163","map167":"121","map168":"141","map173":"164","map174":"165","map175":"143","map176":"110","map177":"166","map178":"108","map179":"120","map180":"106","map181":"106","map182":"106","map183":"106","map184":"146","map185":"167","map186":"102","map187":"168","map188":"149","map189":"108","map190":"105","map191":"106","map192":"112","map193":"112","map194":"112","map195":"112","map196":"112","map197":"142","map198":"142","map199":"169","map200":"127","map201":"143","map202":"110","map208":"115","map212":"169","map213":"106","map214":"107","map215":"107","map216":"166","map217":"170","map218":"152","map219":"171","map220":"141","map222":"108","map223":"112","map224":"142","map225":"112","map226":"112","map227":"112","map228":"112","map231":"112","map232":"112","map233":"112","map234":"142","map235":"112","map236":"112","map237":"112","map238":"112","map239":"168","map240":"112","map241":"112","map242":"112","map243":"142","map245":"108","map247":"112","map248":"172","map268":"105","map269":"105","map275":"173","map276":"106","map277":"105","map283":"174","map284":"175","map285":"176","map286":"177","map287":"178","map288":"179","control000":"180","control001":"181","control002":"182","control003":"183","control004":"184","control005":"185","control006":"186","control007":"187","control008":"188","control009":"189","control010":"190","control011":"191","control012":"192","control013":"193","control014":"194","control015":"195","control016":"196","control017":"197","control018":"198","control019":"199","control020":"200","control021":"201","control022":"202","control023":"203","control024":"204","control025":"205","control026":"206","control027":"207","control028":"208","control029":"209","control030":"210","control031":"211","control032":"212","control033":"213","control034":"214","control035":"215","control036":"216","control037":"217","control038":"218","control039":"219","control040":"220","control041":"221","control042":"222","control043":"223","control044":"224","control045":"225","control046":"226","control047":"227","control048":"228","control049":"229","control050":"230","control051":"231","control052":"232","control053":"233","control054":"234","control055":"235","control056":"236","control057":"237","control058":"238","control059":"239","control060":"240","control061":"241","control062":"242","control063":"243","control064":"244","control065":"245","control066":"246","control067":"247","control068":"248","control069":"249","control070":"250","control071":"251","control072":"252","control073":"253","control074":"254","control075":"255","control076":"256","control077":"257","control078":"258","control079":"259","control080":"260","control081":"261","control082":"262","control083":"263","control084":"264","control085":"265","control086":"266","control087":"267","control088":"268","control089":"269","control090":"270","control091":"271","control092":"272","control093":"273","control094":"274","control095":"275","control096":"276","control097":"277","control098":"278","control099":"279","control100":"280","control101":"281","control102":"282","control103":"283","control104":"284","control105":"285","control106":"286","control107":"287","control108":"288","control109":"289","control110":"290","control111":"291","control112":"292","control113":"293","control114":"294","control115":"295","control116":"296","control117":"297","control118":"298","control119":"299","control120":"300","control121":"301","control122":"302","control123":"303","control124":"304","control125":"305","control126":"306","control127":"307","control128":"308","control129":"309","control130":"310","control131":"311","control132":"312","control133":"313","control134":"314","control135":"315","control136":"316","control137":"317","control138":"318","control139":"319","control140":"320","control141":"321","control142":"322","control143":"323","control144":"324","control145":"325","control146":"326","control147":"327","control148":"328","control149":"329","control150":"330","control151":"331","control152":"332","control153":"333","control154":"334","control155":"335","control156":"336","control157":"337","control158":"338","control159":"339","control160":"340","control161":"341","control162":"342","control163":"343","control164":"344","control165":"345","control166":"346","control167":"347","control168":"348","control169":"349","control170":"350","control171":"351","control172":"352","control173":"353","control174":"354","control175":"355","control176":"356","control177":"357","control178":"358","control179":"359","control180":"360","control181":"361","control182":"362","control183":"363","control184":"364","control185":"365","control186":"366","control187":"367","control188":"368","control189":"369","control190":"370","control191":"371","control192":"372","control193":"373","control194":"374","control195":"375","control196":"376","control197":"377","control198":"378","control199":"379","control200":"380","control201":"381","control202":"382","control203":"383","control204":"384","control205":"385","control206":"386","control207":"387","control208":"388","control209":"389","control210":"390","loadingTick":"391","voiceAnswer":"392","wakeTone":"393","navigationTone":"394"});
-let previewContext,previewPlayer;
-function playWav(item,status){
- const asset=wavFiles[item.id];
- if(!asset||!document.createElement('audio').canPlayType('audio/wav')){
-   status.textContent='Audio preview unavailable in this browser.';return;
- }
- const player=previewPlayer=new Audio();
- const fail=()=>{
-   if(previewPlayer!==player)return;
-   endPreview();status.textContent='Preview unavailable. Check the offline files or try another browser.';
- };
- status.textContent='Loading preview…';
- player.onplaying=()=>{if(previewPlayer===player)status.textContent='Preview · '+item.id};
- player.onended=()=>{if(previewPlayer===player){endPreview();status.textContent=''}};
- player.onerror=fail;
- try{
-   player.src=new URL('previews/'+asset+'.wav',base).href;
-   player.play().catch(fail);
- }catch{fail()}
-}
-function endPreview(){
- const player=previewPlayer;previewPlayer=null;
- if(player){
-   player.onplaying=player.onended=player.onerror=null;
-   player.pause();player.removeAttribute('src');player.load();
- }
- const ctx=previewContext;previewContext=null;
- if(ctx)ctx.close().catch(()=>{});
-}
+
  function note(c,f,start,length,volume=.035,type='sine',end=null,nodes=null,filter=null,output=null){if(type==='noise'&&filter?.[0]==='bandpass')volume*=8;const g=c.createGain();let o;if(type==='noise'){o=c.createBufferSource();const b=c.createBuffer(1,Math.max(1,Math.ceil(length*c.sampleRate)),c.sampleRate),data=b.getChannelData(0);let seed=123456789;for(let i=0;i<data.length;i++){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;data[i]=(seed>>>0)/2147483648-1;}o.buffer=b;}else{o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f,start);if(end)o.frequency.linearRampToValueAtTime(end,start+length);}let tail=o,fil;if(filter){fil=c.createBiquadFilter();fil.type=filter[0];fil.frequency.value=filter[1];fil.Q.value=filter[2];tail.connect(fil);tail=fil;}tail.connect(g);const attack=Math.min(.015,length/4),release=Math.max(attack,length-.04);g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(volume,start+attack);g.gain.setValueAtTime(volume,start+release);g.gain.linearRampToValueAtTime(0,start+length);g.connect(output||c.destination);if(nodes)nodes.add(o);o.onended=()=>{nodes?.delete(o);o.disconnect();fil?.disconnect();g.disconnect();};o.start(start);o.stop(start+length+.01);return o;}
  function scheduleCue(c,item,t,preview=false,nodes=null,destination=null,layer='event'){const gain=(layer==='background'?.016:.09)*(item.volume??1),buses=[],sources=[];let previous=null;for(const [f,at,d,type='sine',end=null,filter=null]of item.pattern){const bus=c.createGain();bus.gain.value=1;if(previous)previous.connect(bus);previous=bus;buses.push(bus);sources.push(note(c,f,t+at,d,gain,type,end,nodes,filter,bus));}if(previous)previous.connect(destination||c.destination);let remaining=sources.length;for(const source of sources)source.addEventListener('ended',()=>{if(--remaining===0)for(const bus of buses)bus.disconnect();},{once:true});}
  const sampleBuffers=new Map();
  function sampleDuration(item){return item.sample.frames/item.sample.rate;}
  function scheduleSample(c,item,t,nodes=null,destination=null){let buffer=sampleBuffers.get(item.id);if(!buffer){const bytes=Uint8Array.from(atob(item.sample.pcm16le),x=>x.charCodeAt(0)),view=new DataView(bytes.buffer);buffer=c.createBuffer(1,item.sample.frames,item.sample.rate);const a=buffer.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=view.getInt16(i*2,true)/32768;sampleBuffers.set(item.id,buffer);}const source=c.createBufferSource(),gain=c.createGain();source.buffer=buffer;gain.gain.value=item.volume??.55;source.connect(gain);gain.connect(destination||c.destination);if(nodes)nodes.add(source);source.onended=()=>{nodes?.delete(source);source.disconnect();gain.disconnect();};source.start(t);if(nodes)document.dispatchEvent(new CustomEvent('missy-interface-tone',{detail:{id:item.id,durationMs:sampleDuration(item)*1000}}));}
-async function playCue(item,status){
- endPreview();
- // A selected preview takes priority over live and queued narration.
- for(const owner of routes)if(visible(owner.win)&&owner.handlers)owner.hush(true);
- let started;
- try{
-   if(!window.AudioContext)return playWav(item,status);
-   const c=started=previewContext=new AudioContext();
-   await c.resume();
-   if(c!==previewContext)return;
-   const dest=c.createGain();dest.gain.value=.45;dest.connect(c.destination);
-   const at=c.currentTime+.02;
-   if(item.sample)scheduleSample(c,item,at,null,dest);
-   else scheduleCue(c,item,at,true,null,dest,item.playbackLayer||'event');
-   const duration=item.sample?sampleDuration(item):Math.max(0,...item.pattern.map(x=>x[1]+x[2]));
-   status.textContent='Preview · '+item.id;
-   setTimeout(()=>{if(previewContext===c){endPreview();status.textContent=''}},duration*1000+120);
- }catch{if(started&&previewContext!==started)return;endPreview();playWav(item,status)}
+const iqPages=['load files','open certificate','open results','open control panel','open graphs','open quality review','open formats','open file integrity'];
+const analysisPages=['load files','open profile','open results','open control panel','open graphs','open quality review','open formats','open file integrity'];
+function navLinks(owner){
+ const shell=window.MissyVoicePages;
+ const list=shell?.pages()||[];
+ const iq=['iq','lc480'].includes(owner.moduleName);
+ if(iq&&owner.handlers.openSection||!shell&&owner.handlers.openTab){
+  const names=iq?iqPages:analysisPages;
+  const labels=['Load files',iq?'Certificate profile':'SOP','Results','Control panel','Graphs','Quality review','Open formats','File integrity'];
+  const keys=iq?[0,1,2,3,5,4,7,6]:['load','sop','results','panel','graphs','review','export','integrity'];
+  names.forEach((phrase,i)=>list.push({phrase,label:labels[i],local:keys[i]}));
+ }
+ return list;
 }
-function setUpGuide(){
- const pick=sel=>guide.querySelector(sel);
- const layout=pick('.voice-groups');
- for(const [title,entries] of Object.entries(groups)){
-   const col=document.createElement('section'),heading=document.createElement('strong');
-   heading.textContent=title;col.append(heading);
-   for(const phrase of entries){
-     const line=document.createElement('span');line.textContent=phrase==='where am i'?'Where am I':phrase[0].toUpperCase()+phrase.slice(1);col.append(line);
-   }
-   layout.append(col);
- }
- const panel=pick('.cue-panel'),query=pick('input'),group=pick('select'),out=pick('.cue-list');
- const count=pick('.cue-count'),retry=pick('.cue-retry'),status=pick('.cue-status');
- const stop=()=>{endPreview();status.textContent=''};
- function render(){
-   stop();out.replaceChildren();
-   if(!catalogue)return;
-   const filter=query.value.trim().toLowerCase();
-   const matches=catalogue.filter(x=>(!group.value||x.group===group.value)&&
-     [x.en,x.zh,x.id,x.group].some(v=>v.toLowerCase().includes(filter)));
-   count.textContent=catalogue.length+' cues · '+(group.length-1)+' groups · '+matches.length+' matches';
-   const batch=document.createDocumentFragment();
-   for(const x of matches){
-     const btn=document.createElement('button');btn.type='button';btn.textContent=x.group+' · '+x.en;
-     btn.title=x.id+' · '+x.zh;
-     if(!x.sample&&!x.pattern.length){btn.disabled=true;btn.textContent+=' · Silent'}
-     else btn.onclick=()=>playCue(x,status);
-     batch.append(btn);
-   }
-   out.append(batch);
- }
- async function refresh(){
-   retry.hidden=true;count.textContent='Loading sounds…';
-   try{
-     const rows=await loadCatalog();
-     if(group.length===1)for(const label of [...new Set(rows.map(x=>x.group))].sort())group.add(new Option(label,label));
-     render();
-   }catch{count.textContent=location.protocol==='file:'?'Open the local server with python Start-MISSY.py, then use the address it shows.':'Sound catalogue unavailable. Check the offline installation or connection.';retry.hidden=false}
- }
- query.oninput=group.onchange=render;retry.onclick=refresh;
- pick('.cue-stop').onclick=stop;
- panel.ontoggle=()=>{if(panel.open)refresh();else stop()};
- guide.addEventListener('close',()=>{stop();panel.open=false;query.value='';group.value='';out.replaceChildren()});
+function gotoLink(owner,link){
+ const h=owner.handlers;
+ if(link.local!==undefined)return h.openSection?h.openSection(link.local):h.openTab(link.local);
+ return window.MissyVoicePages?.go(link.phrase);
 }
+const titleCase=s=>s==='where am i'?'Where am I':s[0].toUpperCase()+s.slice(1);
+const marks={
+ 'go back':'M20 12H4m7-7-7 7 7 7','open menu':'M4 5h16M4 12h16M4 19h16',
+ 'open alerts':'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 2 4 0M12 3V1',
+ 'open settings':'M4 7h3m5 0h8M4 17h8m5 0h3M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
+ 'workspace status':'M3 12h5l3-7 4 14 2-7h4'
+};
+function fillGuide(owner,name){
+ const links=navLinks(owner);
+ const grid=guide.querySelector('.voice-pages'), work=guide.querySelector('.voice-workspaces'), main=guide.querySelector('.voice-primary'), view=guide.querySelector('.voice-view');
+ for(const el of [grid,work,main,view])el.replaceChildren();
+ const button=(area,phrase,label,icon)=>{
+  const el=document.createElement('button');el.type='button';el.dataset.command=phrase;
+  if(icon)el.innerHTML='<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+icon+'"/></svg>';
+  const text=document.createElement('span');text.textContent=label||titleCase(phrase);el.append(text);
+  if(label&&label.toLowerCase()!==phrase){
+   const cue=document.createElement('small');cue.textContent=titleCase(phrase);el.append(cue);
+  }
+  el.onclick=()=>{
+   if(!canUse(owner)||approval){guide.close();return}
+   guide.close();
+   if(phrase==='stop listening')session?.abort();
+   else if(phrase==='stop speaking')silence(true);
+   else if(phrase==='open alerts')requestAnimationFrame(()=>{if(canUse(owner))sharedAction(owner,phrase)});
+   else sharedAction(owner,phrase);
+  };
+  area.append(el);return el
+ };
+ for(const [phrase,icon] of Object.entries(marks)){
+  const target=phrase==='open alerts'?element('missy-alerts')?.shadowRoot?.getElementById('missy-alert-button'):
+   element({'go back':'back','open menu':'menu','open settings':'menu','workspace status':'system-open'}[phrase]);
+  if(target)button(main,phrase,null,icon).disabled=!usable(target);
+ }
+ main.hidden=!main.children.length;
+ for(const link of links){
+  if(link.workspace)button(work,link.phrase,link.label);
+  else button(grid,link.phrase,link.label);
+ }
+ work.hidden=!work.children.length;
+ const find=guide.querySelector('.voice-search');
+ const heading=guide.querySelector('.voice-page-title');
+ heading.textContent=name+' pages';
+ heading.hidden=grid.hidden=!grid.children.length;
+ find.hidden=grid.children.length<=8;
+ find.value='';
+ find.oninput=()=>{
+  const key=find.value.trim().toLowerCase();
+  let shown=0;
+  for(const el of grid.children){
+   el.hidden=!(el.textContent+' '+el.dataset.command).toLowerCase().includes(key);
+   if(!el.hidden)shown++;
+  }
+  guide.querySelector('.voice-empty').hidden=!!shown;
+ };
+ guide.querySelector('.voice-empty').hidden=true;
+ for(const phrase of ['where am i',...groups.View,'stop speaking','stop listening']){
+  const b=button(view,phrase);
+  if(phrase==='stop listening')b.disabled=!session;
+ }
+ const list=guide.querySelector('.voice-extras ul');
+ const seen=new Set([...links.map(x=>x.phrase),...groups.Voice,...groups.View,...groups.Workspace]);
+ const h=owner.handlers;
+ const examples=owner.moduleName==='analysis'?[['show chart one','Open the first control chart for the loaded runs.'],['where is privacy','Find the privacy controls for exports.'],['next chart','Advance from the current chart.']]:
+  h.guideEntries?.()??(typeof h.examples==='function'?h.examples():h.examples||[]);
+ const notes={'status report':'Hear the current workspace status.','check the controls':'Review the controls for the current run.','show results':'Show results for the current run.','show graphs':'Show graphs for the current run.','show the plate map':'Show the well layout.','well a one':'Inspect the first well.','next chart':'Advance to the next chart.'};
+ list.replaceChildren();
+ for(const row of (owner.moduleName==='review'?[]:[...examples,...groups.Data])){
+  const [text,note]=Array.isArray(row)?row:[row,''];
+  const key=text.trim().toLowerCase();
+  if(!key||seen.has(key)||(!note&&!notes[key]))continue;
+  seen.add(key);
+  const li=document.createElement('li'),b=document.createElement('b'),info=document.createElement('small');
+  b.textContent=titleCase(key);info.textContent=note||notes[key];li.append(b,info);list.append(li);
+ }
+ for(const d of guide.querySelectorAll('details'))d.open=false;
+ guide.querySelector('.voice-extras').hidden=!list.children.length;
+ guide.querySelector('.voice-keys').hidden=owner.moduleName!=='r2';
+}
+
 
 
 // Input feedback is independent of speech synthesis and announcement volume.
@@ -788,50 +798,18 @@ function command(rec,value){
   status.textContent=useVad&&bar.dataset.vad==='fallback'?'Speech filter unavailable. Standard input active.':'';
   status.hidden=!status.textContent;
  }
- function showGuide(openSounds=false){
-  if(guide)filterStatus();
+ function showGuide(){
   const owner=current();
   if(!guide||guide.open||approval||!canUse(owner))return;
-  const name=({r2:'R2 F90',catrina:'CATRINA',analysis:'MISSY',lc480:'IXO IQ',iq:'IXO IQ'})[owner.moduleName]||owner.win.document.title;
-  const list=guide.querySelector('.voice-extras ul'), extras=list.parentElement;
-  const h=owner.handlers;
-  const entries=h.guideEntries?.()??(typeof h.examples==='function'?h.examples():h.examples||[]);
-  const seen=new Set(commands);
-  list.replaceChildren();
-  for(const entry of entries){
-    const [phrase,note]=Array.isArray(entry)?entry:[entry,''];
-    const key=phrase.trim().toLowerCase();
-    if(!key||seen.has(key))continue;
-    seen.add(key);
-    const li=document.createElement('li'),text=document.createElement('b');
-    text.textContent=phrase[0].toUpperCase()+phrase.slice(1);
-    li.append(text);
-    if(note){const hint=document.createElement('small');hint.textContent=note;li.append(hint)}
-    list.append(li);
-  }
-  guide.querySelector('h2').textContent='Voice commands · '+name;
-  extras.querySelector('summary').textContent=name+(h.guideEntries?' commands':' examples')+' · '+list.children.length;
-  extras.hidden=!list.children.length;
-  extras.open=!extras.hidden&&!openSounds;
-  guide.querySelector('.voice-keys').hidden=owner.moduleName!=='r2';
-  guide.querySelector('.voice-keys').open=false;
-  const once=guide.querySelector('.voice-once');
-  once.hidden=!!session&&(!session.ready||session.once)||!canListen();
-  guide.querySelector('p').textContent=session?'Listening paused. Close to resume, or choose Listen once to switch off continuous listening.':'Listen once · Wait for Listening, then say “Status report”.  Mic · Say “Missy status report” or “Computer status report”.';
-  if(!canListen())guide.querySelector('p').textContent=window.isSecureContext?
-    'Microphone unavailable. Voice input needs Web Audio and microphone access. Use the on-screen controls.':
-    'Microphone unavailable. Open the site on localhost or HTTPS for voice input.';
-  guide.querySelector('.voice-scope').textContent=owner.moduleName==='catrina'&&!list.children.length?
-    'Shared commands · Open the workbench for run and chart commands.':
-    'Shared commands · Data needs a suitable run. Zoom in before moving the page.';
-  for(const line of guide.querySelectorAll('.voice-groups span')){
-    const key=line.textContent.toLowerCase();
-    const id={'open settings':'menu','open menu':'menu','workspace status':'system-open','go back':'back'}[key];
-    line.hidden=!!id&&!element(id);
-  }
-    session?.hold();guide.showModal();guide.scrollTop=0;
-    const cues=guide.querySelector('.cue-panel');cues.open=openSounds===true;
-    if(cues.open)cues.querySelector('input').focus();
+  const name=owner.moduleName==='review'?'MISSY':({r2:'R2 F90',catrina:'CATRINA',analysis:'MISSY',lc480:'IXO IQ',iq:'IXO IQ'})[owner.moduleName]||owner.win.document.title;
+  filterStatus();
+  fillGuide(owner,name);
+  guide.querySelector('h2').textContent='Commands · '+name;
+  guide.querySelector('.voice-once').hidden=!!session&&(!session.ready||session.once)||!canListen();
+  guide.querySelector('p').textContent=!canListen()?'Select a button to navigate. Microphone unavailable.':session?
+   'Listening paused. Close to resume, then say “Missy, open menu”.':
+   'Select a shortcut or choose Listen once and say its command. With Mic on, say “Missy, open menu”.';
+  session?.hold();guide.showModal();guide.scrollTop=0;paintVoice(true);
  }
  function dialogs(){
   const make=(id,title,body)=>{
@@ -841,7 +819,7 @@ function command(rec,value){
    document.body.append(el);return el
   };
   make('voice-confirm','Confirm command','<div><button type="button" class="voice-cancel" autofocus>Cancel</button><button type="button" class="voice-approve"></button></div>');
-  guide=make('voice-guide','Voice commands','<small class="engine-state" role="status"></small><small class="voice-rate" hidden></small> <label class="voice-tones"><input type="checkbox"> Command tones</label> <label class="voice-filter"><input type="checkbox"> Speech filter</label><small class="filter-status"></small><small class="voice-scope"></small><article class="voice-groups"></article><details class="voice-extras"><summary>More in this workspace</summary><ul></ul></details><details class="voice-keys"><summary>R2 keyboard and mouse</summary><small>F1 or ? opens this guide. Esc closes it. Enter opens the instrument from its start screen. Space stops an active simulation. Use ← and → for theatre scenes. Scroll to zoom the chart or molecule and drag to pan or rotate. Speech controls narration. Stop silences speech.</small></details><details class="cue-panel"><summary>Sound catalogue</summary><small>Select a sound to preview. These labels are separate from spoken commands.</small><div class="cue-tools"><input type="search" aria-label="Find a sound" placeholder="Find a sound"><select aria-label="Sound group"><option value="">All groups</option></select><button class="cue-stop">Stop preview</button></div><output class="cue-count" aria-live="polite"></output> <button class="cue-retry" hidden>Retry</button> <output class="cue-status" aria-live="polite"></output><article class="cue-list"></article></details><div><button type="button" class="voice-close" autofocus>Close</button><button type="button" class="voice-once">Listen once</button></div>');
+  guide=make('voice-guide','Commands','<article class="voice-primary" aria-label="Quick actions"></article><article class="voice-workspaces" aria-label="Switch workspace"></article><h3 class="voice-page-title"></h3><input class="voice-search" type="search" aria-label="Find a page" placeholder="Find a page or command"><article class="voice-pages" aria-label="Pages"></article><small class="voice-empty" hidden>No matching page</small><details class="voice-extras"><summary>What else can I say?</summary><ul></ul></details><details><summary>Zoom, movement and voice controls</summary><article class="voice-view"></article><label class="voice-tones"><input type="checkbox"> Command tones</label><label class="voice-filter"><input type="checkbox"> Speech filter</label><small class="filter-status"></small></details><details class="voice-keys"><summary>R2 keyboard and mouse</summary><small>F1 or ? opens this guide. Esc closes it. Enter opens the instrument from its start screen. Space stops an active simulation. Use ← and → for theatre scenes. Scroll to zoom the chart or molecule and drag to pan or rotate. Speech controls narration. Stop silences speech.</small></details><article class="voice-actions"><span class="voice-engine"><small class="engine-state" role="status"></small><small class="voice-rate" hidden></small></span><button type="button" class="voice-close" autofocus>Close</button><button type="button" class="voice-once">Listen once</button></article>');
   const filter=guide.querySelector('.voice-filter input');
   filter.checked=useVad;
   filter.onchange=()=>{
@@ -857,7 +835,7 @@ function command(rec,value){
    try{localStorage.setItem('missy.voice.tones',tonesEnabled?'on':'off')}catch{}
   };
   engineStatus(canListen()?engineState:'Voice input unavailable');
-  setUpGuide();guide.querySelector('.voice-close').onclick=()=>guide.close();
+  guide.querySelector('.voice-close').onclick=()=>guide.close();
   guide.querySelector('.voice-once').onclick=()=>{guide.close();listenOnce()};
   guide.addEventListener('close',()=>{if(session&&!session.once)session.hold()});
  }
@@ -868,8 +846,50 @@ function command(rec,value){
   style.textContent='#voice-dock{display:flex;align-items:center;gap:5px;font:600 clamp(13px,.9vw,22px)/1.2 system-ui;color:var(--ms-ink,#fff4ec);position:relative;z-index:40}#voice-dock [hidden],#voice-dock[hidden]{display:none!important}#voice-dock button{font:inherit;height:2em;min-height:0;padding:0 .72em;border:0;border-radius:1em;background:var(--ms-secondary,#d1acd2);color:var(--ms-bg,#150e17);cursor:pointer}#voice-dock .vs{background:var(--ms-action,#ffbc91)}#voice-dock .vm[aria-pressed=true]{background:var(--ms-focus,#80e7da)}#voice-dock meter{width:clamp(35px,5vw,160px);height:1.2em;accent-color:var(--ms-missing,#70ddd5)}#voice-dock .line{position:absolute;bottom:calc(100% + .55em);right:0;min-width:16em;width:max-content;max-width:min(65vw,38em);padding:.5em .9em;background:var(--ms-panel,#201827);border:1px solid var(--ms-boundary,#856e90);border-left:5px solid var(--ms-missing,#70ddd5);border-radius:.65em;overflow-wrap:anywhere;box-shadow:0 2px 12px #0006}#voice-dock .line:not(.open){display:none}footer:has(#voice-dock.listening),body:has(#voice-dock.listening) footer{opacity:1!important;pointer-events:auto!important}#voice-dock.host{margin-inline-end:.65em}#voice-actions{grid-column:3;grid-row:1;display:flex;justify-self:end;align-items:center}#voice-dock.solo{position:fixed;right:1em;bottom:3.2em;z-index:2147483600;background:var(--ms-panel,#211826);padding:5px;border-radius:2em}';
   style.textContent+='.missy-voice-panel{color:var(--ms-ink,#fff4ec);background:var(--ms-panel,#201827);border:1px solid var(--ms-boundary,#9984a1);border-top:5px solid var(--ms-action,#ffbc91);border-radius:1em;padding:1.35em;box-sizing:border-box;width:min(28em,94vw);max-height:90dvh;overflow:auto;position:fixed;inset:0;margin:auto;font:500 clamp(16px,1vw,24px)/1.45 system-ui;text-align:left}.missy-voice-panel::backdrop{background:#090611b8}.missy-voice-panel h2{color:inherit;margin:0;font:700 1.28em/1.26 system-ui}.missy-voice-panel p{margin:.75em 0;color:inherit}.missy-voice-panel ul{padding-left:1.4em;font-weight:650;color:var(--ms-focus,#80e7da)}.missy-voice-panel div:not(#missy-alerts){display:flex;justify-content:flex-end;gap:.8em;flex-wrap:wrap}.missy-voice-panel button{font:600 1em/1.3 system-ui;background:var(--ms-secondary,#d1acd2);color:var(--ms-bg,#150e17);padding:.6em 1em;border:0;border-radius:2em;min-height:44px;cursor:pointer}.missy-voice-panel button[hidden]{display:none}.missy-voice-panel button:focus-visible,#voice-dock button:focus-visible{outline:3px solid var(--ms-focus,#80e7da);outline-offset:3px}.missy-voice-panel .voice-approve,.missy-voice-panel .voice-once{background:var(--ms-action,#ffbc91)}#voice-dock .line button{pointer-events:auto}#voice-dock .line{pointer-events:none;max-height:25vh;overflow:hidden}#voice-dock .voice-help{min-width:2em}#voice-dock meter{max-width:5em}@media(max-width:850px){#voice-dock button{padding-inline:.43em}#voice-dock meter{position:absolute;bottom:0;left:8px;max-width:38px;height:5px}}';
   style.textContent+='.missy-voice-panel[open]{display:block!important;height:fit-content!important;min-height:0!important;grid-template-rows:none!important;align-content:start!important}.missy-voice-panel:not([open]){display:none!important}.missy-voice-panel button{width:auto}.missy-voice-panel ul{list-style:disc;margin-block:.6em}.missy-voice-panel div:not(#missy-alerts){margin-top:1em}';
-  style.textContent+='#voice-guide{width:min(52em,94vw);max-width:94vw;justify-items:stretch!important;text-align:left}#voice-guide>article,#voice-guide>details,#voice-guide>div:not(#missy-alerts){width:100%;box-sizing:border-box}#voice-guide .voice-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(10em,100%),1fr));gap:.8em;margin-bottom:.6em}#voice-guide section{display:grid;align-content:start;gap:.22em;padding:.6em;border-radius:.55em;background:#100b154d}#voice-guide strong{color:var(--ms-focus,#80e7da)}#voice-guide summary{padding:.52em 0;cursor:pointer;font-weight:650}#voice-guide .cue-tools{justify-content:start;margin:.5em 0}#voice-guide input,#voice-guide select{font:inherit;min-width:0;max-width:100%;padding:.4em;border-radius:.45em}#voice-guide .cue-list{max-height:27vh;overflow:auto;display:grid;gap:.25em;margin-top:.4em}#voice-guide .cue-list button{border-radius:.5em;text-align:left;background:#18121e;color:#ffeedd;white-space:normal;overflow-wrap:anywhere}#voice-guide .cue-list button:hover{background:#45374d}#voice-guide [hidden]{display:none!important}';
-  style.textContent+='#voice-guide{width:min(57em,95vw);padding-bottom:0}#voice-guide .voice-scope{display:block;color:inherit;margin-bottom:.6em}#voice-guide .voice-extras ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12em,100%),1fr));gap:.5em;list-style:none;padding:0;margin:.15em 0 .6em}#voice-guide .voice-extras li{border-left:3px solid var(--ms-secondary,#d1acd2);padding:.18em .5em;line-height:1.28}#voice-guide small{display:block;color:var(--ms-ink,#fff4ec);font-weight:450;font-size:.88em}#voice-guide>div:not(#missy-alerts){position:sticky;bottom:0;background:inherit;padding:.65em 0;border-top:1px solid var(--ms-boundary,#9984a1);margin-top:.4em}#voice-guide .voice-groups span[hidden]{display:none}#voice-guide .voice-extras b{font-weight:650}#voice-guide details{border-top:1px solid var(--ms-boundary,#9984a1)}#voice-guide .voice-groups section{min-height:0}#voice-guide{scroll-padding-bottom:5em}';
+  style.textContent+=`#voice-guide{width:min(54em,95vw);max-width:95vw;padding:1.15em 1.35em 0;scroll-padding-bottom:5em;text-align:left;overscroll-behavior:contain}
+#voice-guide [hidden]{display:none!important}
+#voice-guide h2{color:var(--ms-action,#ffbc91)}
+#voice-guide>p{margin:.35em 0 .85em;font-size:.93em}
+#voice-guide .voice-primary,#voice-guide .voice-workspaces,#voice-guide .voice-pages,#voice-guide .voice-view{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5em;align-items:stretch}
+#voice-guide .voice-primary{grid-template-columns:repeat(auto-fit,minmax(min(8em,100%),1fr));margin-bottom:.75em}
+#voice-guide article button{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:.1em;min-width:0;min-height:max(2.9em,44px);border:1px solid var(--ms-boundary,#806c8f);color:inherit;background:var(--ms-bg,#110d16);border-radius:.6em;text-align:left;padding:.52em .7em;white-space:normal;overflow-wrap:anywhere;letter-spacing:normal}
+#voice-guide .voice-primary button{align-items:center;text-align:center;flex-direction:row;gap:.4em;font-size:.89em;background:var(--ms-secondary,#d1acd2);color:var(--ms-bg,#150e17);padding-inline:.38em}
+#voice-guide .voice-primary svg{width:1.15em;height:1.15em;max-width:1.15em;max-height:1.15em;flex:none;pointer-events:none}#voice-guide article button{margin:0}
+#voice-guide .voice-workspaces button{border-left:.27em solid var(--ms-focus,#80e7da)}
+#voice-guide .voice-workspaces span{color:var(--ms-focus,#80e7da)}
+#voice-guide button:disabled{opacity:.6;cursor:default}
+#voice-guide article button:enabled:hover,#voice-guide article button:focus-visible{background:var(--ms-focus,#80e7da);color:var(--ms-bg,#150e17);border-color:transparent}
+#voice-guide article button:is(:hover,:focus-visible) span{color:inherit}
+#voice-guide small{display:block;font:450 .85em/1.35 system-ui;color:inherit}
+#voice-guide .voice-page-title{margin:1em 0 .55em;font:650 1em/1.2 system-ui}
+#voice-guide .voice-search{display:block;margin-bottom:.6em;color:inherit;background:var(--ms-bg,#110d16);border:1px solid var(--ms-boundary,#9984a1);border-radius:.5em;padding:.5em .7em;font:inherit;width:100%;box-sizing:border-box}
+#voice-guide .voice-search::placeholder{color:inherit;opacity:.84}
+#voice-guide .voice-pages{margin-bottom:1em}
+#voice-guide details{border-top:1px solid var(--ms-boundary,#9984a1);margin:0;padding:0}
+#voice-guide summary{padding:.52em 0;font-weight:600;cursor:pointer}
+#voice-guide details[open]{padding-bottom:.65em}
+#voice-guide .voice-extras ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75em;list-style:none;padding:0;margin:.35em 0}
+#voice-guide .voice-extras li{border-left:3px solid var(--ms-secondary,#d1acd2);padding:0 .6em;line-height:1.3}
+#voice-guide .voice-extras small{color:var(--ms-ink,#fff4ec)}
+#voice-guide .voice-actions{position:sticky;bottom:0;display:flex;align-items:center;justify-content:flex-end;gap:.6em;flex-wrap:wrap;border-top:1px solid var(--ms-boundary,#9984a1);background:var(--ms-panel,#201827);padding:.7em 0;z-index:2}
+#voice-guide .voice-engine{margin-right:auto;color:var(--ms-focus,#80e7da)}
+#voice-guide .voice-filter,#voice-guide .voice-tones{display:inline-flex;align-items:center;gap:.3em;margin-right:1em;padding-top:.7em}
+#voice-guide input[type=checkbox]{accent-color:var(--ms-focus,#80e7da);width:1em;height:1em}
+@media(max-width:740px){#voice-guide{padding:.85em .85em 0}#voice-guide .voice-primary,#voice-guide .voice-workspaces,#voice-guide .voice-pages,#voice-guide .voice-view{grid-template-columns:repeat(2,minmax(0,1fr))}#voice-guide .voice-extras ul{grid-template-columns:1fr}}
+footer:has(#voice-dock.waiting-voice),footer:has(#voice-dock .line.open){opacity:1!important;pointer-events:auto!important}
+#voice-guide[open]{display:block!important;justify-items:stretch!important;text-align:left!important}
+#voice-guide>article,#voice-guide>details,#voice-guide>h3,#voice-guide>h2,#voice-guide>p{box-sizing:border-box;width:100%;max-width:none;justify-self:stretch}
+#voice-guide .voice-primary svg{margin:0}
+#voice-guide .voice-primary{grid-template-columns:repeat(5,minmax(0,1fr))}
+#voice-guide .voice-primary button{font-size:.865em}
+#voice-guide .voice-actions button{align-items:center;justify-content:center;min-height:44px;background:var(--ms-secondary,#d1acd2);color:var(--ms-bg,#110d16);border:0;border-radius:2em;padding:.6em 1.1em}
+#voice-guide .voice-actions .voice-once{background:var(--ms-action,#ffbc91)}
+#voice-guide .voice-actions button:enabled:hover{background:var(--ms-focus,#80e7da)}
+#voice-guide .voice-pages:not(:empty){max-height:34dvh;overflow-y:auto;scrollbar-gutter:stable;padding:4px;box-sizing:border-box}
+#voice-guide .voice-pages:not(:has(>button:nth-child(10))){max-height:none;overflow:visible;padding:0;scrollbar-gutter:auto}
+@media(max-width:850px){#voice-guide .voice-primary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:545px){#voice-guide .voice-primary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+`;
   voiceCard=document.createElement('section');
   voiceCard.className='voice-download';voiceCard.hidden=true;
   voiceCard.setAttribute('aria-label','Voice download');
@@ -1080,6 +1100,7 @@ function command(rec,value){
 }
 if(kind==='shell')return;
 const api=window.MissyVoice=dock.attach(window,kind);
+if(kind==='review')api.bind({listen(){new api.Recognition().start()},guard(){return false}});
 if(kind!=='analysis'&&!window.MISSY_COMPUTER_SOUND)window.MISSY_COMPUTER_SOUND=api.sounds;
 if(kind==='r2'&&window.speechSynthesis){
  const speak=speechSynthesis.speak.bind(speechSynthesis);

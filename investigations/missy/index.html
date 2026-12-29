@@ -25,7 +25,7 @@ html.missy-unsupported body>div#missy-browser-unsupported{display:block!importan
 #sop-editor :is(button,input,select){min-height:28px}
 @media(min-height:1000px){#sop-editor .scroll{max-height:none!important}}
 </style>
-<script src="../../shared/alerts.js" data-owner="AN"></script><script src="../../shared/voice.js?gate=9" data-voice-host="analysis"></script>
+<script src="../../shared/alerts.js" data-owner="AN"></script><script src="../../shared/voice.js?gate=10" data-voice-host="analysis"></script>
 <script id="missy-browser-guard">
 (function () {
   if (!document.documentMode) return;
@@ -7215,7 +7215,7 @@ function sopCurrentRows(){
 }
 function csvOf(rows){return toCSV(Object.keys(rows[0]||{}).map(k=>({key:k,label:k})),rows);}
 function sheetOf(name,rows){const keys=Object.keys(rows[0]||{});return {name,rows:[keys,...rows.map(r=>keys.map(k=>r[k]))]};}
-const sopBuild={oi:"OI15.40-P10ae",analysis_vi:"5.40",payload_sha256:"unavailable"};
+const sopBuild={oi:"OI15.41-P10af",analysis_vi:"5.41",payload_sha256:"unavailable"};
 // The release manifest is outside its own digest. Resolve it for the shell and standalone readers.
 try {
   // The stylesheet is resolved in both the standalone page and verified srcdoc.
@@ -11012,6 +11012,7 @@ function appStatusPaint(){
       +(note&&!busy?` <span class="sb-sep">·</span> ${esc(note.message)}`:"");
     document.getElementById("sb-cancel").hidden=!(d.task&&d.task.cancellable);
     bar.classList.toggle("busy",busy);bar.classList.toggle("fault",!!d.faults&&!busy);
+    if(bar.hasAttribute('popover'))bar.dispatchEvent(new CustomEvent('analysis-status',{detail:d}));
     if(bar.classList.contains("open")){
       const rows=[["Lifecycle phase",esc(d.phase)],["Open view",esc(d.activeTab)],["Import generation",d.generation],
         ["Runs loaded",`${d.runs} (peak ${APP_STATS.runsPeak})`],["Stored results",d.wells.toLocaleString()],
@@ -20154,7 +20155,7 @@ const MISSY_CONSOLE_VOICE=(()=>{
  if(action==='run diagnostic on module'){if(query==='charts')return pair(chartList().length+' registered chart definitions. This is an inventory, not a diagnostic test.','注册图表定义 '+chartList().length+' 个。这是清单，不是诊断测试。');if(query==='readers')return pair(RUNS.length+' decoded run views; '+APP_STATE.errorLog.length+' retained software faults. No new reader self-test was run.','已解码运行视图 '+RUNS.length+' 个；保留软件故障 '+APP_STATE.errorLog.length+' 个。未运行新的读取器自检。');if(query==='audio'){
  let cues=window.MISSY_COMPUTER_SOUND?.catalog;
  try{cues=cues||parent.MissyVoice?.sounds?.catalog}catch{}
- if(!cues?.length)return pair('Sound catalogue unavailable. Open Voice commands and choose Sound catalogue to load it.','声音目录不可用。请在语音命令中打开声音目录。');
+ if(!cues?.length)return pair('Audio settings unavailable. Try reopening Analysis.','声音设置不可用。请重新打开分析工作区。');
  return pair(cues.length+' catalogue entries. Offline voice capability: '+capability+'. This does not test microphone or speaker hardware.','声音目录 '+cues.length+' 项。离线语音能力：'+capability+'。这不测试麦克风或扬声器硬件。');}if(query==='profile')return factAnswer('f:report');return pair('Available module inventories: readers, charts, audio, profile.','可用模块清单：readers、charts、audio、profile。');}
  const matches=[];for(let i=0;i<RUNS.length;i++){const r=RUNS[i];if(action==='locate file'){if(String(r.file||'').toLowerCase()===query)matches.push('Run '+(i+1)+': '+r.file);continue;}for(const w of r.wells||[]){if(action.startsWith('locate')?String(w.sample||'').toLowerCase()===query:String(w.target||'').toLowerCase()===query)matches.push('Run '+(i+1)+', well '+label(w.well,'not recorded')+', sample '+label(w.sample,'not recorded')+', target '+label(w.target,'not recorded'));}}
  if(!matches.length)return pair('No exact match in loaded records.','已加载记录中没有完全匹配项。');factPage={values:matches,at:0};const page=factAnswer('f:more');return pair(matches.length+' matching stored rows or run views. '+page.en,matches.length+' 个匹配的存储行或运行视图。'+page.zh);
@@ -20322,7 +20323,7 @@ const MISSY_CONSOLE_VOICE=(()=>{
   runtimeStatus=document.createElement('span');runtimeStatus.setAttribute('role','status');runtimeStatus.setAttribute('aria-live','polite');level=document.createElement('span');level.id='missy-voice-level';level.setAttribute('role','meter');level.setAttribute('aria-valuemin','0');level.setAttribute('aria-valuemax','100');level.setAttribute('aria-valuenow','0');level.append(document.createElement('i'));controlsBox.append(startButton,stopButton,level,runtimeStatus);host.append(controlsBox);
   const labels=()=>{summary.textContent='🎙';summary.setAttribute('aria-label',t('English voice setup','英语语音设置'));summary.title=t('English voice setup','英语语音设置');setupButton.textContent='English';setupButton.setAttribute('aria-label',t('Check offline English','设置英语（首次下载）'));setupButton.title=t('Check offline English','设置英语（首次下载）');durationText.textContent=t('min (0 = continuous)','分钟（0 为连续）');durationInput.setAttribute('aria-label',t('Listening time (minutes)','聆听时间（分钟）'));confirmButton.setAttribute('aria-label',t('Confirm listening time','确认聆听时间'));confirmButton.title=t('Confirm listening time','确认聆听时间');startButton.textContent='▶';stopButton.textContent='■';startButton.setAttribute('aria-label',t('Start voice','启动语音'));stopButton.setAttribute('aria-label',t('Stop voice','停止语音'));startButton.title=t('Start voice','启动语音');stopButton.title=t('Stop voice','停止语音');level.setAttribute('aria-label',t('Microphone level','麦克风电平'));};
   window.MissyVoice?.bind({listen:start,cancelPrompt,openTab:name=>{
- if(!['results','graphs'].includes(name)||SAMPLE_SELECTION.pending||currentConfirmation())return false;
+ if(!['load','sop','results','panel','graphs','review','export','integrity'].includes(name)||SAMPLE_SELECTION.pending||currentConfirmation())return false;
  showTab(name);return APP_STATE.activeTab===name;
 },examples:()=>currentConfirmation()?['Yes','Cancel']:['Status report','Check the controls','Show chart','Compare','Where is privacy'],command:text=>ask(/^(missy|computer)\b/i.test(text)?text:"computer "+text),meter:setLevel});
   labels();controls();say('Off','已关闭');
@@ -22656,6 +22657,113 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 </pre></details></details>
+<script>
+// The console owns the outer footer. Keep the original Analysis controls and
+// their event handlers in this document, including the standalone layout.
+document.addEventListener('DOMContentLoaded',()=>{
+ let host;
+ try{
+  if(window.frameElement?.id!=='analysis'||!parent.frameElement?.matches('iframe.analysis-workspace'))return;
+  host=parent.parent.document.querySelector('footer #workspace-tools');
+ }catch{return}
+ if(!host)return;
+ const byId=id=>document.getElementById(id);
+ const bar=byId('statusbar'),sound=byId('missy-sound-settings'),ask=bar.querySelector('button[aria-label^="Ask MISSY"]');
+ if(!ask||!sound||!bar.showPopover)return;
+ const tools=host.ownerDocument.createElement('div');
+ tools.id='analysis-tools';
+ tools.innerHTML=`
+ <style>
+ #analysis-tools{container-type:inline-size;display:flex;align-items:center;gap:4px;flex:1 1 auto;width:100%;min-width:0;font:500 clamp(13px,.8vw,22px)/1.2 system-ui}
+ #analysis-tools button{flex:none;padding:.25em .55em;font:600 1em/1.2 system-ui;min-width:30px;min-height:32px;white-space:nowrap}
+ #analysis-tools [hidden]{display:none!important}
+ #analysis-tools .readout{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+ #analysis-tools .readout b{color:var(--ms-focus,#8beae8)}
+ #analysis-tools .readout.warn b,#analysis-tools .audio[data-alert]{color:var(--ms-warning,#ff949b)}
+ @container (width < 370px){#analysis-tools .timing{display:none}}
+ @container (width < 285px){#analysis-tools .memory{display:none}}
+ @container (width < 245px){#analysis-tools button{font-size:13px;padding:3px 6px}}
+ @container (width < 190px){#analysis-tools .readout{display:none}}
+ </style>
+ <span class="readout"><b role="status"></b><span class="memory"></span><span class="timing"></span></span>
+ <button type="button" class="details" aria-expanded="false">Details</button>
+ <button type="button" class="ask" aria-haspopup="dialog">?</button>
+ <button type="button" class="audio" aria-haspopup="dialog">Audio</button>`;
+ const ui=s=>tools.querySelector(s),details=ui('.details'),audio=ui('.audio'),question=ui('.ask');
+ const skin=document.createElement('style');
+ skin.textContent=`
+ html.console-footer :is(#mg-statusbar,.missy-mode-sound-footer,#missy-sound-menu,#statusbar #missy-console-voice-controls,#statusbar button[aria-label^="Ask MISSY"],#statusbar #sb-toggle,#statusbar:not(:popover-open)){display:none!important}
+ html.console-footer #statusbar:popover-open{display:block;position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:100%;max-height:80dvh;overflow:auto;box-sizing:border-box;border:1px solid #aa879e;background:#160e1d;color:#f2ecf5}
+ html.console-footer #statusbar .sb-right{margin-left:0}
+ html.console-footer #statusbar :is(.sb-line,.sb-right){min-width:0;flex-wrap:wrap}
+ html.console-footer #statusbar .sb-detail{max-height:none;overflow:auto}
+ html.console-footer #statusbar :is(button,.sb-detail table){font-size:clamp(14px,.85vw,22px)}
+ html.console-footer #missy-sound-settings .sound-heading{flex-wrap:wrap}
+ html.console-footer #missy-sound-settings #sound-alert-stop{display:none!important}
+ html.console-footer body>main{padding-bottom:22px}
+ `;
+ document.head.append(skin);
+ bar.popover='auto';
+ const close=document.createElement('button');close.type='button';close.autofocus=true;
+ close.setAttribute('data-i18n-skip','');
+ bar.querySelector('.sb-line').prepend(close);
+ close.onclick=()=>{bar.hidePopover();details.focus()};
+ details.onclick=()=>{bar.togglePopover()};
+ bar.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();e.stopPropagation();close.click()}});
+ bar.addEventListener('beforetoggle',e=>{
+  const open=e.newState==='open';
+  details.setAttribute('aria-expanded',String(open));
+  if(open!==bar.classList.contains('open'))byId('sb-toggle').click();
+ });
+ bar.addEventListener('click',e=>{
+  if(e.target.closest('#sb-command,#sb-console,#sb-assist,#sb-license,#missy-learning-open,#mascot-config'))bar.hidePopover();
+ });
+ // Use the native settings panel and the original interface switch and alarm.
+ sound.querySelector('.sound-heading').append(byId('missy-startup-sound'),byId('missy-red-alert'));
+ question.onclick=()=>{bar.hidePopover();if(!byId('missy-question-dialog').open)ask.click()};
+ audio.onclick=()=>{
+  bar.hidePopover();
+  if(window.MISSY_COMPUTER_SOUND.alerting)window.MISSY_COMPUTER_SOUND.stopAlert();
+  else if(!sound.open)byId('missy-sound-settings-open').click();
+ };
+ function labels(){
+  const zh=document.body.classList.contains('lang-zh');
+  details.textContent=zh?'详情':'Details';close.textContent=zh?'关闭':'Close';
+  question.title=zh?'询问 MISSY':'Ask MISSY';question.setAttribute('aria-label',question.title);
+  const alert=window.MISSY_COMPUTER_SOUND.alerting;
+  audio.textContent=alert?(zh?'停止警报':'Stop alert'):(zh?'声音':'Audio');
+  audio.toggleAttribute('data-alert',alert);
+  audio.title=alert?audio.textContent:(zh?'声音设置':'Audio settings');
+ }
+ sound.addEventListener('close',()=>{if(!host.hidden)audio.focus({preventScroll:true})});
+ byId('missy-question-dialog').addEventListener('close',()=>{if(!host.hidden)question.focus({preventScroll:true})});
+ document.addEventListener('missy-sound-state',labels);
+ labels();
+ const readout=ui('.readout'),status=ui('b'),memory=ui('.memory'),timing=ui('.timing');
+ const updateText=(el,value)=>{if(el.textContent!==value)el.textContent=value};
+ function refresh(d){
+  const zh=document.body.classList.contains('lang-zh');
+  const state=byId('sb-state').textContent.trim(),load=byId('sb-load').textContent.trim();
+  const faults=byId('sb-faults').textContent.trim(),warning=bar.classList.contains('fault');
+  const ready=d.phase==='idle'||d.phase==='ready';
+  const label=d.task?.label||(ready?(zh?'就绪':'Ready'):state);
+  updateText(status,warning?faults.split(' · ')[0]:label);
+  updateText(memory,Number.isFinite(d.heapMB)?' · '+appFmtMB(d.heapMB):'');
+  updateText(timing,d.lastRender?(zh?' · 绘制 ':' · Draw ')+appFmtMs(d.lastRender.ms):'');
+  readout.classList.toggle('warn',warning);
+  const title=[state,load,faults].filter(Boolean).join(' ');
+  if(title!==readout.title)readout.title=details.title=title;
+ }
+ bar.addEventListener('analysis-status',e=>refresh(e.detail));
+ refresh(appStatusSnapshot());
+ host.querySelector('#analysis-tools')?.remove();
+ host.append(tools);
+ document.documentElement.classList.add('console-footer');
+ const monitor=new MutationObserver(()=>{if(host.hidden){bar.hidePopover();sound.close();byId('missy-question-dialog').close()}});
+ monitor.observe(host,{attributes:true,attributeFilter:['hidden']});
+ window.addEventListener('pagehide',()=>{monitor.disconnect();tools.remove()},{once:true});
+},{once:true});
+</script>
 <script>
 /* Immutable pre-import source; never serialise a live document containing measurements. */
 const MISSY_PUBLIC_SOURCE="<!DOCTYPE html>\n"+document.documentElement.outerHTML;

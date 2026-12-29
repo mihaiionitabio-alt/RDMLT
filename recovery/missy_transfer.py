@@ -47,7 +47,7 @@ def read_index(profile):
         raise ValueError("Repair index differs from this installer. Re-extract the original kit.")
     meta = json.loads(data)
     if (meta["block"] != BLOCK or meta["profile"] != profile or
-            not (meta.get("build")=="OI15.40-P10ae" and meta.get("local_only") and meta["commit"] is None) and
+            not (meta.get("build")=="OI15.41-P10af" and meta.get("local_only") and meta["commit"] is None) and
             not re.fullmatch("[0-9a-f]{40}", meta["commit"] or "")):
         raise ValueError("Unsupported index")
     return meta, PINS[profile]

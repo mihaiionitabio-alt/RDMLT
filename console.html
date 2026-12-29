@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23171124%22/%3E%3Cpath%20d%3D%22M6%2025V7L16%2018L26%207V25%22%20fill%3D%22none%22%20stroke%3D%22%23ffb479%22%20stroke-width%3D%224%22/%3E%3C/svg%3E"><script src="shared/alerts.js" data-owner="shell"></script><script src="shared/voice.js?gate=9" data-voice-host="shell"></script>
+<!doctype html><html lang="en"><meta charset="utf-8"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23171124%22/%3E%3Cpath%20d%3D%22M6%2025V7L16%2018L26%207V25%22%20fill%3D%22none%22%20stroke%3D%22%23ffb479%22%20stroke-width%3D%224%22/%3E%3C/svg%3E"><script src="shared/alerts.js" data-owner="shell"></script><script src="shared/voice.js?gate=10" data-voice-host="shell"></script>
 <script>performance.mark("missy-shell-start");</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>MISSY | qPCR analysis, quality control and virtual PCR</title>
 <meta name="description" content="Review real-time PCR runs, Cq values and control charts, check IXO equipment qualification, or simulate qPCR with MISSY R2 F90 and CATRINA in your browser.">
 <link rel="canonical" href="https://mihaiionitabio-alt.github.io/RDMLT/console.html">
@@ -15,7 +15,7 @@
   "description": "Review real-time PCR runs, Cq values and control charts, check IXO equipment qualification, or simulate qPCR with MISSY R2 F90 and CATRINA in your browser. Update 162 combines Fortran simulation engines compiled to WebAssembly with an HTML, CSS and JavaScript interface.",
   "applicationCategory": "ScienceApplication",
   "operatingSystem": "Web browser with WebAssembly",
-  "softwareVersion": "Update 162 (OI15.40-P10ae)",
+  "softwareVersion": "Update 162 (OI15.41-P10af)",
   "identifier": "https://doi.org/10.5281/zenodo.25479913",
   "featureList": [
     "MISSY — qPCR data analysis and control charts",
@@ -205,7 +205,7 @@ body.demo-screen #stage{grid-row:1!important;height:100dvh}
 </aside><dialog id="story-tools" aria-label="Chapters">
 <div class="tool-group" id="story-chapters"><h2>Chapters</h2></div>
 </dialog>
-<dialog id="mode-picker" aria-labelledby="mode-title"><div class="deck"><h1 id="mode-title">MISSY mode</h1><p><button data-operator="command">Command mode</button> <button data-operator="console">Console mode</button> <button data-operator="assisted">Assisted mode</button></p><button id="mode-close">Close</button></div></dialog><dialog id="source-picker" aria-labelledby="source-title"><section class="deck"><h1 id="source-title">Choose a data source</h1><p>Select your experiment files in MISSY.</p><div role="group" data-group-by="purpose" aria-label="Data sources"><button id="file-source">Load experiment files</button></div><p><button id="cancel-source">Cancel</button></p></section></dialog><div id="shell-notice" hidden role="status"></div><main id="stage"><noscript><h1>MISSY real-time PCR workspaces</h1><p>Review real-time PCR runs, Cq values and control charts, check IXO equipment qualification, or simulate qPCR with MISSY R2 F90 and CATRINA in your browser. Enable JavaScript to open the console.</p></noscript></main><footer aria-label="Workspace navigation" data-group-by="sequence"><button id="back" disabled>Back</button><div id="footer-center"><div id="transport" data-group-by="sequence" role="group" aria-label="Chapter playback"><button id="prev-chapter" aria-label="Previous chapter" title="Previous chapter">◀◀</button><button id="play">Pause</button><button id="next-chapter" aria-label="Next chapter" title="Next chapter">▶▶</button></div><div id="page-reader" role="group" aria-label="Page magnification" hidden>
+<dialog id="mode-picker" aria-labelledby="mode-title"><div class="deck"><h1 id="mode-title">MISSY mode</h1><p><button data-operator="command">Command mode</button> <button data-operator="console">Console mode</button> <button data-operator="assisted">Assisted mode</button></p><button id="mode-close">Close</button></div></dialog><dialog id="source-picker" aria-labelledby="source-title"><section class="deck"><h1 id="source-title">Choose a data source</h1><p>Select your experiment files in MISSY.</p><div role="group" data-group-by="purpose" aria-label="Data sources"><button id="file-source">Load experiment files</button></div><p><button id="cancel-source">Cancel</button></p></section></dialog><div id="shell-notice" hidden role="status"></div><main id="stage"><noscript><h1>MISSY real-time PCR workspaces</h1><p>Review real-time PCR runs, Cq values and control charts, check IXO equipment qualification, or simulate qPCR with MISSY R2 F90 and CATRINA in your browser. Enable JavaScript to open the console.</p></noscript></main><footer aria-label="Workspace navigation" data-group-by="sequence"><button id="back" disabled>Back</button><div id="workspace-tools" hidden></div><div id="footer-center"><div id="transport" data-group-by="sequence" role="group" aria-label="Chapter playback"><button id="prev-chapter" aria-label="Previous chapter" title="Previous chapter">◀◀</button><button id="play">Pause</button><button id="next-chapter" aria-label="Next chapter" title="Next chapter">▶▶</button></div><div id="page-reader" role="group" aria-label="Page magnification" hidden>
 <button type="button" id="page-minus" aria-label="Zoom out" title="Zoom out">−</button>
 <button type="button" id="page-fit" aria-label="Fit page" title="Reset zoom">Fit</button>
 <button type="button" id="page-plus" aria-label="Zoom in" title="Zoom in">+</button>
@@ -239,6 +239,13 @@ body.demo-screen #stage{grid-row:1!important;height:100dvh}
 <style>
 #copy-state{grid-column:1/-1;color:#92e6e2;font-variant-numeric:tabular-nums;line-height:1.35;overflow-wrap:anywhere}
 #system-status .deck{overflow-y:auto}
+
+#workspace-tools[hidden]{display:none!important}
+body:has(>#evidence)>footer:has(#workspace-tools:not([hidden])){display:flex;align-items:center;flex-wrap:wrap;gap:6px;justify-content:space-between}
+#workspace-tools{flex:1 1 210px;min-width:min(100%,210px)}
+footer:has(#workspace-tools:not([hidden])) #netstat{max-width:8em;white-space:normal}
+footer:has(#workspace-tools:not([hidden])) #footer-center{margin-inline:auto}
+footer:has(#workspace-tools:not([hidden])) #voice-actions{margin-left:auto}
 </style><dialog id="system-status" data-escape-after-stop aria-labelledby="system-heading">
  <form method="dialog" class="deck">
   <div class="system-bar"><h1 id="system-heading">Workspace status</h1><button autofocus>Close</button></div>

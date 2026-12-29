@@ -225,7 +225,7 @@ addEventListener('storage',e=>{
  scheduleWarmup();if($('system-status').open)drawStatus();
 });
 function updateWorkspaceState(){
- const current=workspaceNames.get(active);
+ const current=workspaceNames.get(active)||routes[active]?.[0];
  const state=current?workspaceStatus([active,current]).state:'';
  const button=$('system-open');
  if(button.dataset.state!==state){
@@ -270,7 +270,7 @@ async function readStorage(){
  try{
    const root=new URL('./',location.href);
    const names=await caches.keys();
-   const key=part=>'missy-'+part+'-v162-p10ae:'+root.pathname;
+   const key=part=>'missy-'+part+'-v162-p10af:'+root.pathname;
    let marker,pending=false;
    for(const kind of ['control','rescue']){
      if(!names.includes(key(kind)))continue;
@@ -298,7 +298,7 @@ async function readStorage(){
  }catch{show('unavailable','Storage check unavailable. Open Install and repair.')}
 }
 function statusSnapshot(){
- return {build:'OI15.40-P10ae',captured:new Date().toISOString(),browserOnline:navigator.onLine,
+ return {build:'OI15.41-P10af',captured:new Date().toISOString(),browserOnline:navigator.onLine,
   storage:storageState,background:copyField.textContent,downloadKiBs:speeds,progress:$('transfer-detail').hidden?'':$('transfer-summary').textContent,preparationPaused:pauseWarmup,workspaces:Array.from(workspaceNames,workspaceStatus),
   recent:startupEvents.slice()};
 }
@@ -577,7 +577,7 @@ async function copyTick(){
    copyText('Checking saved site…');
    const tools=await import('./recovery/install.js');
    if(blockedCopy())return;
-   if(!tools.QuietInstaller || tools.BUILD!=='OI15.40-P10ae')throw Error('version');
+   if(!tools.QuietInstaller || tools.BUILD!=='OI15.41-P10af')throw Error('version');
    const state=await tools.savedState();
    if(state.installed==='complete'){
      const full=await tools.inventory();
@@ -1128,6 +1128,7 @@ addEventListener('message',e=>{
  document.body.classList.toggle('native-expanded',e.data.on===true);
 });
 function sync(){
+ $('workspace-tools').hidden=active!=='analysis';
  document.body.classList.toggle('native-workspace',active==='r2'||active==='catrina-home');
  updateWorkspaceState();
  qcSelector.hidden=active!=="analysis"||!qcGroups.length;
@@ -2140,6 +2141,41 @@ window.MissyRadialRings={
    openDestination(browsed,it);
  });
 }
+ // Route through the same menu actions as a pointer selection. The list excludes
+ // demos and mode changes so a navigation command cannot replace a session.
+ const pageNames={
+  analysis:['load files','open profile','open results','open control panel','open graphs','open quality review','open formats','open file integrity'],
+  catrina:['open story','open genes','open cells','open cycles','open values','open reference genes','open controls','open tracking','open limits','open workbench'],
+  r2:['open instrument','open scenarios','open profile','open results','open theatre','open temperature','open optics','open electronics','open references','load files','open virtual instrument','open matrix','open components','open fault drawing','open drawing','open assembly','open molecule','open amplification','open cutaway','open cycling','open circuit','open heating','open light','open fluid','open enzymes','open surface','open active site']
+ };
+ const jumps=[
+  ['open analysis','MISSY','analysis','load'],
+  ['open qualification','IXO IQ','lc480','lc480'],
+  ['open instrument','R2 F90','r2','home'],
+  ['open workbench','CATRINA','catrina','catrina-home']
+ ];
+ function pages(){
+  const group=groupOf(active);
+  const links=jumps.map(([phrase,label,key,id])=>({phrase,label,key,id,workspace:true}));
+  // Use native item IDs rather than relying on the user's current topic order.
+  for(const [i,phrase] of (pageNames[group]||[]).entries()){
+   const page=entries(group)[i];
+   if(page&&!page.action)links.push({phrase,label:page.label,key:group,id:page.id});
+  }
+  return links;
+ }
+ window.MissyVoicePages=Object.freeze({
+  pages,
+  go(phrase){
+   const link=pages().find(item=>item.phrase===phrase);
+   if(!link||admission||document.querySelector('dialog[open]')||alertPanelOpen())return false;
+   const page=entries(link.key).find(item=>item.id===link.id&&!item.action);
+   if(!page)return false;
+   openDestination(link.key,page);
+   return true;
+  }
+ });
+
 function openDestination(group,item){
  if(item.action){item.action();return;}
  if(['pilot','labs','library','catrina-home'].includes(item.id))visit(item.id,item.id);
