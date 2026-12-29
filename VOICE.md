@@ -1,4 +1,4 @@
-# Voice controls · OI15.41-P10af
+# Voice controls · OI15.42-P10ag
 
 Open **Commands** for shortcuts you can click or say. The first row contains navigation actions. The next four buttons switch workspaces. The larger text names a page and the smaller text gives its spoken phrase. For single-line buttons, say the label. Use the search field to narrow long page lists.
 

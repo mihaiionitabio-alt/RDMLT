@@ -502,11 +502,13 @@ function usable(button){
 }
 function readView(owner,phrase){
  const page=element('page-reader'),native=owner.win.document.getElementById('native-reader');
- const box=usable(page)?page:native;
+ // The compact footer keeps its view controls in a disclosure.
+ const compact=page&&!page.hidden&&usable(element('footer-view'));
+ const box=(compact||usable(page))?page:native;
  const keys=box===page?['page-plus','page-minus','page-fit']:['read-more','read-less','read-scale'];
  const idx=groups.View.indexOf(phrase);
  const control=box?.querySelector(idx<3?'#'+keys[idx]:'[data-move="'+phrase.slice(5)+'"]');
- if(!usable(control)){feedback(control?.disabled?'View limit reached. Zoom in to move.':'View controls unavailable here.');return false}
+ if(!usable(control)&&!(compact&&control&&!control.disabled)){feedback(control?.disabled?'View limit reached. Zoom in to move.':'View controls unavailable here.');return false}
  if(control.tagName==='SELECT'){
    control.value='1';control.dispatchEvent(new owner.win.Event('change',{bubbles:true}));
  }else control.click();

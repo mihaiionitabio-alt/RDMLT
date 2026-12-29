@@ -25,7 +25,7 @@ html.missy-unsupported body>div#missy-browser-unsupported{display:block!importan
 #sop-editor :is(button,input,select){min-height:28px}
 @media(min-height:1000px){#sop-editor .scroll{max-height:none!important}}
 </style>
-<script src="../../shared/alerts.js" data-owner="AN"></script><script src="../../shared/voice.js?gate=10" data-voice-host="analysis"></script>
+<script src="../../shared/alerts.js" data-owner="AN"></script><script src="../../shared/voice.js?gate=11" data-voice-host="analysis"></script>
 <script id="missy-browser-guard">
 (function () {
   if (!document.documentMode) return;
@@ -7215,7 +7215,7 @@ function sopCurrentRows(){
 }
 function csvOf(rows){return toCSV(Object.keys(rows[0]||{}).map(k=>({key:k,label:k})),rows);}
 function sheetOf(name,rows){const keys=Object.keys(rows[0]||{});return {name,rows:[keys,...rows.map(r=>keys.map(k=>r[k]))]};}
-const sopBuild={oi:"OI15.41-P10af",analysis_vi:"5.41",payload_sha256:"unavailable"};
+const sopBuild={oi:"OI15.42-P10ag",analysis_vi:"5.42",payload_sha256:"unavailable"};
 // The release manifest is outside its own digest. Resolve it for the shell and standalone readers.
 try {
   // The stylesheet is resolved in both the standalone page and verified srcdoc.
@@ -22670,26 +22670,12 @@ document.addEventListener('DOMContentLoaded',()=>{
  const byId=id=>document.getElementById(id);
  const bar=byId('statusbar'),sound=byId('missy-sound-settings'),ask=bar.querySelector('button[aria-label^="Ask MISSY"]');
  if(!ask||!sound||!bar.showPopover)return;
- const tools=host.ownerDocument.createElement('div');
- tools.id='analysis-tools';
- tools.innerHTML=`
- <style>
- #analysis-tools{container-type:inline-size;display:flex;align-items:center;gap:4px;flex:1 1 auto;width:100%;min-width:0;font:500 clamp(13px,.8vw,22px)/1.2 system-ui}
- #analysis-tools button{flex:none;padding:.25em .55em;font:600 1em/1.2 system-ui;min-width:30px;min-height:32px;white-space:nowrap}
- #analysis-tools [hidden]{display:none!important}
- #analysis-tools .readout{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
- #analysis-tools .readout b{color:var(--ms-focus,#8beae8)}
- #analysis-tools .readout.warn b,#analysis-tools .audio[data-alert]{color:var(--ms-warning,#ff949b)}
- @container (width < 370px){#analysis-tools .timing{display:none}}
- @container (width < 285px){#analysis-tools .memory{display:none}}
- @container (width < 245px){#analysis-tools button{font-size:13px;padding:3px 6px}}
- @container (width < 190px){#analysis-tools .readout{display:none}}
- </style>
- <span class="readout"><b role="status"></b><span class="memory"></span><span class="timing"></span></span>
- <button type="button" class="details" aria-expanded="false">Details</button>
- <button type="button" class="ask" aria-haspopup="dialog">?</button>
- <button type="button" class="audio" aria-haspopup="dialog">Audio</button>`;
- const ui=s=>tools.querySelector(s),details=ui('.details'),audio=ui('.audio'),question=ui('.ask');
+ const controls=host.ownerDocument;
+ const details=controls.getElementById('footer-details'),audio=controls.getElementById('footer-audio');
+ if(!details||!audio)return;
+ const question=document.createElement('button');
+ question.type='button';question.textContent='Ask MISSY';
+ question.onclick=()=>{bar.hidePopover();if(!byId('missy-question-dialog').open)ask.click()};
  const skin=document.createElement('style');
  skin.textContent=`
  html.console-footer :is(#mg-statusbar,.missy-mode-sound-footer,#missy-sound-menu,#statusbar #missy-console-voice-controls,#statusbar button[aria-label^="Ask MISSY"],#statusbar #sb-toggle,#statusbar:not(:popover-open)){display:none!important}
@@ -22708,11 +22694,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  close.setAttribute('data-i18n-skip','');
  bar.querySelector('.sb-line').prepend(close);
  close.onclick=()=>{bar.hidePopover();details.focus()};
- details.onclick=()=>{bar.togglePopover()};
  bar.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();e.stopPropagation();close.click()}});
  bar.addEventListener('beforetoggle',e=>{
   const open=e.newState==='open';
-  details.setAttribute('aria-expanded',String(open));
+  if(!host.hidden)details.setAttribute('aria-expanded',String(open));
   if(open!==bar.classList.contains('open'))byId('sb-toggle').click();
  });
  bar.addEventListener('click',e=>{
@@ -22720,48 +22705,33 @@ document.addEventListener('DOMContentLoaded',()=>{
  });
  // Use the native settings panel and the original interface switch and alarm.
  sound.querySelector('.sound-heading').append(byId('missy-startup-sound'),byId('missy-red-alert'));
- question.onclick=()=>{bar.hidePopover();if(!byId('missy-question-dialog').open)ask.click()};
- audio.onclick=()=>{
+ bar.querySelector('.sb-line').append(question);
+ close.textContent='Close';
+ function showAudio(){
   bar.hidePopover();
   if(window.MISSY_COMPUTER_SOUND.alerting)window.MISSY_COMPUTER_SOUND.stopAlert();
   else if(!sound.open)byId('missy-sound-settings-open').click();
- };
- function labels(){
-  const zh=document.body.classList.contains('lang-zh');
-  details.textContent=zh?'详情':'Details';close.textContent=zh?'关闭':'Close';
-  question.title=zh?'询问 MISSY':'Ask MISSY';question.setAttribute('aria-label',question.title);
-  const alert=window.MISSY_COMPUTER_SOUND.alerting;
-  audio.textContent=alert?(zh?'停止警报':'Stop alert'):(zh?'声音':'Audio');
-  audio.toggleAttribute('data-alert',alert);
-  audio.title=alert?audio.textContent:(zh?'声音设置':'Audio settings');
  }
- sound.addEventListener('close',()=>{if(!host.hidden)audio.focus({preventScroll:true})});
- byId('missy-question-dialog').addEventListener('close',()=>{if(!host.hidden)question.focus({preventScroll:true})});
- document.addEventListener('missy-sound-state',labels);
- labels();
- const readout=ui('.readout'),status=ui('b'),memory=ui('.memory'),timing=ui('.timing');
- const updateText=(el,value)=>{if(el.textContent!==value)el.textContent=value};
- function refresh(d){
+ function snapshot(){
   const zh=document.body.classList.contains('lang-zh');
-  const state=byId('sb-state').textContent.trim(),load=byId('sb-load').textContent.trim();
+  close.textContent=zh?'关闭':'Close';question.textContent=zh?'询问 MISSY':'Ask MISSY';
+  const d=appStatusSnapshot(),state=byId('sb-state').textContent.trim();
   const faults=byId('sb-faults').textContent.trim(),warning=bar.classList.contains('fault');
-  const ready=d.phase==='idle'||d.phase==='ready';
-  const label=d.task?.label||(ready?(zh?'就绪':'Ready'):state);
-  updateText(status,warning?faults.split(' · ')[0]:label);
-  updateText(memory,Number.isFinite(d.heapMB)?' · '+appFmtMB(d.heapMB):'');
-  updateText(timing,d.lastRender?(zh?' · 绘制 ':' · Draw ')+appFmtMs(d.lastRender.ms):'');
-  readout.classList.toggle('warn',warning);
-  const title=[state,load,faults].filter(Boolean).join(' ');
-  if(title!==readout.title)readout.title=details.title=title;
+  return {
+   status:warning?faults.split(' · ')[0]:(d.task?.label||state||(zh?'就绪':'Ready')),
+   memory:Number.isFinite(d.heapMB)?appFmtMB(d.heapMB):'',
+   timing:d.lastRender?(zh?'绘制 ':'Draw ')+appFmtMs(d.lastRender.ms):'',
+   alerting:window.MISSY_COMPUTER_SOUND.alerting,warning,faults,
+   title:[state,byId('sb-load').textContent.trim(),faults].filter(Boolean).join(' · ')
+  };
  }
- bar.addEventListener('analysis-status',e=>refresh(e.detail));
- refresh(appStatusSnapshot());
- host.querySelector('#analysis-tools')?.remove();
- host.append(tools);
+ window.MISSY_ANALYSIS_FOOTER={snapshot,details:()=>bar.togglePopover(),audio:showAudio};
+ sound.addEventListener('close',()=>{if(!host.hidden)audio.focus({preventScroll:true})});
+ byId('missy-question-dialog').addEventListener('close',()=>{if(!host.hidden)details.focus({preventScroll:true})});
  document.documentElement.classList.add('console-footer');
  const monitor=new MutationObserver(()=>{if(host.hidden){bar.hidePopover();sound.close();byId('missy-question-dialog').close()}});
  monitor.observe(host,{attributes:true,attributeFilter:['hidden']});
- window.addEventListener('pagehide',()=>{monitor.disconnect();tools.remove()},{once:true});
+ window.addEventListener('pagehide',()=>{monitor.disconnect()},{once:true});
 },{once:true});
 </script>
 <script>

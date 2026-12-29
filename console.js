@@ -270,7 +270,7 @@ async function readStorage(){
  try{
    const root=new URL('./',location.href);
    const names=await caches.keys();
-   const key=part=>'missy-'+part+'-v162-p10af:'+root.pathname;
+   const key=part=>'missy-'+part+'-v162-p10ag:'+root.pathname;
    let marker,pending=false;
    for(const kind of ['control','rescue']){
      if(!names.includes(key(kind)))continue;
@@ -298,7 +298,7 @@ async function readStorage(){
  }catch{show('unavailable','Storage check unavailable. Open Install and repair.')}
 }
 function statusSnapshot(){
- return {build:'OI15.41-P10af',captured:new Date().toISOString(),browserOnline:navigator.onLine,
+ return {build:'OI15.42-P10ag',captured:new Date().toISOString(),browserOnline:navigator.onLine,
   storage:storageState,background:copyField.textContent,downloadKiBs:speeds,progress:$('transfer-detail').hidden?'':$('transfer-summary').textContent,preparationPaused:pauseWarmup,workspaces:Array.from(workspaceNames,workspaceStatus),
   recent:startupEvents.slice()};
 }
@@ -577,7 +577,7 @@ async function copyTick(){
    copyText('Checking saved site…');
    const tools=await import('./recovery/install.js');
    if(blockedCopy())return;
-   if(!tools.QuietInstaller || tools.BUILD!=='OI15.41-P10af')throw Error('version');
+   if(!tools.QuietInstaller || tools.BUILD!=='OI15.42-P10ag')throw Error('version');
    const state=await tools.savedState();
    if(state.installed==='complete'){
      const full=await tools.inventory();
@@ -1059,6 +1059,10 @@ function syncExamination(){
 }
 // The browser retains the original CSS layout and chart coordinates at each
 // scale. The surrounding toolbar stays in view, including when a dialog opens.
+const footer=window.createConsoleFooter({
+ current:()=>({key:active,id:activeId,frame:frames.get(active)}),
+ show:openModal, sound:()=>soundEnabled, toggleSound:toggleAlertAudio
+});
 const pageReader=(()=>{
  const stage=$('stage'),tools=$('page-reader'),levels=[1,1.25,1.5,1.75,2,2.5,3];
  const minus=$('page-minus'),plus=$('page-plus'),fit=$('page-fit');
@@ -1151,7 +1155,8 @@ function sync(){
    textIfChanged('overview-part-description',overviewPart.description);
  }else delete $('overview-inspection').dataset.part;
  $('transport').hidden=!chapter;
- pageReader(['analysis','lc480','pilot','labs'].includes(active)||!!chapter);
+ pageReader(!['r2','catrina-home'].includes(active));
+ footer.sync();
  $('prev-chapter').disabled=!chapter||storyChapter()===1;
  $('next-chapter').disabled=!chapter||storyChapter()===9;
  if(!chapter || !detail)$('part-select-label').hidden=true;

@@ -5,6 +5,7 @@
 (async function () {
   "use strict";
   const canvas=document.getElementById('display'),status=document.getElementById('platform-status');
+  let paintFrame=()=>MissyBrowser.blit(engine,canvas);
   let recovery,engine,last=performance.now(),examine=()=>{};
   window.missyExportRows = function (element) {
     if (element !== canvas || !engine || typeof engine._native_chart_rows !== 'function') return null;
@@ -87,7 +88,7 @@
         engine._native_event(5,widthFor(height),height,0);
       }
     }
-    MissyBrowser.blit(engine,canvas);
+    paintFrame();
   }
   function queueFit(){
     if(!resizeRequest)resizeRequest=requestAnimationFrame(fitInstrument);
@@ -262,15 +263,15 @@
     if(e.data?.type==='shell-destination')pending=e.data.visit??0;
     if(e.data?.type==='shell-save-view' && e.data.discard)histories.delete(e.data.visit);
     if(e.data?.type==='r2-go-back' && pending===null && trail.length>1){
-      trail.pop();restoreRoute(trail.at(-1));MissyBrowser.blit(engine,canvas);requests();return;
+      trail.pop();restoreRoute(trail.at(-1));paintFrame();requests();return;
     }
     if(e.data?.type==='shell-r2-part-back' && (engine?._native_visual_detail()||examine.scene?.())){
-      engine._native_event(4,0,0,27); MissyBrowser.blit(engine,canvas); requests(); return;
+      engine._native_event(4,0,0,27); paintFrame(); requests(); return;
     }
     if(e.data?.type==='shell-import-runs' && e.data.bytes){
       let ok=0,err='';
       try{ok=MissyBrowser.input(engine,new Uint8Array(e.data.bytes),'_native_import_run');}catch(ex){err=String(ex.message||ex);}
-      observeHistory(true);requests();MissyBrowser.blit(engine,canvas);
+      observeHistory(true);requests();paintFrame();
       const retained=capturePtr?engine.HEAP32[(capturePtr>>>2)+1]:0;
       reportImport([{name:e.data.name||'Run archive',status:ok===1?'Run filed':err||refusal()}],retained);
       parent.postMessage({type:'shell-runs-imported',request:e.data.request,count:ok===1?1:0,
@@ -288,7 +289,7 @@
     const navigating=pollDestination && pollDestination();
     if(inConsole)examine();
     if(inConsole && !shellPainted && !directEntry){
-      MissyBrowser.blit(engine,canvas);shellPainted=true;
+      paintFrame();shellPainted=true;
       parent.postMessage({type:'shell-painted'},'*');
     }
     if(inConsole && (!shellRun || navigating)){last=t;requestAnimationFrame(frame);return;}
@@ -296,11 +297,11 @@
     if(recovery.waiting){
       recovery.offer(restored=>{
         seenHistory=restored[1];settingsRestored=true;
-        last=performance.now();MissyBrowser.blit(engine,canvas);
+        last=performance.now();paintFrame();
       });
     }
     const changed=engine._native_tick(t-last);last=t;
-    if(changed)MissyBrowser.blit(engine,canvas);
+    if(changed)paintFrame();
     requests();observeHistory();syncSettings(t);requestAnimationFrame(frame);
   }
   try{
@@ -308,6 +309,13 @@
     // Exposed for diagnostics only; all UI decisions are made by exported Fortran procedures.
     recovery=await MissyR2Recovery(engine,canvas);
     window.NativeTransport={engine,recovery};
+    if(inConsole && window.MissyNativeFooter){
+      paintFrame=MissyNativeFooter(engine,canvas,()=>{
+        const s=voiceState();
+        return {status:s?(s.busy?'Running':'Ready'):'Preparing',runs:s?.filed??null,
+          sound:null,voice:null};
+      });
+    }
     // The engine owns the grammar and run identity. The browser handles the
     // operator's confirmation and invalidates it on any intervening UI edit.
     const reviseVoiceContext=()=>{voiceContextRevision++;};
@@ -453,7 +461,7 @@
         return true;
       }
     });
-    if(parent!==self)examine=bindR2Examination(engine,canvas,()=>MissyBrowser.blit(engine,canvas));
+    if(parent!==self)examine=bindR2Examination(engine,canvas,()=>paintFrame());
     capturePtr=engine._malloc(48);if(inConsole){routePtr=engine._malloc(64);engine._native_route(2,routePtr);}
     if(inConsole)pollDestination=MissyConsoleNative('r2',engine,()=>{
       
@@ -461,7 +469,7 @@
       trail=histories.get(visit)||[];
       histories.set(visit,trail);
       if(trail.length)restoreRoute(trail.at(-1));
-      requests();MissyBrowser.blit(engine,canvas);
+      requests();paintFrame();
     });
     MissyBrowser.bindCycleInspector(engine, canvas, status, 'thermalSamples');
     MissyBrowser.bindCanvas(engine,canvas,requests);
@@ -484,7 +492,7 @@
         // Native Escape returned home. Retire the closed branch, including any previews.
         // Help and numeric edits stay in Scenarios and keep their original history.
         if(inConsole)trail.length=0;
-        MissyBrowser.blit(engine,canvas);
+        paintFrame();
       }
       requests();
     });
@@ -521,7 +529,7 @@
         }catch(e){status=String(e.message||e)}
         items.push({name:file.name,status});
       }
-      observeHistory(true);requests();MissyBrowser.blit(engine,canvas);
+      observeHistory(true);requests();paintFrame();
       const refused=items.filter(x=>!['Run filed','Profile applied'].includes(x.status)).length;
 
       if(items.length===1&&!refused)MissyAlerts.set('R2-110',false);

@@ -28980,12 +28980,13 @@ const consolePanel=panel('console','Console mode'),consoleOut=E('pre'),entry=E('
 const assisted=panel('assisted','Assisted mode');assisted.append(E('p','Choose an action, inspect the generated command, then run it. This assistant is a local form, not an AI service.'));
 const action=E('select');action.setAttribute('aria-label','Assisted action');for(const [v,t]of[['status','Show status'],['run','Select run number'],['well','Inspect well'],['view','Open section'],['metric','Plate metric'],['interactive','Interactive graphs'],['export','Export data']]){const o=E('option',t);o.value=v;action.append(o);}const value=E('input');value.setAttribute('aria-label','Action value');value.placeholder='e.g. 1, A1, curves, cq, on, summary';const preview=E('code');function assistPreview(){preview.textContent=action.value+(action.value==='status'?'':' '+value.value.trim());}action.onchange=assistPreview;value.oninput=assistPreview;assisted.append(action,value,E('p','Command preview:'),preview);const assistOut=E('pre');button(assisted,'Run action',()=>execute(preview.textContent,assistOut));assisted.append(assistOut);assistPreview();
 for(const [id,label]of[['command','Command mode'],['console','Console mode'],['assisted','Assisted mode']])button(footer,label,()=>toggle(id));
-button(footer,'Save status report',()=>dl('reader_status.json',JSON.stringify(snapshot(),null,2)+'\n','application/json'));button(footer,'Details',()=>toggle('details'));document.body.append(footer);
+button(footer,'Save status report',()=>dl('reader_status.json',JSON.stringify(snapshot(),null,2)+'\n','application/json'));const detailsButton=button(footer,'Details',()=>toggle('details'));document.body.append(footer);
 const interactiveLabel=E('label'),ix=E('input');ix.type='checkbox';ix.id='qc-interactive';interactiveLabel.append(ix,document.createTextNode(' Interactive graphs'));const curveCard=$('curveCard');curveCard.insertBefore(interactiveLabel,curveCard.firstChild.nextSibling);ix.onchange=()=>setInteractive(ix.checked);const methodNote=E('p','Amplification uses the selected quantification program/segment. Tm uses the existing independent derivative of stored processed MeltCurve/MeltTemp arrays. In four historical reference-report pairs (20 absolute Tm means/medians), reader minus manufacturer report differed by approximately -0.136% to +0.004% of the printed Celsius values (roughly +/-0.14%; largest absolute difference 0.109 degrees C). This describes those comparisons, not current-run accuracy, uncertainty or an acceptance limit. Celsius percentages depend on the chosen zero; differences in degrees C are primary. The separate report-tool method remains unresolved. No correction was applied.');methodNote.className='mut';curveCard.append(methodNote);
 function mem(){const m=performance.memory;return m&&Number.isFinite(m.usedJSHeapSize)?m.usedJSHeapSize:null;}
 function fmtBytes(b){return (b/1048576).toFixed(1)+' MiB';}
 function snapshot(){const heap=mem();if(heap!==null)state.peakHeap=Math.max(state.peakHeap,heap);state.peakRuns=Math.max(state.peakRuns,RUNS.length);return {version:'2026.11.09-missy-qc10',scope:'Embedded IXO checksum, recorded run identity and structurally scoped Cq evidence',phase:state.phase,busy:state.busy,generation:state.generation,currentFile:state.file,filesSelected:state.total,filesProcessed:state.finished,readBytes:state.readBytes+state.currentRead,selectedFileBytes:state.stagedBytes,peakSelectedBytes:state.peakStaged,runsLoaded:RUNS.length,peakRuns:state.peakRuns,acquisitionRecordsRetained:RUNS.reduce((n,r)=>n+(r.acquisitionRecords?.length||0),0),acquisitionSelections:RUNS.map(r=>({file:r.name,selection:r.acquisitionSelection||null,channels:r.channels||[]})),storedCqValues:RUNS.reduce((n,r)=>n+Object.keys(r.cp||{}).length,0),jsHeapUsedBytes:heap,peakObservedJSHeapBytes:heap===null?null:state.peakHeap,memoryNote:heap===null?'Nonstandard performance.memory API unavailable; Chromium-oriented API, no memory estimate supplied':'Nonstandard Chromium-oriented performance.memory estimate; may be rounded/bucketed or shared. Not an exact measurement and not total application/process RAM',memoryAPI:heap===null?null:'performance.memory.usedJSHeapSize',memoryPrecision:heap===null?'unavailable':'approximate; browser-dependent rounding/bucketing',counterScopeNote:'filesSelected, filesProcessed and readBytes refer only to the latest import generation; runsLoaded is the total currently retained in this browser session and can include earlier generations',lastWebsiteDownload:websiteDownload,lastRenderMs:state.renderMs,lastOperation:state.last,interactive:state.interactive,faults:state.errors,events:state.events};}
-function update(){const s=snapshot();summary.textContent='\u25cf '+(s.busy?`${s.phase} - ${s.filesProcessed}/${s.filesSelected} files`:s.runsLoaded?`Ready - ${s.runsLoaded} runs loaded`:'Ready - no files read');summary.dataset.phase=s.busy?'busy':'ready';memorySummary.textContent=(s.jsHeapUsedBytes===null?'memory unavailable':'memory ~'+fmtBytes(s.jsHeapUsedBytes))+' - drawn in '+s.lastRenderMs+' ms';memorySummary.title=s.memoryNote;progress.value=state.total?state.finished/state.total:0;checksumButton.disabled=!websiteDownload;faults.textContent=state.errors.length?state.errors.length+' recorded faults':'no recorded faults';if(!detail.hidden){table.replaceChildren();for(const [k,v]of Object.entries(s)){if(k==='events'||k==='faults')continue;const row=E('tr');const label=({generation:'Import generation',filesSelected:'Files selected (latest generation)',filesProcessed:'Files processed (latest generation)',readBytes:'Bytes read (latest generation)',runsLoaded:'Runs retained (whole session)',jsHeapUsedBytes:'Approximate Chromium JS heap (bytes)',peakObservedJSHeapBytes:'Peak observed approximate JS heap (bytes)'})[k]||k;row.append(E('td',label),E('td',v===null?'Unavailable':typeof v==='object'?JSON.stringify(v):String(v)));table.append(row);}for(const err of state.errors.slice(-10)){const row=E('tr');row.append(E('td','Fault'),E('td',err.message));table.append(row);}}}
+let iqDisplaySample;
+function update(){const s=snapshot();iqDisplaySample=s;summary.textContent='\u25cf '+(s.busy?`${s.phase} - ${s.filesProcessed}/${s.filesSelected} files`:s.runsLoaded?`Ready - ${s.runsLoaded} runs loaded`:'Ready - no files read');summary.dataset.phase=s.busy?'busy':'ready';memorySummary.textContent=(s.jsHeapUsedBytes===null?'memory unavailable':'memory ~'+fmtBytes(s.jsHeapUsedBytes))+' - drawn in '+s.lastRenderMs+' ms';memorySummary.title=s.memoryNote;progress.value=state.total?state.finished/state.total:0;checksumButton.disabled=!websiteDownload;faults.textContent=state.errors.length?state.errors.length+' recorded faults':'no recorded faults';if(!detail.hidden){table.replaceChildren();for(const [k,v]of Object.entries(s)){if(k==='events'||k==='faults')continue;const row=E('tr');const label=({generation:'Import generation',filesSelected:'Files selected (latest generation)',filesProcessed:'Files processed (latest generation)',readBytes:'Bytes read (latest generation)',runsLoaded:'Runs retained (whole session)',jsHeapUsedBytes:'Approximate Chromium JS heap (bytes)',peakObservedJSHeapBytes:'Peak observed approximate JS heap (bytes)'})[k]||k;row.append(E('td',label),E('td',v===null?'Unavailable':typeof v==='object'?JSON.stringify(v):String(v)));table.append(row);}for(const err of state.errors.slice(-10)){const row=E('tr');row.append(E('td','Fault'),E('td',err.message));table.append(row);}}}
 function record(kind,message){if(kind==='error'&&typeof iqErrors!=='undefined'&&iqErrors)iqErrors.push(String(message));state.events.push({at:new Date().toISOString(),kind,message});if(state.events.length>100)state.events.shift();if(kind==='error'){state.errors.push({at:new Date().toISOString(),message});if(state.errors.length>100)state.errors.shift();}update();}
 const originalDecode=decodeIxo;
 decodeIxo=async function(file){state.file=file.name;state.phase='reading';state.currentRead=0;update();let read=0;const start=performance.now();try{const run=await originalDecode({name:file.name,arrayBuffer:()=>new Promise((resolve,reject)=>{const fr=new FileReader();fr.onprogress=e=>{state.currentRead=e.loaded;update();};fr.onerror=()=>reject(new Error('File read failed'));fr.onabort=()=>reject(new Error('File read aborted'));fr.onload=()=>{read=file.size;state.readBytes+=read;state.currentRead=0;state.phase='decoding and calculating';update();resolve(fr.result);};fr.readAsArrayBuffer(file);})});record('file',file.name+' decoded in '+Math.round(performance.now()-start)+' ms');return run;}catch(e){record('error',file.name+': '+e.message);throw e;}finally{state.finished++;state.currentRead=0;update();}};
@@ -31112,6 +31113,8 @@ let narrationEnabled=pref('narration',true)!==false,spokenClip,activeSpeech,narr
 let quietNarration=0;
 const nativeSpeech=window.speechSynthesis;
 window.MissyVoice?.bind({
+ // Keep Escape available to the active IQ panel even during its opening cue.
+ routeEscapeAfterStop:e=>!!e.target?.closest?.('.qc-panel:not([hidden])'),
  listen:listenVoice,openSection:index=>qcTab(index)!==false,examples:['Status report','Show the plate map','Well A one','Next chart'],command:text=>voiceCommand(text),
  meter:v=>{micIndicator.style.background='linear-gradient(90deg,#78e2d5 '+Math.round(v*100)+'%,#463750 0)'},
  speaking:()=>!!activeSpeech||!!(spokenClip&&!spokenClip.paused&&!spokenClip.ended),
@@ -31742,6 +31745,109 @@ window.MissyIqTrends=Object.freeze({
     return true;
   }
 });
+// When hosted, the shell owns the only persistent bar, including voice input.
+// Keep standalone IQ unchanged. Reuse its original control nodes and handlers.
+function installIQFooter(){
+  let frame;
+  try {
+    frame=window.frameElement;
+    if(!frame?.matches('iframe.instrument-qc')||!parent.document.querySelector('footer #workspace-tools'))return;
+  }catch{return;}
+  const skin=E('style');
+  skin.textContent=`
+    html.iq-in-console :is(.qc-footer,.qc-voice-controls,#qc-boot-sound,.iq-shell-only-hide){display:none!important}
+    html.iq-in-console body>:is(#qc-details,#qc-sounds){
+      z-index:2147483647;visibility:visible!important;max-height:calc(100dvh - 26px);
+      width:min(820px,calc(100vw - 24px));box-sizing:border-box;font:clamp(15px,.85vw,21px)/1.4 system-ui;
+      color:#f2ecf5!important;background:#201727!important;border:1px solid #aa879e;border-top:4px solid #ffab76;
+      padding:18px;border-radius:14px;box-shadow:0 12px 40px #000b}
+    html.iq-in-console :is(#qc-details,#qc-sounds) :is(button,table,summary,label){font:inherit}
+    html.iq-in-console :is(#qc-details,#qc-sounds) button{padding:8px 12px;min-height:40px;border-radius:22px;border:1px solid #b99dbf;color:#f2ecf5;background:#34243c}
+    html.iq-in-console :is(#qc-details,#qc-sounds) h2{color:#ffb77f;font-size:1.15em}
+    .iq-tool-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:10px 0}
+    .iq-tool-row[hidden]{display:none!important}
+    #qc-details .iq-tool-row .qc-dock{flex-basis:100%}
+    #qc-details .iq-tool-row .qc-dock-items{border:0;gap:6px;flex-wrap:wrap}
+    #qc-details .iq-tool-row .qc-dock-items button{border-radius:16px!important}
+    #qc-details .iq-tool-row .qc-dock:not(:has([aria-expanded=true])){flex-basis:auto}
+    #qc-details .iq-tool-row :is(.qc-live-status,.qc-memory-status){white-space:normal}
+    #qc-details .iq-tool-row .qc-memory-status{color:#d2c8e3;border-color:#86778d}
+    #qc-details .iq-tool-row .qc-live-status::first-letter{color:#8beae8}
+    #qc-details .iq-tool-row .qc-live-status[data-phase=busy]::first-letter{color:#ffb77f}
+    #qc-details .iq-tool-row #qc-voice-caption{flex-basis:100%;max-width:100%;white-space:normal}
+    #qc-details #qc-voice-caption::before{content:'Voice guidance · ';color:#8beae8}
+    #qc-sounds .iq-tool-row button[aria-pressed=true]{color:#150e17;background:#8beae8}
+    #qc-sounds .iq-tool-row{position:sticky;top:-18px;z-index:1;background:#201727;padding-block:10px}
+  `;
+  document.head.append(skin);
+  gameSound.classList.add('iq-shell-only-hide');
+  setupVoice.classList.add('iq-shell-only-hide');
+  const metrics=E('div'),actions=E('div'),audio=E('div');
+  metrics.className=actions.className=audio.className='iq-tool-row';
+  metrics.append(summary,memorySummary,progress,faults,voiceCaption,feedback);
+  // Keep the entire native toolset without a second Commands, Details or Mic.
+  actions.append(chartListButton,...Array.from(modes.children).filter(b=>b!==detailsButton),shortcuts.parentElement);
+  const referenceButton=button(actions,'IQ command reference',openCommandReference);
+  referenceButton.title='Qualification-specific commands and animal shortcuts';
+  detail.querySelector('h2').after(metrics,actions);
+  audio.append(soundButton,narrationToggle,alertButton);
+  soundOptions.querySelector('h2').after(audio);
+  const referenceIntro=reference.querySelector('p');
+  if(referenceIntro)referenceIntro.textContent='Use Commands in the bottom bar for navigation and voice input. For typed commands open Details, then Command mode. Enter one command per line.';
+  for(const p of reference.querySelectorAll('p')){
+    if(p.textContent.startsWith('Open Animal shortcuts in the footer'))p.textContent='Open Details, then Animal shortcuts. Select the gear to change their actions.';
+  }
+  function status(){
+    // Read the same heap sample shown in Details. Sampling the browser again here
+    // would give the status line and the drill-down two different readings.
+    const s=iqDisplaySample||snapshot();
+    const text=s.busy?s.phase+' · '+s.filesProcessed+'/'+s.filesSelected:
+      s.runsLoaded?'Ready · '+s.runsLoaded+(s.runsLoaded===1?' run':' runs'):'Ready';
+    return {
+      status:text,memory:s.jsHeapUsedBytes===null?'Memory unavailable':'~'+fmtBytes(s.jsHeapUsedBytes),
+      timing:'Draw '+s.lastRenderMs+' ms',
+      faults:faults.textContent,warning:state.errors.length>0,alerting:!!alarm,
+      title:[summary.textContent,faults.textContent,
+        voiceCaption.hidden?'':voiceCaption.textContent,feedback.hidden?'':feedback.textContent].filter(Boolean).join(' · ')
+    };
+  }
+  function notify(){window.dispatchEvent(new Event('missy-footer-change'));}
+  function closeTools(){
+    // Do not steal focus from the destination that just opened.
+    detail.hidden=true;soundOptions.hidden=true;
+  }
+  function open(id){
+    if(frame.hidden||!transfer.el.hidden)return false;
+    actions.hidden=main.inert;
+    toggle(id);
+    return true;
+  }
+  window.MISSY_IQ_FOOTER=Object.freeze({
+    snapshot:status,
+    details:()=>open('details'),
+    audio:()=>{if(alarm){stopAlert();return true;}return open('sounds');},
+    close:closeTools
+  });
+  const visibility=new MutationObserver(()=>{
+    if(frame.hidden){closeTools();stopAlert();stopNarration();clip?.pause();}
+  });
+  visibility.observe(frame,{attributes:true,attributeFilter:['hidden']});
+  const changes=new MutationObserver(notify);
+  for(const node of [metrics,alertButton])changes.observe(node,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
+  window.addEventListener('pagehide',()=>{visibility.disconnect();changes.disconnect();},{once:true});
+  // Leaving a section also dismisses the drawer opened by the shared bar.
+  const nativeTab=qcTab;
+  qcTab=function(...args){
+    const changed=nativeTab(...args);
+    if(changed)closeTools();
+    return changed;
+  };
+  const entryChanged=showEntry;
+  showEntry=function(...args){closeTools();return entryChanged(...args);};
+  document.documentElement.classList.add('iq-in-console');
+  notify();
+}
+installIQFooter();
 window.QC_UI={state,snapshot,execute,parseCommand,setInteractive};setInterval(()=>{if(!document.hidden)update();},2000);update();
 document.getElementById('qc-main').setAttribute('data-iq-ready','yes');
 })();

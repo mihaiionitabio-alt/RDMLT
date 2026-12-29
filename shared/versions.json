@@ -1,14 +1,14 @@
 {
- "oi": "OI15.41-P10af",
+ "oi": "OI15.42-P10ag",
  "update": 162,
- "siteFiles": 1037,
- "payloadSha256": "6bfdd275740fc9902ec43d65a9e9c49a7c83b52b93e93d1e457efd77d95c4550",
+ "siteFiles": 1040,
+ "payloadSha256": "7050a094eebcb410cc84d621bcc2a503722dffb896a008e6fd1c79e53648ff3d",
  "components": [
   {
    "name": "Console and navigation",
-   "vi": "2.40",
-   "files": 466,
-   "sha256": "6c2f28a0d3b4ff87ef1c04c9b1d1151e61dedc1c6b39aab101fa674fecb620d3",
+   "vi": "2.41",
+   "files": 469,
+   "sha256": "3218185b35b4195351ab3757bb9415a99f50333e2783736528393cedcbd218d2",
    "depends": [],
    "paths": [
     "NAMES.md",
@@ -39,6 +39,8 @@
     "shared/chapter-evidence/thermal.html",
     "shared/chapter-evidence/thermal.js",
     "shared/checkpoint.js",
+    "shared/console-footer.css",
+    "shared/console-footer.js",
     "shared/console-native.js",
     "shared/display.css",
     "shared/document-back.js",
@@ -59,6 +61,7 @@
     "shared/lab-comparison/r2_lab_comparison.f90",
     "shared/measurements.js",
     "shared/measurements.json",
+    "shared/native-footer.js",
     "shared/page-exports.js",
     "shared/qc-host.css",
     "shared/qc-host.js",
@@ -481,9 +484,9 @@
   },
   {
    "name": "MISSY analysis",
-   "vi": "5.41",
+   "vi": "5.42",
    "files": 53,
-   "sha256": "81d15348deab471965bf5691a3331eb959dbe774eb1c927e5e32ff674c3228a3",
+   "sha256": "4762b6551ebe86561153e5a318eb6b2e3565fd7655eeb5673007be95c9d91e4b",
    "depends": [],
    "paths": [
     "investigations/analysis-steps.js",
@@ -543,9 +546,9 @@
   },
   {
    "name": "MISSY IXO IQ",
-   "vi": "3.25",
+   "vi": "3.26",
    "files": 2,
-   "sha256": "4473f731adb67f02dc980189f1cab39baa96f1876eaa92fb8d39676455b4ded9",
+   "sha256": "398ca73b3865d1d9db69adbae1a51ad9d97279b6ee2657f08d68d3e7228e2818",
    "depends": [],
    "paths": [
     "lightcycler/LightCycler480_Instrument_QC_Verification_Improved.html",
@@ -554,9 +557,9 @@
   },
   {
    "name": "R2 workspace",
-   "vi": "1.36",
+   "vi": "1.37",
    "files": 42,
-   "sha256": "cf27337228a9a414e2465f3170478bf9b625a65c63f40fd24c9f4052ebfb1dc8",
+   "sha256": "4921b46d5dcf856a37a5559e5c27472be5551745c0ce0a8c593b79e74e324b88",
    "depends": [],
    "paths": [
     "r2/LICENSE",
@@ -605,9 +608,9 @@
   },
   {
    "name": "CATRINA workspace",
-   "vi": "1.22",
+   "vi": "1.23",
    "files": 388,
-   "sha256": "e3a3fb66f6493dbc96e33517ef1edf315547bfa0fbb498d558aa5f4ca8e4a2c3",
+   "sha256": "5e3063717cd7927d5b624ca4f6a631273c022adedfc04c4b3246e1431666af33",
    "depends": [],
    "paths": [
     "catrina/LICENSE",
@@ -1096,9 +1099,9 @@
   },
   {
    "name": "Shared alerts",
-   "vi": "4.40",
+   "vi": "4.41",
    "files": 6,
-   "sha256": "8d466a7d354825e8d3eaec51f3765121cdb5791f12cc38ad19b906407b647f84",
+   "sha256": "e82fa0733d1b6bb1f3374c3e16cfe7c2a2050132eccdd2c22568d201ad67b61a",
    "depends": [],
    "paths": [
     "ALERTS.md",
