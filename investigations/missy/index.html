@@ -25,7 +25,7 @@ html.missy-unsupported body>div#missy-browser-unsupported{display:block!importan
 #sop-editor :is(button,input,select){min-height:28px}
 @media(min-height:1000px){#sop-editor .scroll{max-height:none!important}}
 </style>
-<script src="../../shared/alerts.js" data-owner="AN"></script><script src="../../shared/voice.js?gate=6" data-voice-host="analysis"></script>
+<script src="../../shared/alerts.js" data-owner="AN"></script><script src="../../shared/voice.js?gate=7" data-voice-host="analysis"></script>
 <script id="missy-browser-guard">
 (function () {
   if (!document.documentMode) return;
@@ -7215,7 +7215,7 @@ function sopCurrentRows(){
 }
 function csvOf(rows){return toCSV(Object.keys(rows[0]||{}).map(k=>({key:k,label:k})),rows);}
 function sheetOf(name,rows){const keys=Object.keys(rows[0]||{});return {name,rows:[keys,...rows.map(r=>keys.map(k=>r[k]))]};}
-const sopBuild={oi:"OI15.37-P10ab",analysis_vi:"5.37",payload_sha256:"unavailable"};
+const sopBuild={oi:"OI15.38-P10ac",analysis_vi:"5.38",payload_sha256:"unavailable"};
 // The release manifest is outside its own digest. Resolve it for the shell and standalone readers.
 try {
   // The stylesheet is resolved in both the standalone page and verified srcdoc.
@@ -20061,7 +20061,7 @@ const MISSY_CONSOLE_VOICE=(()=>{
   if(/^(?:who is the operator|who am i)$/.test(s))return 'q:operator';
   if(/^what language are you speaking$/.test(s))return 'q:lang';
   if(/^what views are there$/.test(s))return 'q:views';
-  if(/^where is pseudonymisation$/.test(s))return 'q:privacy';
+  if(/^where is (?:privacy|pseudonymisation)$/.test(s))return 'q:privacy';
   if(/^(?:are there any faults|which file failed|why was that file skipped)$/.test(s))return 'o:fault';
   if(/^(?:why has this chart no limits|are there any alarms)$/.test(s))return 'q:analyse';
   const navigation={'zoom in':'zoom in','reset the view':'zoom reset','next chart':'chart next','next run':'next run'};if(navigation[s])return 'nav:'+navigation[s];
@@ -20291,17 +20291,17 @@ const MISSY_CONSOLE_VOICE=(()=>{
   let armedUntil=0;const acknowledged=new Set(),wakeHeard=new Set();
   const context=()=>[APP_STATE.activeTab,MG.scope,MG.chart,MG.sheet,document.querySelector('#mg-actions')?.textContent,document.querySelector('#mg-sheet-list')?.textContent];
   const sameContext=(a,b)=>a.every((x,i)=>x===b[i]);
-  const fire=(i,n,ctx)=>{if(token!==generation||!listening||seen.has(i)||(typeof n==='number'&&!sameContext(ctx,context())))return;seen.add(i);armedUntil=0;if(!acknowledged.has(i)){acknowledged.add(i);const sound=window.MISSY_COMPUTER_SOUND;if(sound?.acknowledge)sound.acknowledge();else sound?.notify('voiceAcknowledge');}executeVoiceIntent(n);};
+  const fire=(i,n,ctx)=>{if(token!==generation||!listening||seen.has(i)||(typeof n==='number'&&!sameContext(ctx,context())))return;seen.add(i);armedUntil=0;if(!acknowledged.has(i)){acknowledged.add(i);const sound=window.MISSY_COMPUTER_SOUND;if(sound?.acknowledge)sound.acknowledge();else sound?.notify('voiceAcknowledge');}executeVoiceIntent(n);return true;};
 
   r.onstart=()=>{if(token!==generation)return;busy=false;listening=true;controls();clearListenTimer();if(limit>0)listenTimer=setTimeout(()=>{if(token!==generation)return;stop();say('Time limit','已到时限');window.MISSY_COMPUTER_SOUND?.notify('voiceTimeLimit');},limit);say('Listening','正在聆听');};
-  r.onresult=e=>{if(token!==generation||!listening)return;if(window.MISSY_COMPUTER_SOUND?.speakingReply){let bargeIn=false;for(let i=e.resultIndex;i<e.results.length;i++){const text=e.results[i][0]?.transcript||'';if(/^\s*(?:computer|missy)\b/i.test(text)){bargeIn=true;seen.delete(i);acknowledged.delete(i);wakeHeard.delete(i);break;}seen.add(i);}if(!bargeIn)return;window.MISSY_COMPUTER_SOUND?.interrupt?.();}for(let i=e.resultIndex;i<e.results.length;i++){if(token!==generation||!listening)break;if(seen.has(i))continue;const result=e.results[i],text=result[0].transcript;if(/\b(?:computer|missy)\b/i.test(text)){armedUntil=Date.now()+30000;if(!wakeHeard.has(i)){wakeHeard.add(i);if(!window.MissyVoice)window.MISSY_COMPUTER_SOUND?.chime?.('wakeTone');}}if(!result.isFinal)continue;const n=interpret(text,Date.now()<armedUntil);if(n===null){
+  r.onresult=e=>{if(token!==generation||!listening)return;if(window.MISSY_COMPUTER_SOUND?.speakingReply){let bargeIn=false;for(let i=e.resultIndex;i<e.results.length;i++){const text=e.results[i][0]?.transcript||'';if(/^\s*(?:computer|missy)\b/i.test(text)){bargeIn=true;seen.delete(i);acknowledged.delete(i);wakeHeard.delete(i);break;}seen.add(i);}if(!bargeIn)return;window.MISSY_COMPUTER_SOUND?.interrupt?.();}for(let i=e.resultIndex;i<e.results.length;i++){if(token!==generation||!listening)break;if(seen.has(i))continue;const result=e.results[i],text=result[0].transcript;if(/\b(?:computer|missy)\b/i.test(text)){armedUntil=Date.now()+30000;if(!wakeHeard.has(i)){wakeHeard.add(i);if(!window.MissyVoice)window.MISSY_COMPUTER_SOUND?.chime?.('wakeTone');}}if(!result.isFinal)continue;const n=interpret(text,Date.now()<armedUntil);if(n===null){e.confirmVoice?.(false);
     if(wakePattern.test(text.trim().toLowerCase())){
      cancelPrompt();
      window.MissyVoice?.report('error',t('No action taken. Say one command or ask for voice help.','未执行操作。请说一条命令或请求语音帮助。'));
     }
     continue;
    }
-   fire(i,n,context());}};
+   const accepted=fire(i,n,context());e.confirmVoice?.(accepted===true);}};
 
   r.onerror=e=>{if(token!==generation)return;const message=e.error==='offline-engine'?[e.message||'Offline English engine unavailable.',e.message||'离线英语引擎不可用。']:microphoneError(e.error);stop();say(...message,true);const cue=e.error==='no-speech'?'voiceNoSpeech':['not-allowed','service-not-allowed'].includes(e.error)?'voicePermission':'voiceUnavailable';window.MISSY_COMPUTER_SOUND?.notify(cue);};
   r.onend=()=>{if(token!==generation)return;clearListenTimer();closeMicrophone();recognizer=null;listening=false;busy=false;controls();say('Off','已关闭');};if(!window.MissyVoice)await openMicrophone(token);if(token!==generation)return;r.start();
@@ -20324,7 +20324,7 @@ const MISSY_CONSOLE_VOICE=(()=>{
   window.MissyVoice?.bind({listen:start,cancelPrompt,openTab:name=>{
  if(!['results','graphs'].includes(name)||SAMPLE_SELECTION.pending||currentConfirmation())return false;
  showTab(name);return APP_STATE.activeTab===name;
-},examples:()=>currentConfirmation()?['Yes','Cancel']:['Status report','Check the controls','Show chart','Compare'],command:text=>ask(/^(missy|computer)\b/i.test(text)?text:"computer "+text),meter:setLevel});
+},examples:()=>currentConfirmation()?['Yes','Cancel']:['Status report','Check the controls','Show chart','Compare','Where is privacy'],command:text=>ask(/^(missy|computer)\b/i.test(text)?text:"computer "+text),meter:setLevel});
   labels();controls();say('Off','已关闭');
   panel.addEventListener('toggle',()=>{if(panel.open&&capability==='unchecked'){capability='checking';controls();void probe();}});
   mountQuestions();

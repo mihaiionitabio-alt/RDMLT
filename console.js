@@ -270,7 +270,7 @@ async function readStorage(){
  try{
    const root=new URL('./',location.href);
    const names=await caches.keys();
-   const key=part=>'missy-'+part+'-v162-p10ab:'+root.pathname;
+   const key=part=>'missy-'+part+'-v162-p10ac:'+root.pathname;
    let marker,pending=false;
    for(const kind of ['control','rescue']){
      if(!names.includes(key(kind)))continue;
@@ -298,7 +298,7 @@ async function readStorage(){
  }catch{show('unavailable','Storage check unavailable. Open Install and repair.')}
 }
 function statusSnapshot(){
- return {build:'OI15.37-P10ab',captured:new Date().toISOString(),browserOnline:navigator.onLine,
+ return {build:'OI15.38-P10ac',captured:new Date().toISOString(),browserOnline:navigator.onLine,
   storage:storageState,background:copyField.textContent,downloadKiBs:speeds,progress:$('transfer-detail').hidden?'':$('transfer-summary').textContent,preparationPaused:pauseWarmup,workspaces:Array.from(workspaceNames,workspaceStatus),
   recent:startupEvents.slice()};
 }
@@ -576,7 +576,7 @@ async function copyTick(){
    copyText('Checking saved site…');
    const tools=await import('./recovery/install.js');
    if(blockedCopy())return;
-   if(!tools.QuietInstaller || tools.BUILD!=='OI15.37-P10ab')throw Error('version');
+   if(!tools.QuietInstaller || tools.BUILD!=='OI15.38-P10ac')throw Error('version');
    const state=await tools.savedState();
    if(state.installed==='complete'){
      const full=await tools.inventory();

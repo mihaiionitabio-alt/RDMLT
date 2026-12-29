@@ -627,7 +627,7 @@
     rec.onresult=e=>{
       for(let i=e.resultIndex;i<e.results.length;i++){
         if(!e.results[i].isFinal)continue;
-        cue(runCommand(e.results[i][0].transcript,true)?1:4);
+        return !!runCommand(e.results[i][0].transcript,true);
       }
     };
     try{rec.start();}catch{

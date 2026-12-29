@@ -1,4 +1,4 @@
-# Voice controls · OI15.37-P10ab
+# Voice controls · OI15.38-P10ac
 
 All four console workspaces share 21 English phrases.
 
@@ -26,7 +26,7 @@ Starting or ending a simulated run by voice requires a separate button action. R
 
 **Stop** silences speech. It does not stop a simulation. Escape can also close the current dialog or leave a scenario. When **Mic paused** appears, incoming audio is ignored. Wait until listening resumes. The microphone cannot interrupt narration during this pause. Use the Stop button.
 
-Serve the site over localhost or HTTPS and allow microphone access. Recognition uses the bundled English model in the browser, loaded on demand. The site does not store microphone recordings. Command feedback may contain local workspace details. Spoken replies depend on available audio clips and speech services. Manual controls remain available without speech. Exact recognition depends on the voice and environment. If the software misunderstands you, cancel and repeat a single command, or use the controls.
+Serve the site over localhost or HTTPS and allow microphone access. Recognition uses the bundled English model in the browser, prepared automatically in the background when the page loads. On a first visit the voice engine, English model and capture processor total about 48.4 MB. They do not require a complete offline installation. Only Mic or Listen once requests microphone access. Open Commands to see readiness. If the connection fails, reconnect or select Mic to retry. The site does not store microphone recordings. Command feedback may contain local workspace details. Spoken replies depend on available audio clips and speech services. Manual controls remain available without speech. The recognizer focuses on shared and active workspace commands. Names and unusual wording can be missed. Exact recognition depends on the voice and environment. If the software misunderstands you, cancel and repeat a single command, or use the controls.
 
 
 ## Browser support and audio checks
@@ -46,3 +46,9 @@ Open the address printed by `python Start-MISSY.py` from the extracted website f
 - If the wake word is missed, choose **Listen once** and repeat just the command when Listening appears. The fallback never executes a guessed phrase.
 - Give one instruction at a time. In Analysis, use a complete command or a numbered control. Switching workspaces cancels unanswered comparison prompts.
 - In CATRINA, **All samples** changes only sample visibility. **All genes** separately clears the gene filter.
+
+## Command tones
+
+When listening, a short tone marks a recognized “Missy” or “Computer”. Say the name and command together. A wake word alone runs nothing. In Listen once, the name is optional.
+
+A rising pair acknowledges a recognized shared command. A falling pair signals a blocked or unclear request. Workspace commands can also use their own spoken replies or cues. The visible result tells you what happened. A tone never authorizes a simulation. Start and stop still require on-screen confirmation. Use Commands → Command tones to mute this feedback separately from narration.

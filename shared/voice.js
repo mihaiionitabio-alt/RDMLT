@@ -33,7 +33,7 @@ if(!dock){
   mic.textContent=!session?'Mic':!session.ready?'Cancel':session.once?'Listening':'Mic on';
   mic.setAttribute('aria-pressed',String(!!session));
   const pending=session&&!session.ready;
-  mic.title=pending?'Cancel microphone setup':session?'Turn microphone off':'Start continuous offline listening';
+  mic.title=pending?'Cancel microphone setup':session?'Turn microphone off':engineState+' · Start continuous listening';
   mic.setAttribute('aria-label',pending?'Cancel microphone setup':'Continuous microphone');
   if(!session)retryOnce.hidden=true;
   level.hidden=!session;
@@ -84,27 +84,82 @@ if(!dock){
   e.preventDefault();e.stopImmediatePropagation();
  }
  window.addEventListener('keydown',escape,true);
- function model(){
-  if(!loading)loading=fetch(new URL('en-us-0.15.tar.gz',base),{method:'HEAD',signal:AbortSignal.timeout(12000)})
-     .then(response=>{
-       if(!response.ok && ![405,501].includes(response.status))throw Error('English model unavailable');
-     },()=>{throw Error('English model unavailable')})
-     .then(()=>new Promise((resolve,reject)=>{
-    const start=()=>{
-      try{
-       const local=new Vosk.Model(new URL('en-us-0.15.tar.gz',base).href,-1);
-       const timer=setTimeout(()=>{local.terminate();reject(Error('English model timeout. Retry Mic.'))},65000);
-       local.on('load',ev=>{clearTimeout(timer);if(ev.result)resolve(local);else reject(Error('English model unavailable'))});
-       local.on('error',()=>{clearTimeout(timer);reject(Error('English engine error'))});
-      }catch(err){reject(err)}
+ // The shell and its frames share one engine. Preparing it never opens a device.
+ let engineState='Preparing voice…', worklet, english, script;
+ function engineStatus(text){
+  engineState=text;
+  if(guide)guide.querySelector('.engine-state').textContent=text;
+  if(bar)bar.dataset.engine=text;
+  if(mic&&!session)mic.title=text+' · Start continuous listening';
+ }
+ function loadScript(){
+  if(window.Vosk)return Promise.resolve();
+  if(!script)script=new Promise((resolve,reject)=>{
+   const tag=document.createElement('script');
+   tag.src=new URL('vosk.js',base);tag.async=true;tag.fetchPriority='low';
+   tag.integrity='sha256-5QRqnEzJONaz6pgPXgBpMPwYK8KIEk/WRv1EQFLvi5g=';
+   const failed=()=>{clearTimeout(timer);tag.onload=tag.onerror=null;tag.remove();reject(Error('Missing local English engine'))};
+   const timer=setTimeout(failed,600000);
+   tag.onerror=failed;tag.onload=()=>{if(!window.Vosk)return failed();clearTimeout(timer);resolve()};
+   document.head.append(tag);
+  }).catch(e=>{script=null;throw e});
+  return script;
+ }
+ let retryDownload=false;
+ async function openModel(){
+  await loadScript();
+  // Fetch before creating the worker. A partial response or HTTP error must
+  // never reach the native archive extractor. Skip a stale cache on retry.
+  const response=await fetch(new URL('en-us-0.15.tar.gz',base),{
+   integrity:'sha256-Q3kGJJwB/52mvOQ+wqFS+a9U3CJd+bOP+7THX3Us8BM=',priority:'low',cache:retryDownload?'reload':'force-cache',
+   signal:AbortSignal.timeout(3600000)
+  });
+  if(!response.ok)throw Error('English model unavailable');
+  const source=URL.createObjectURL(await response.blob());
+  try{
+   return await new Promise((resolve,reject)=>{
+    const local=new Vosk.Model(source,-1);
+    let done=false;
+    const finish=ok=>{
+     if(done)return;
+     done=true;clearTimeout(timer);
+     if(ok)resolve(local);
+     else{
+      // Vosk's regular shutdown assumes the native model already exists.
+      local.worker?.terminate();
+      reject(Error('English model unavailable'));
+     }
     };
-    if(window.Vosk)return start();
-    const s=document.createElement('script');s.src=new URL('vosk.js',base);
-    const scriptTimer=setTimeout(()=>{s.onload=s.onerror=null;s.remove();reject(Error('English engine timeout'))},18000);
-    s.onload=()=>{clearTimeout(scriptTimer);start()};s.onerror=()=>{clearTimeout(scriptTimer);reject(Error('Missing local English engine'))};
-    document.head.append(s);
-  })).catch(e=>{loading=null;throw e});
+    const timer=setTimeout(()=>finish(false),120000);
+    local.on('load',ev=>finish(ev.result));local.on('error',()=>finish(false));
+   });
+  }finally{URL.revokeObjectURL(source)}
+ }
+ function loadModel(){
+  if(!english)english=openModel().catch(e=>{english=null;retryDownload=true;throw e});
+  return english;
+ }
+ function loadCapture(){
+  // Retain the verified processor in this tab, so the first click can work
+  // after disconnecting even when the offline installer hasn't finished.
+  if(!worklet)worklet=fetch(new URL('capture.js?gate=2',base),{
+   integrity:'sha256-jgyv2fMxZHKXaoRehdJLUarIyNaqkenwSyYQGgHkyWQ=',priority:'low',signal:AbortSignal.timeout(60000)
+  }).then(r=>{if(!r.ok)throw Error('Missing capture processor');return r.blob()})
+    .then(blob=>URL.createObjectURL(new Blob([blob],{type:'text/javascript'})))
+    .catch(e=>{worklet=null;throw e});
+  return worklet;
+ }
+ function model(){
+  if(!loading){
+   engineStatus('Preparing voice…');
+   loading=Promise.all([loadModel(),loadCapture()]).then(parts=>{
+    engineStatus('Voice ready');return parts;
+   }).catch(e=>{loading=null;engineStatus('Voice unavailable · Mic retries');throw e});
+  }
   return loading;
+ }
+ function prepareVoice(){
+  if(canListen()&&location.protocol!=='file:')model().catch(()=>{});
  }
  function meter(v){
   if(level)level.value=v;
@@ -170,6 +225,28 @@ const groups={
  'Voice':['voice help','sound catalogue','stop speaking','stop listening']
 };
 const commands=Object.freeze(Object.values(groups).flat());
+// Keep the decoder's vocabulary in sync with the guide and the active workspace.
+// Unknown words and negations must remain audible to the rejection checks.
+function commandGrammar(owner){
+ const h=owner.handlers;
+ const examples=h.guideEntries?.()??(typeof h.examples==='function'?h.examples():h.examples||[]);
+ const more={
+  analysis:['compare','show chart','display chart','locate sample','locate file','next chart','next run','full report','read everything','report status','what build is this','who am i','who is the operator','what views are there','where is privacy','where is pseudonymisation','are there any alarms','open results','load files','open files','control panel','quality and forensic review','open formats','file integrity','show controls','show the plate map','show plate map','show curves','results','graphs','show what needs attention','highlight this chart','check controls','reset the view','go home','yes','no','affirmative','negative','cancel'],
+  iq:['checksum','show the plate map','show plate map','next chart','previous chart','reset zoom','open console','summary','plate','curves','trends','evidence','well a b c d e f g h','run','chart','view','show','open','status'],
+  r2:['start run','stop run','show live run','next run','previous run','endogenous channel','target channel','show temperature','reset zoom','show scenarios','show references','animation theatre','configure profile','go home','sound off','sound on','show fluorescence','download','temperature','scenarios','references','profile'],
+  catrina:['show the plate map','show curves','show markers','hide markers','show results','start run','stop run','all genes','references only','target only','all samples','home','show chart','rna assay','dna assay','quality review','show plate map','start simulation','stop simulation']
+ };
+ const key=owner.moduleName==='lc480'?'iq':owner.moduleName;
+ const phrases=new Set([...commands,...(more[key]||[]),'voice commands','what can i say','what can i say here','commands','help','show commands','mic off','microphone off','stop narration','stop talking','quiet','silence','sound catalog','red alert','cancel red alert','start run','stop run','show temperature','cancel','yes','no']);
+ for(const row of examples){
+   const text=String(Array.isArray(row)?row[0]:row).toLowerCase().trim();
+   if(/^[a-z ]+$/.test(text))phrases.add(text);
+ }
+ const words=['[unk]','do not',"don't",'never','not','no','instead','correction','scratch that','and then','then','and','or','please','the','is','a','an','uh','um'];
+ if(key==='analysis'||key==='iq')words.push('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred');
+ for(const phrase of phrases)words.push(phrase,'missy '+phrase,'computer '+phrase);
+ return JSON.stringify(words);
+}
 const element=id=>document.getElementById(id);
 function usable(button){
  return !!button&&!button.disabled&&button.getClientRects().length&&
@@ -181,22 +258,23 @@ function readView(owner,phrase){
  const keys=box===page?['page-plus','page-minus','page-fit']:['read-more','read-less','read-scale'];
  const idx=groups.View.indexOf(phrase);
  const control=box?.querySelector(idx<3?'#'+keys[idx]:'[data-move="'+phrase.slice(5)+'"]');
- if(!usable(control))return feedback(control?.disabled?'View limit reached. Zoom in to move.':'View controls unavailable here.');
+ if(!usable(control)){feedback(control?.disabled?'View limit reached. Zoom in to move.':'View controls unavailable here.');return false}
  if(control.tagName==='SELECT'){
    control.value='1';control.dispatchEvent(new owner.win.Event('change',{bubbles:true}));
  }else control.click();
  const scale=box.querySelector('#'+keys[2]);
- feedback(phrase+' · '+(scale.selectedOptions?.[0]?.textContent||scale.textContent));
+ feedback(phrase+' · '+(scale.selectedOptions?.[0]?.textContent||scale.textContent));return true;
 }
 function sharedAction(owner,phrase){
  if(phrase==='sound catalogue'||phrase==='sound catalog'){showGuide(true);return true}
  if(!commands.includes(phrase))return false;
- if(groups.View.includes(phrase)){readView(owner,phrase);return true}
+ if(groups.View.includes(phrase))return readView(owner,phrase)||'refused';
  if(groups.Data.includes(phrase)){
    if(owner.handlers.openTab&&['show results','show graphs'].includes(phrase)){
      const name=phrase.slice(5);
-     feedback(owner.handlers.openTab(name)?'Showing '+name:'Finish the current selection first.');
-     return true;
+     const opened=owner.handlers.openTab(name);
+     feedback(opened?'Showing '+name:'Finish the current selection first.');
+     return opened||'refused';
    }
    return false; // Preserve the module's own checks and feedback.
  }
@@ -205,7 +283,7 @@ function sharedAction(owner,phrase){
  }
  const keys={'workspace status':'system-open','open menu':'menu','open settings':'menu','go back':'back'};
  const control=phrase==='open alerts'?element('missy-alerts')?.shadowRoot?.getElementById('missy-alert-button'):element(keys[phrase]);
- if(!usable(control)){feedback(phrase==='go back'?'No previous view.':'Unavailable here. Open the main console.');return true}
+ if(!usable(control)){feedback(phrase==='go back'?'No previous view.':'Unavailable here. Open the main console.');return 'refused'}
  control.click();
  if(phrase==='open settings')element('settings-hub')?.dispatchEvent(new MouseEvent('click',{bubbles:true}));
  feedback('Heard · '+phrase);
@@ -335,10 +413,50 @@ function setUpGuide(){
 }
 
 
+// Input feedback is independent of speech synthesis and announcement volume.
+// Use the original local wake sample and acknowledgment pattern without a
+// catalogue fetch in the middle of a command.
+const wakeCue={"id":"wakeTone","group":"Voice","en":"Wake word heard \u2014 Candidate A","zh":"\u5524\u9192\u8bcd\u5df2\u8bc6\u522b\u2014\u63d0\u793a\u97f3A","pattern":[],"toneOnly":true,"kind":"sample","volume":0.55,"sample":{"rate":22050,"frames":5954,"pcm16le":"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","sourceClipSHA256":"2fcd9f129bdce79c2e1535bd42de2087bd2d71aa22144bd53f80f5404de2269f","pcmSHA256":"3b9c55ad6e52705eed7e0669661b591c81edef255fcbf161918d6e93570f4baf"}};
+const heardCue={"id":"voiceAcknowledge","group":"Voice","en":"Acknowledged.","zh":"\u5df2\u6536\u5230\u3002","pattern":[[880,0,0.045],[1174,0.065,0.055]]};
+const refusedCue={pattern:[[440,0,.065],[294,.09,.08]]};
+let tonesEnabled=true;
+try{tonesEnabled=localStorage.getItem('missy.voice.tones')!=='off'}catch{}
+function voiceTone(rec,id){
+ const ctx=rec.ctx, sound=rec.owner.win.MISSY_COMPUTER_SOUND;
+ if(!tonesEnabled||!ctx?.createGain||document.hidden||sound?.alerting)return;
+ try{
+  if(sound?.cueEnabled?.(id)===false)return;
+  const t=Math.max(ctx.currentTime+.008,rec.nextTone||0);
+  const wake=id==='wakeTone', denied=id==='error';
+  if(wake)scheduleSample(ctx,wakeCue,t);
+  else scheduleCue(ctx,denied?refusedCue:heardCue,t);
+  rec.nextTone=t+(wake?sampleDuration(wakeCue):denied ? .18 : .13)+.028;
+  document.dispatchEvent(new CustomEvent('missy-voice-tone',{detail:{id,delay:t-ctx.currentTime}}));
+ }catch{} // A blocked audio device must not prevent a manual or voice action.
+}
+function wake(rec,words){
+ if(rec.wakeNoted||!/^(missy|computer)(?: |$)/i.test(words.trim()))return;
+ rec.wakeNoted=true;
+ voiceTone(rec,'wakeTone');
+}
+function responseTone(rec,accepted){
+ if(rec.responded)return;
+ rec.responded=true;
+ voiceTone(rec,accepted?'voiceAcknowledge':'error');
+}
+let lastDispatch=0;
 function command(rec,value){
   if(approval||!canUse(rec.owner))return;
   let text=value.trim().toLowerCase().replace(/[.!?]+$/,'').replace(/\s+/g,' ');
   if(!text)return;
+  const ticket=++lastDispatch;
+  rec.responded=false;
+  wake(rec,text);
+  rec.wakeNoted=false;
+  if(text.includes('[unk]')){
+   if(rec.once||/^(missy|computer) /.test(text)){responseTone(rec,false);feedback('Unclear command. No action taken.')}
+   finishOnce(rec);return;
+  }
   if(/^((computer|missy) +)?(stop speaking|stop narration|stop talking|silence|quiet)$/.test(text)){
    silence(true);finishOnce(rec);return;
   }
@@ -358,44 +476,51 @@ function command(rec,value){
    finishOnce(rec);return;
   }
   if(/\b(computer|missy)\b/.test(text.slice(text.indexOf(' ')))){
-   feedback('Say one command at a time.');finishOnce(rec);return;
+   responseTone(rec,false);feedback('Say one command at a time.');finishOnce(rec);return;
   }
   rec.hold();
   clearTimeout(rec.onceTimer);
   const phrase=text.slice(text.indexOf(' ')+1);
   if(/^(?:voice help|what can i say here|help|what can i say|commands|show commands)$/.test(phrase)){
-   finishOnce(rec);showGuide();return;
+   responseTone(rec,true);finishOnce(rec);showGuide();return;
   }
-  if(/^(?:stop listening|microphone off|mic off)$/.test(phrase)){rec.abort();return}
+  if(/^(?:stop listening|microphone off|mic off)$/.test(phrase)){responseTone(rec,true);rec.abort(false,true);return}
   if(/\b(?:do not|don['’]?t|never|not|instead|correction|scratch that|and then|then)\b/.test(phrase)){
-   feedback('No action taken. Say one new command.');finishOnce(rec);return;
+   responseTone(rec,false);feedback('No action taken. Say one new command.');finishOnce(rec);return;
   }
   try{
-      if(sharedAction(rec.owner,phrase)){finishOnce(rec);return}
+      const shared=sharedAction(rec.owner,phrase);
+      if(shared){responseTone(rec,shared!=='refused');finishOnce(rec);return}
       if(phrase==='show graphs'){
         const target={r2:'show fluorescence',catrina:'show curves'}[rec.owner.moduleName];
         if(target)text=text.split(' ')[0]+' '+target;
       }
-    }catch{feedback('Command unavailable here.');finishOnce(rec);return}
+    }catch{responseTone(rec,false);feedback('Command unavailable here.');finishOnce(rec);return}
     const execute=()=>{
    if(session!==rec||!canUse(rec.owner)){finishOnce(rec);return}
    const result=[{transcript:text}];result.isFinal=true;
    const i=rec.index++,results={length:i+1,[i]:result};
    feedback('Heard · '+phrase.slice(0,100));
    try{
-    rec.owner.win.MISSY_COMPUTER_SOUND?.chime?.('wakeTone');
-    rec.onresult?.({resultIndex:i,results});
+    // IQ may complete after a one-shot input has already been released.
+    const confirmVoice=ok=>{
+     if(ticket!==lastDispatch||!canUse(rec.owner)||rec.ctx?.state==='closed')return;
+     rec.waitTone=false;responseTone(rec,ok);
+    };
+    rec.waitTone=['lc480','iq'].includes(rec.owner.moduleName);
+    const accepted=rec.onresult?.({resultIndex:i,results,confirmVoice});
+    if(rec.owner.handlers.guard)confirmVoice(accepted!==false);
     const reply=rec.owner.handlers.reply?.(text);
     if(reply)report(rec.owner,'answer',reply);
-   }catch{feedback('Command failed. Check the current view.')}
+   }catch{responseTone(rec,false);feedback('Command failed. Check the current view.')}
    finally{finishOnce(rec)}
   };
   try{
    const rule=rec.owner.handlers.guard?.(text);
-   if(rule===false){finishOnce(rec);return}
+   if(rule===false){responseTone(rec,false);finishOnce(rec);return}
    if(rule?.confirm){review(rec,rule,execute);return}
    execute();
-  }catch{feedback('Command unavailable. Check the current view.');finishOnce(rec)}
+  }catch{responseTone(rec,false);feedback('Command unavailable. Check the current view.');finishOnce(rec)}
  }
  function canListen(){
   return !!(window.isSecureContext&&navigator.mediaDevices?.getUserMedia&&window.AudioContext&&window.AudioWorkletNode);
@@ -462,7 +587,14 @@ function command(rec,value){
    document.body.append(el);return el
   };
   make('voice-confirm','Confirm command','<div><button type="button" class="voice-cancel" autofocus>Cancel</button><button type="button" class="voice-approve"></button></div>');
-  guide=make('voice-guide','Voice commands','<small class="voice-scope"></small><article class="voice-groups"></article><details class="voice-extras"><summary>More in this workspace</summary><ul></ul></details><details class="voice-keys"><summary>R2 keyboard and mouse</summary><small>F1 or ? opens this guide. Esc closes it. Enter opens the instrument from its start screen. Space stops an active simulation. Use ← and → for theatre scenes. Scroll to zoom the chart or molecule and drag to pan or rotate. Speech controls narration. Stop silences speech.</small></details><details class="cue-panel"><summary>Sound catalogue</summary><small>Select a sound to preview. These labels are separate from spoken commands.</small><div class="cue-tools"><input type="search" aria-label="Find a sound" placeholder="Find a sound"><select aria-label="Sound group"><option value="">All groups</option></select><button class="cue-stop">Stop preview</button></div><output class="cue-count" aria-live="polite"></output> <button class="cue-retry" hidden>Retry</button> <output class="cue-status" aria-live="polite"></output><article class="cue-list"></article></details><div><button type="button" class="voice-close" autofocus>Close</button><button type="button" class="voice-once">Listen once</button></div>');
+  guide=make('voice-guide','Voice commands','<small class="engine-state" role="status"></small> <label class="voice-tones"><input type="checkbox"> Command tones</label><small class="voice-scope"></small><article class="voice-groups"></article><details class="voice-extras"><summary>More in this workspace</summary><ul></ul></details><details class="voice-keys"><summary>R2 keyboard and mouse</summary><small>F1 or ? opens this guide. Esc closes it. Enter opens the instrument from its start screen. Space stops an active simulation. Use ← and → for theatre scenes. Scroll to zoom the chart or molecule and drag to pan or rotate. Speech controls narration. Stop silences speech.</small></details><details class="cue-panel"><summary>Sound catalogue</summary><small>Select a sound to preview. These labels are separate from spoken commands.</small><div class="cue-tools"><input type="search" aria-label="Find a sound" placeholder="Find a sound"><select aria-label="Sound group"><option value="">All groups</option></select><button class="cue-stop">Stop preview</button></div><output class="cue-count" aria-live="polite"></output> <button class="cue-retry" hidden>Retry</button> <output class="cue-status" aria-live="polite"></output><article class="cue-list"></article></details><div><button type="button" class="voice-close" autofocus>Close</button><button type="button" class="voice-once">Listen once</button></div>');
+  const tones=guide.querySelector('.voice-tones input');
+  tones.checked=tonesEnabled;
+  tones.onchange=()=>{
+   tonesEnabled=tones.checked;
+   try{localStorage.setItem('missy.voice.tones',tonesEnabled?'on':'off')}catch{}
+  };
+  engineStatus(canListen()?engineState:'Voice input unavailable');
   setUpGuide();guide.querySelector('.voice-close').onclick=()=>guide.close();
   guide.querySelector('.voice-once').onclick=()=>{guide.close();listenOnce()};
   guide.addEventListener('close',()=>{if(session&&!session.once)session.hold()});
@@ -535,9 +667,14 @@ function command(rec,value){
     return this.ctx.currentTime<(this.resumeAt||0);
    }
    decode(local){
-    const decoder=this.decoder=new local.KaldiRecognizer(this.ctx.sampleRate);
+    const decoder=this.decoder=new local.KaldiRecognizer(this.ctx.sampleRate,commandGrammar(owner));
+    this.wakeNoted=false;
+    // A partial hypothesis can signal attention, never authorize an action.
+    decoder.on('partialresult',ev=>{
+     if(this.decoder===decoder&&!this.blocked())wake(this,ev.result?.partial||'');
+    });
     decoder.on('result',ev=>{
-     if(this.decoder===decoder&&!this.blocked())command(this,ev.result.text||'');
+     if(this.decoder===decoder&&!this.blocked()){command(this,ev.result.text||'');this.wakeNoted=false}
     });
     if(!this.ready){
      clearTimeout(this.setupTimer);this.ready=true;
@@ -551,7 +688,7 @@ function command(rec,value){
     if(session===this)return;
     this.once=onceOwner===owner&&performance.now()<onceExpiry;
     onceOwner=null;this.ready=false;
-    this.resumeAt=0;session?.abort();session=this;
+    this.resumeAt=0;session?.abort();++lastDispatch;session=this;
     const token=this.attempt={};
     const active=()=>session===this&&this.attempt===token;
     const stage=(label,ms,reason)=>{
@@ -568,6 +705,12 @@ function command(rec,value){
      const ctx=this.ctx=new AudioContext({sampleRate:16000});
      await ctx.resume();
      if(!active())return;
+     const failed=(stage,cause)=>Object.assign(new Error(stage,{cause}),{offlineStage:stage});
+     stage('Preparing voice · microphone off. Cancel to leave it downloading.',85000,'Voice still preparing. Retry Mic when ready.');
+     const [local,processor]=await model().catch(e=>{throw failed('Voice unavailable. Check your connection and retry Mic.',e)});
+     if(!active())return;
+     await ctx.audioWorklet.addModule(processor).catch(e=>{throw failed('Audio processor unavailable.',e)});
+     if(!active())return;
      stage('Waiting for microphone permission. Allow access or select Cancel.',15000,'Microphone request timed out. Check site permissions and retry.');
      const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1},video:false});
      if(!active()){stream.getTracks().forEach(t=>t.stop());return}
@@ -575,13 +718,6 @@ function command(rec,value){
      const track=stream.getAudioTracks()[0];
      if(!track||track.readyState==='ended')throw Error('Microphone disconnected. Reconnect and try again.');
      track.onended=()=>{if(active()){this.abort();feedback('Microphone disconnected. Reconnect and try again.')}};
-     stage('Opening bundled English model…',85000,'English model startup timed out. Retry Mic.');
-     const failed=(stage,cause)=>Object.assign(new Error(stage,{cause}),{offlineStage:stage});
-     const [local]=await Promise.all([
-       model().catch(e=>{throw failed(/model/i.test(e.message)?'Offline English model unavailable.':'Offline English engine unavailable.',e)}),
-       Promise.resolve().then(()=>ctx.audioWorklet.addModule(new URL('capture.js?gate=2',base))).catch(e=>{throw failed('Audio processor unavailable.',e)})
-     ]);
-     if(!active())return;
      stage('Waiting for microphone input…',12000,'No microphone input. Check your device and retry.');
      // Only create a decoder after a complete, post-playback input block.
      const node=this.node=new AudioWorkletNode(ctx,'missy-input');
@@ -606,7 +742,7 @@ function command(rec,value){
     }
    }
    stop(){this.abort()}
-   abort(quiet=false){
+   abort(quiet=false,playTail=false){
     if(session!==this)return;
     this.attempt=null;
     clearTimeout(this.setupTimer);clearTimeout(this.onceTimer);this.ready=false;
@@ -615,7 +751,13 @@ function command(rec,value){
     meter(0);session=null;
     this.node?.disconnect();this.source?.disconnect();
     this.stream?.getTracks().forEach(t=>t.stop());
-    this.ctx?.close().catch(()=>{});this.decoder?.remove();this.decoder=null;
+    // Stop input immediately. Let a short output cue finish after one-shot release.
+    const ctx=this.ctx;
+    const tail=ctx&&this.nextTone?Math.min(650,Math.ceil((this.nextTone-ctx.currentTime)*1000)):0;
+    if(quiet&&this.waitTone)setTimeout(()=>ctx?.close().catch(()=>{}),650);
+    else if((quiet||playTail)&&tail>0)setTimeout(()=>ctx.close().catch(()=>{}),tail);
+    else ctx?.close().catch(()=>{});
+    this.decoder?.remove();this.decoder=null;
     display();if(!quiet)feedback('Microphone off');this.onend?.();
    }
   }
@@ -631,6 +773,9 @@ function command(rec,value){
  }
  dock=window.MissyVoiceDock={attach,commands,sounds};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',draw);else draw();
+ if(document.readyState==='complete')prepareVoice();
+ else window.addEventListener('load',prepareVoice,{once:true});
+ window.addEventListener('online',prepareVoice);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)session?.abort()});
 }
 if(kind==='shell')return;
