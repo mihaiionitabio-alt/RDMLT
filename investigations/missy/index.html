@@ -25,7 +25,7 @@ html.missy-unsupported body>div#missy-browser-unsupported{display:block!importan
 #sop-editor :is(button,input,select){min-height:28px}
 @media(min-height:1000px){#sop-editor .scroll{max-height:none!important}}
 </style>
-<script src="../../shared/alerts.js" data-owner="AN"></script><script src="../../shared/voice.js?gate=8" data-voice-host="analysis"></script>
+<script src="../../shared/alerts.js" data-owner="AN"></script><script src="../../shared/voice.js?gate=9" data-voice-host="analysis"></script>
 <script id="missy-browser-guard">
 (function () {
   if (!document.documentMode) return;
@@ -7215,7 +7215,7 @@ function sopCurrentRows(){
 }
 function csvOf(rows){return toCSV(Object.keys(rows[0]||{}).map(k=>({key:k,label:k})),rows);}
 function sheetOf(name,rows){const keys=Object.keys(rows[0]||{});return {name,rows:[keys,...rows.map(r=>keys.map(k=>r[k]))]};}
-const sopBuild={oi:"OI15.39-P10ad",analysis_vi:"5.39",payload_sha256:"unavailable"};
+const sopBuild={oi:"OI15.40-P10ae",analysis_vi:"5.40",payload_sha256:"unavailable"};
 // The release manifest is outside its own digest. Resolve it for the shell and standalone readers.
 try {
   // The stylesheet is resolved in both the standalone page and verified srcdoc.

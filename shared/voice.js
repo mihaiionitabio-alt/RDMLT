@@ -249,76 +249,160 @@ function createMissyVad(mode = 1) {
  }
  window.addEventListener('keydown',escape,true);
  // The shell and its frames share one engine. Preparing it never opens a device.
- let engineState='Preparing voice…', worklet, english, script;
+ // One high-priority download per voice dependency. Read decoded bytes so the
+ // progress counter stays correct even if HTTP Content-Length is compressed.
+ const voiceFiles=[
+  {file:'vosk.js',size:5804595,pin:'sha256-5QRqnEzJONaz6pgPXgBpMPwYK8KIEk/WRv1EQFLvi5g=',type:'text/javascript'},
+  {file:'en-us-0.15.tar.gz',size:42583430,pin:'sha256-Q3kGJJwB/52mvOQ+wqFS+a9U3CJd+bOP+7THX3Us8BM=',type:'application/gzip'},
+  {file:'capture.js?gate=2',size:599,pin:'sha256-jgyv2fMxZHKXaoRehdJLUarIyNaqkenwSyYQGgHkyWQ=',type:'text/javascript'}
+ ];
+ const voiceTotal=voiceFiles.reduce((sum,a)=>sum+a.size,0);
+ const received=()=>voiceFiles.reduce((sum,a)=>sum+(a.bytes||0),0);
+ let engineState='Preparing voice…', worklet, script, voiceTimer,watchVoice=false;
+ let lastByte=0,lastPaint=0,samples=[],voiceCard;
+ function estimate(sec){
+  const n=Math.max(1,Math.ceil(sec));
+  if(n<60)return n+' s';
+  if(n<3600)return Math.floor(n/60)+' min '+n%60+' s';
+  return Math.floor(n/3600)+' h '+Math.floor(n/60)%60+' min';
+ }
+ function paintVoice(force=false){
+  if(!bar||!voiceCard)return;
+  const now=performance.now();
+  if(!force&&now-lastPaint<350)return;
+  lastPaint=now;
+  const busy=!!voiceTimer,show=busy&&!!(session?.waitingVoice||watchVoice);
+  voiceCard.hidden=!show;bar.classList.toggle('waiting-voice',show);
+  if(!busy)return;
+  const bytes=received(),verified=voiceFiles.every(x=>x.checked);
+  const pct=verified?100:Math.min(99,Math.floor(bytes*100/voiceTotal));
+  const finished=bytes===voiceTotal;
+  samples.push([now,bytes]);
+  while(samples.length>2 && samples[1][0]<=now-8000)samples.shift();
+  const elapsed=(now-samples[0][0])/1000;
+  const stalled=now-lastByte>4000;
+  const rate=elapsed>=1&&!stalled?(bytes-samples[0][1])/elapsed:0;
+  const speed=rate<1048576?(rate/1024).toFixed(1)+' KiB/s':(rate/1048576).toFixed(1)+' MiB/s';
+  const timing=finished?(verified?'Starting recognizer…':'Verifying files…'):
+    stalled?(!navigator.onLine?'Offline · Waiting for connection':'Waiting for data · ETA unavailable'):
+    rate>0?speed+' · ETA '+estimate((voiceTotal-bytes)/rate):'Estimating download time…';
+  const count=pct+'%';
+  const summary='Voice download · '+count+' · '+timing;
+  const info=guide?.querySelector('.voice-rate');
+  if(info){info.hidden=false;info.textContent=summary}
+  if(!session)mic.title=summary;
+  if(!show)return;
+  voiceCard.querySelector('strong').textContent=count;
+  voiceCard.querySelector('progress').value=pct;
+  voiceCard.querySelector('.voice-time').textContent=timing;
+  voiceCard.querySelector('.voice-note').textContent=watchVoice?
+   'Mic off · Select Mic again when ready.':'Mic off · Cancel leaves the download running.';
+  voiceCard.querySelector('button').hidden=!watchVoice;
+ }
  function engineStatus(text){
   engineState=text;
   if(guide)guide.querySelector('.engine-state').textContent=text;
   if(bar)bar.dataset.engine=text;
   if(mic&&!session)mic.title=text+' · Start continuous listening';
  }
- function loadScript(){
+ function transferStart(){
+  samples=[[performance.now(),received()]];
+  lastByte=performance.now();
+  engineStatus('Preparing voice…');
+  voiceTimer=setInterval(()=>paintVoice(true),1000);
+  paintVoice(true);
+ }
+ function transferEnd(ok){
+  clearInterval(voiceTimer);voiceTimer=null;
+  if(guide)guide.querySelector('.voice-rate').hidden=true;
+  engineStatus(ok?'Voice ready':'Voice unavailable · Mic retries');
+  if(watchVoice)feedback(ok?'Voice ready · Select Mic':'Voice download interrupted · Select Mic to retry');
+  watchVoice=false;paintVoice(true);
+ }
+ async function verifiedVoiceFile(a){
+  const options={priority:'high',cache:a.retry?'reload':'force-cache',signal:AbortSignal.timeout(3600000)};
+  // A retry can bypass a damaged installed copy only with its pinned digest.
+  if(a.retry)options.headers={'X-Missy-Voice-Retry':a.pin};
+  const r=await fetch(new URL(a.file,base),options);
+  if(r.status!==200)throw Error('Voice file unavailable');
+  const bytes=new Uint8Array(a.size);
+  const accept=chunk=>{
+   if(chunk.length>a.size-a.bytes)throw Error('Unexpected voice file length');
+   bytes.set(chunk,a.bytes);a.bytes+=chunk.length;
+   lastByte=performance.now();paintVoice();
+  };
+  if(r.body?.getReader){
+   const reader=r.body.getReader();
+   try{
+    while(true){
+     const {value,done}=await reader.read();
+     if(done)break;
+     accept(value);
+    }
+   }catch(e){await reader.cancel().catch(()=>{});throw e}
+   finally{reader.releaseLock()}
+  }else accept(new Uint8Array(await r.arrayBuffer()));
+  if(a.bytes!==a.size)throw Error('Incomplete voice file');
+  // Fetch's built-in integrity option buffers the entire body. Verify each
+  // streamed file against the same SHA-256 pin before it is used in any way.
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+  if('sha256-'+btoa(String.fromCharCode(...hash))!==a.pin)throw Error('Voice file checksum mismatch');
+  a.checked=true;paintVoice(true);
+  return new Blob([bytes],{type:a.type});
+ }
+ function loadPart(a){
+  if(!a.job){
+   a.bytes=0;a.checked=false;
+   a.job=verifiedVoiceFile(a).catch(e=>{
+    a.job=null;a.bytes=0;a.checked=false;a.retry=true;
+    throw e;
+   });
+  }
+  return a.job;
+ }
+ function loadScript(blob){
   if(window.Vosk)return Promise.resolve();
   if(!script)script=new Promise((resolve,reject)=>{
    const tag=document.createElement('script');
-   tag.src=new URL('vosk.js',base);tag.async=true;tag.fetchPriority='low';
-   tag.integrity='sha256-5QRqnEzJONaz6pgPXgBpMPwYK8KIEk/WRv1EQFLvi5g=';
-   const failed=()=>{clearTimeout(timer);tag.onload=tag.onerror=null;tag.remove();reject(Error('Missing local English engine'))};
-   const timer=setTimeout(failed,600000);
-   tag.onerror=failed;tag.onload=()=>{if(!window.Vosk)return failed();clearTimeout(timer);resolve()};
-   document.head.append(tag);
+   const url=URL.createObjectURL(blob);
+   const finish=()=>{
+    clearTimeout(timer);tag.onload=tag.onerror=null;tag.remove();URL.revokeObjectURL(url);
+    if(window.Vosk)resolve();else reject(Error('Missing local English engine'));
+   };
+   const timer=setTimeout(finish,30000);
+   tag.async=true;tag.integrity=voiceFiles[0].pin;tag.src=url;
+   tag.onload=tag.onerror=finish;document.head.append(tag);
   }).catch(e=>{script=null;throw e});
   return script;
  }
- let retryDownload=false;
  async function openModel(){
-  await loadScript();
-  // Fetch before creating the worker. A partial response or HTTP error must
-  // never reach the native archive extractor. Skip a stale cache on retry.
-  const response=await fetch(new URL('en-us-0.15.tar.gz',base),{
-   integrity:'sha256-Q3kGJJwB/52mvOQ+wqFS+a9U3CJd+bOP+7THX3Us8BM=',priority:'low',cache:retryDownload?'reload':'force-cache',
-   signal:AbortSignal.timeout(3600000)
-  });
-  if(!response.ok)throw Error('English model unavailable');
-  const source=URL.createObjectURL(await response.blob());
+  const [engine,archive,capture]=await Promise.all(voiceFiles.map(loadPart));
+  await loadScript(engine);
+  if(!worklet)worklet=URL.createObjectURL(capture);
+  const source=URL.createObjectURL(archive);
   try{
-   return await new Promise((resolve,reject)=>{
+   const instance=await new Promise((resolve,reject)=>{
     const local=new Vosk.Model(source,-1);
     let done=false;
     const finish=ok=>{
      if(done)return;
      done=true;clearTimeout(timer);
      if(ok)resolve(local);
-     else{
-      // Vosk's regular shutdown assumes the native model already exists.
-      local.worker?.terminate();
-      reject(Error('English model unavailable'));
-     }
+     else{local.worker?.terminate();reject(Error('English model unavailable'))}
     };
     const timer=setTimeout(()=>finish(false),120000);
     local.on('load',ev=>finish(ev.result));local.on('error',()=>finish(false));
    });
+   for(const asset of voiceFiles)asset.job=null;
+   return [instance,worklet];
   }finally{URL.revokeObjectURL(source)}
- }
- function loadModel(){
-  if(!english)english=openModel().catch(e=>{english=null;retryDownload=true;throw e});
-  return english;
- }
- function loadCapture(){
-  // Retain the verified processor in this tab, so the first click can work
-  // after disconnecting even when the offline installer hasn't finished.
-  if(!worklet)worklet=fetch(new URL('capture.js?gate=2',base),{
-   integrity:'sha256-jgyv2fMxZHKXaoRehdJLUarIyNaqkenwSyYQGgHkyWQ=',priority:'low',signal:AbortSignal.timeout(60000)
-  }).then(r=>{if(!r.ok)throw Error('Missing capture processor');return r.blob()})
-    .then(blob=>URL.createObjectURL(new Blob([blob],{type:'text/javascript'})))
-    .catch(e=>{worklet=null;throw e});
-  return worklet;
  }
  function model(){
   if(!loading){
-   engineStatus('Preparing voice…');
-   loading=Promise.all([loadModel(),loadCapture()]).then(parts=>{
-    engineStatus('Voice ready');return parts;
-   }).catch(e=>{loading=null;engineStatus('Voice unavailable · Mic retries');throw e});
+   transferStart();
+   loading=openModel().then(parts=>{
+    transferEnd(true);return parts;
+   }).catch(e=>{loading=null;transferEnd(false);throw e});
   }
   return loading;
  }
@@ -757,7 +841,7 @@ function command(rec,value){
    document.body.append(el);return el
   };
   make('voice-confirm','Confirm command','<div><button type="button" class="voice-cancel" autofocus>Cancel</button><button type="button" class="voice-approve"></button></div>');
-  guide=make('voice-guide','Voice commands','<small class="engine-state" role="status"></small> <label class="voice-tones"><input type="checkbox"> Command tones</label> <label class="voice-filter"><input type="checkbox"> Speech filter</label><small class="filter-status"></small><small class="voice-scope"></small><article class="voice-groups"></article><details class="voice-extras"><summary>More in this workspace</summary><ul></ul></details><details class="voice-keys"><summary>R2 keyboard and mouse</summary><small>F1 or ? opens this guide. Esc closes it. Enter opens the instrument from its start screen. Space stops an active simulation. Use ← and → for theatre scenes. Scroll to zoom the chart or molecule and drag to pan or rotate. Speech controls narration. Stop silences speech.</small></details><details class="cue-panel"><summary>Sound catalogue</summary><small>Select a sound to preview. These labels are separate from spoken commands.</small><div class="cue-tools"><input type="search" aria-label="Find a sound" placeholder="Find a sound"><select aria-label="Sound group"><option value="">All groups</option></select><button class="cue-stop">Stop preview</button></div><output class="cue-count" aria-live="polite"></output> <button class="cue-retry" hidden>Retry</button> <output class="cue-status" aria-live="polite"></output><article class="cue-list"></article></details><div><button type="button" class="voice-close" autofocus>Close</button><button type="button" class="voice-once">Listen once</button></div>');
+  guide=make('voice-guide','Voice commands','<small class="engine-state" role="status"></small><small class="voice-rate" hidden></small> <label class="voice-tones"><input type="checkbox"> Command tones</label> <label class="voice-filter"><input type="checkbox"> Speech filter</label><small class="filter-status"></small><small class="voice-scope"></small><article class="voice-groups"></article><details class="voice-extras"><summary>More in this workspace</summary><ul></ul></details><details class="voice-keys"><summary>R2 keyboard and mouse</summary><small>F1 or ? opens this guide. Esc closes it. Enter opens the instrument from its start screen. Space stops an active simulation. Use ← and → for theatre scenes. Scroll to zoom the chart or molecule and drag to pan or rotate. Speech controls narration. Stop silences speech.</small></details><details class="cue-panel"><summary>Sound catalogue</summary><small>Select a sound to preview. These labels are separate from spoken commands.</small><div class="cue-tools"><input type="search" aria-label="Find a sound" placeholder="Find a sound"><select aria-label="Sound group"><option value="">All groups</option></select><button class="cue-stop">Stop preview</button></div><output class="cue-count" aria-live="polite"></output> <button class="cue-retry" hidden>Retry</button> <output class="cue-status" aria-live="polite"></output><article class="cue-list"></article></details><div><button type="button" class="voice-close" autofocus>Close</button><button type="button" class="voice-once">Listen once</button></div>');
   const filter=guide.querySelector('.voice-filter input');
   filter.checked=useVad;
   filter.onchange=()=>{
@@ -786,6 +870,25 @@ function command(rec,value){
   style.textContent+='.missy-voice-panel[open]{display:block!important;height:fit-content!important;min-height:0!important;grid-template-rows:none!important;align-content:start!important}.missy-voice-panel:not([open]){display:none!important}.missy-voice-panel button{width:auto}.missy-voice-panel ul{list-style:disc;margin-block:.6em}.missy-voice-panel div:not(#missy-alerts){margin-top:1em}';
   style.textContent+='#voice-guide{width:min(52em,94vw);max-width:94vw;justify-items:stretch!important;text-align:left}#voice-guide>article,#voice-guide>details,#voice-guide>div:not(#missy-alerts){width:100%;box-sizing:border-box}#voice-guide .voice-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(10em,100%),1fr));gap:.8em;margin-bottom:.6em}#voice-guide section{display:grid;align-content:start;gap:.22em;padding:.6em;border-radius:.55em;background:#100b154d}#voice-guide strong{color:var(--ms-focus,#80e7da)}#voice-guide summary{padding:.52em 0;cursor:pointer;font-weight:650}#voice-guide .cue-tools{justify-content:start;margin:.5em 0}#voice-guide input,#voice-guide select{font:inherit;min-width:0;max-width:100%;padding:.4em;border-radius:.45em}#voice-guide .cue-list{max-height:27vh;overflow:auto;display:grid;gap:.25em;margin-top:.4em}#voice-guide .cue-list button{border-radius:.5em;text-align:left;background:#18121e;color:#ffeedd;white-space:normal;overflow-wrap:anywhere}#voice-guide .cue-list button:hover{background:#45374d}#voice-guide [hidden]{display:none!important}';
   style.textContent+='#voice-guide{width:min(57em,95vw);padding-bottom:0}#voice-guide .voice-scope{display:block;color:inherit;margin-bottom:.6em}#voice-guide .voice-extras ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12em,100%),1fr));gap:.5em;list-style:none;padding:0;margin:.15em 0 .6em}#voice-guide .voice-extras li{border-left:3px solid var(--ms-secondary,#d1acd2);padding:.18em .5em;line-height:1.28}#voice-guide small{display:block;color:var(--ms-ink,#fff4ec);font-weight:450;font-size:.88em}#voice-guide>div:not(#missy-alerts){position:sticky;bottom:0;background:inherit;padding:.65em 0;border-top:1px solid var(--ms-boundary,#9984a1);margin-top:.4em}#voice-guide .voice-groups span[hidden]{display:none}#voice-guide .voice-extras b{font-weight:650}#voice-guide details{border-top:1px solid var(--ms-boundary,#9984a1)}#voice-guide .voice-groups section{min-height:0}#voice-guide{scroll-padding-bottom:5em}';
+  voiceCard=document.createElement('section');
+  voiceCard.className='voice-download';voiceCard.hidden=true;
+  voiceCard.setAttribute('aria-label','Voice download');
+  voiceCard.innerHTML='<header><span>Voice commands available soon</span><strong></strong></header><progress aria-label="Voice download" max="100"></progress><div class="voice-time"></div><div class="voice-note"></div><button hidden type="button">Dismiss</button>';
+  voiceCard.querySelector('button').onclick=()=>{watchVoice=false;paintVoice(true)};
+  bar.append(voiceCard);
+  style.textContent+=`
+   #voice-dock.waiting-voice .line,#voice-dock.waiting-voice meter{display:none!important}
+   #voice-dock .voice-download{box-sizing:border-box;position:absolute;bottom:calc(100% + .65em);right:0;width:min(23em,72vw);padding:.8em 1em;color:var(--ms-ink,#fff4ec);background:var(--ms-panel,#201827);border:1px solid var(--ms-boundary,#9984a1);border-left:5px solid var(--ms-focus,#80e7da);border-radius:.7em;text-align:left;line-height:1.35;box-shadow:0 .25em 1em #0005;font-variant-numeric:tabular-nums;cursor:default}
+   #voice-dock .voice-download header{display:flex;align-items:center;justify-content:space-between;gap:.7em;background:none;padding:0;border:0;margin:0;font:inherit;color:inherit;height:auto;min-height:0}
+   #voice-dock .voice-download strong{color:var(--ms-focus,#80e7da);font-size:1.2em}
+   #voice-dock .voice-download progress{display:block;position:static;width:100%;height:.55em;accent-color:var(--ms-focus,#80e7da);margin:.55em 0}
+   #voice-dock .voice-download progress::-webkit-progress-bar{background:var(--ms-boundary,#826687);border-radius:.4em}
+   #voice-dock .voice-download progress::-webkit-progress-value{background:var(--ms-focus,#80e7da);border-radius:.4em}
+   #voice-dock .voice-time,#voice-guide .voice-rate{font-variant-numeric:tabular-nums;color:var(--ms-focus,#80e7da)}
+   #voice-dock .voice-note{font-size:.92em;margin-top:.25em;font-weight:400}
+   #voice-dock .voice-download button{margin-top:.45em}
+   #voice-guide .voice-rate:not([hidden]){display:block}
+  `;
   document.head.append(style);dialogs();
   const menu=document.querySelector('footer #menu');
   if(menu){
@@ -794,6 +897,7 @@ function command(rec,value){
   }else{document.body.append(bar);bar.classList.add('solo')}
   const get=sel=>bar.querySelector(sel);
   mic=get('.vm');level=get('meter');stop=get('.vs');msg=get('output');
+  paintVoice(true);
   const line=get('.line');let timer;
   retryOnce=document.createElement('button');retryOnce.type='button';
   retryOnce.textContent='Listen once';retryOnce.hidden=true;
@@ -871,7 +975,7 @@ function command(rec,value){
     if(session===this)return;
     this.once=onceOwner===owner&&performance.now()<onceExpiry;
     onceOwner=null;this.ready=false;
-    this.resumeAt=0;session?.abort();++lastDispatch;session=this;
+    watchVoice=false;this.waitingVoice=false;this.resumeAt=0;session?.abort();++lastDispatch;session=this;
     const token=this.attempt={};
     const active=()=>session===this&&this.attempt===token;
     const stage=(label,ms,reason)=>{
@@ -879,7 +983,9 @@ function command(rec,value){
      feedback(label);
      this.setupTimer=setTimeout(()=>{
       if(!active()||this.ready)return;
-      this.abort();feedback(reason);
+      // A slow download must not open the microphone minutes after a click.
+      if(this.waitingVoice&&voiceTimer)watchVoice=true;
+      this.abort();feedback(reason);paintVoice(true);
      },ms);
     };
     display();stage('Starting browser audio…',12000,'Audio startup timed out. Select Mic to retry.');
@@ -889,9 +995,13 @@ function command(rec,value){
      await ctx.resume();
      if(!active())return;
      const failed=(stage,cause)=>Object.assign(new Error(stage,{cause}),{offlineStage:stage});
-     stage('Preparing voice · microphone off. Cancel to leave it downloading.',85000,'Voice still preparing. Retry Mic when ready.');
+     this.waitingVoice=true;
+     stage('Voice commands available soon · Mic off',85000,'Voice still preparing. Select Mic when ready.');
+     paintVoice(true);
      const [local,processor]=await model().catch(e=>{throw failed('Voice unavailable. Check your connection and retry Mic.',e)});
      if(!active())return;
+     this.waitingVoice=false;
+     stage('Starting voice input…',12000,'Audio startup timed out. Select Mic to retry.');
      await ctx.audioWorklet.addModule(processor).catch(e=>{throw failed('Audio processor unavailable.',e)});
      if(!active())return;
      stage('Waiting for microphone permission. Allow access or select Cancel.',15000,'Microphone request timed out. Check site permissions and retry.');
@@ -946,7 +1056,9 @@ function command(rec,value){
     else if((quiet||playTail)&&tail>0)setTimeout(()=>ctx.close().catch(()=>{}),tail);
     else ctx?.close().catch(()=>{});
     this.decoder?.remove();this.decoder=null;
-    display();if(!quiet)feedback('Microphone off');this.onend?.();
+    const pending=this.waitingVoice&&voiceTimer;
+    this.waitingVoice=false;display();paintVoice(true);
+    if(!quiet)feedback(pending?'Mic off · Voice download continues':'Microphone off');this.onend?.();
    }
   }
   return {owner,Recognition,commands,sounds,showGuide(){if(canUse(owner))showGuide()},closeGuide(){if(canUse(owner)&&guide?.open)guide.close()},report(kind,value){report(owner,kind,value)},
@@ -959,7 +1071,7 @@ function command(rec,value){
    },
    stopAudio:()=>silence(true),bind(h){owner.handlers=h;update()}};
  }
- dock=window.MissyVoiceDock={attach,commands,sounds};
+ dock=window.MissyVoiceDock={attach,commands,sounds,get downloading(){return !!voiceTimer}};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',draw);else draw();
  if(document.readyState==='complete')prepareVoice();
  else window.addEventListener('load',prepareVoice,{once:true});

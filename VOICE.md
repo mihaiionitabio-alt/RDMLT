@@ -1,4 +1,4 @@
-# Voice controls · OI15.39-P10ad
+# Voice controls · OI15.40-P10ae
 
 All four console workspaces share 21 English phrases.
 
@@ -26,7 +26,7 @@ Starting or ending a simulated run by voice requires a separate button action. R
 
 **Stop** silences speech. It does not stop a simulation. Escape can also close the current dialog or leave a scenario. When **Mic paused** appears, incoming audio is ignored. Wait until listening resumes. The microphone cannot interrupt narration during this pause. Use the Stop button.
 
-Serve the site over localhost or HTTPS and allow microphone access. Recognition uses the bundled English model in the browser, prepared automatically in the background when the page loads. On a first visit the voice engine, English model and capture processor total about 48.4 MB. They do not require a complete offline installation. Only Mic or Listen once requests microphone access. Open Commands to see readiness. If the connection fails, reconnect or select Mic to retry. The site does not store microphone recordings. Command feedback may contain local workspace details. Spoken replies depend on available audio clips and speech services. Manual controls remain available without speech. The recognizer focuses on shared and active workspace commands. Names and unusual wording can be missed. Exact recognition depends on the voice and environment. If the software misunderstands you, cancel and repeat a single command, or use the controls.
+Serve the site over localhost or HTTPS and allow microphone access. Recognition uses the bundled English model in the browser, prepared automatically after the page loads. The three voice files are requested in parallel at high priority. The separate offline copy waits for voice preparation and keeps its own speed limit. On a first visit the voice engine, English model and capture processor total about 48.4 MB. They do not require a complete offline installation. Only Mic or Listen once requests microphone access. Open Commands to see readiness. If the connection fails, reconnect or select Mic to retry. The site does not store microphone recordings. Command feedback may contain local workspace details. Spoken replies depend on available audio clips and speech services. Manual controls remain available without speech. The recognizer focuses on shared and active workspace commands. Names and unusual wording can be missed. Exact recognition depends on the voice and environment. If the software misunderstands you, cancel and repeat a single command, or use the controls.
 
 
 ## Browser support and audio checks
@@ -58,3 +58,9 @@ A rising pair acknowledges a recognized shared command. A falling pair signals a
 Commands > Speech filter is on by default. It checks for speech locally while the microphone is active. It keeps up to 300 ms of preceding input in memory so short words can reach the recognizer. Listening still requires a microphone action. Turning off the filter restores continuous input to the recognizer. Try this if your voice is missed in a quiet room. The choice is saved for this browser.
 
 The filter uses the bundled WebRTC detector. If the detector cannot start, standard recognition remains available. It cannot identify the speaker or guarantee rejection of background speech. The command rules, wake words and manual confirmations still apply.
+
+## Voice download
+
+Select Mic or Listen once during preparation to see download progress, current rate and estimated download time remaining. Commands also shows progress. The percentage counts decoded file bytes. Download time excludes final verification and engine startup. A stalled transfer temporarily hides the estimate. The browser and network determine actual speed.
+
+Cancel ends the microphone request and leaves the voice download running. If preparation takes longer than 85 seconds after a click, the microphone request expires. Progress remains visible until dismissed or finished. Select Mic again when ready. A single shared transfer serves the four console workspaces.

@@ -68,8 +68,8 @@ if __name__ == "__main__":
     if not (site / 'console.html').is_file():
         raise SystemExit('Place this file next to the candidate folder or the extracted console.html.')
     handler = partial(SiteHandler, directory=str(site))
-    with SiteServer(('127.0.0.1', 8072), handler) as server:
-        print('Open http://127.0.0.1:8072/console.html', flush=True)
+    with SiteServer(('127.0.0.1', 8073), handler) as server:
+        print('Open http://127.0.0.1:8073/console.html', flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
