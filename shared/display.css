@@ -317,6 +317,18 @@ body.native-workspace:not(.story-view)>footer{padding-block:3px}
 body.native-expanded{grid-template-rows:minmax(0,1fr)!important;--alert-top:auto;--alert-bottom:4px}
 body.native-expanded>#stage{grid-row:1!important;height:100dvh}
 body.native-expanded>:is(#evidence,footer){display:none!important}
+/* The fixed alert chip moves to the bottom only in expanded mode. Keep
+   its measured footprint in the shared footer instead of over the canvas. */
+body.native-expanded:has(>#evidence)>#console-footer{
+ padding-right:var(--alerts-space,185px);
+ flex-wrap:wrap;
+}
+@media(max-width:680px){
+ body.native-expanded:has(>#evidence)>#console-footer{
+  padding-right:10px;
+  padding-bottom:var(--alerts-height,50px);
+ }
+}
 @media(max-width:680px){
  body.native-workspace:not(.story-view)>#evidence{padding-top:48px}
 }

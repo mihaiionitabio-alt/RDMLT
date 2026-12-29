@@ -2,6 +2,11 @@
 #demo-files [hidden]{display:none!important}
 #demo-files header{border-top:.25em solid #ffa16b;padding:.55em 1.15em;background:#21182a}
 #demo-files #demo-close{min-width:5.3em}
+/* On phones the alert chip shares the top corner with the demo heading.
+   Preserve the narrow-screen clearance after the header padding shorthand. */
+@media(max-width:620px){
+ #demo-files[open] header{padding-top:54px}
+}
 #demo-files #demo-list{padding:0 1.15em 2em}
 #demo-files article{background:#1e1726;border:1px solid #44334e;border-left:.3em solid #bd89bf;border-radius:1em .36em .36em 1em;margin:.78em 0;padding:.78em 1em;cursor:pointer}
 #demo-files article:hover{border-color:#f5b88d}

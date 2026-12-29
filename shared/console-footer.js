@@ -8,7 +8,7 @@ window.createConsoleFooter = function({current,show,sound,toggleSound}) {
  const dialog=$('footer-options'),choices=$('footer-choices');
  const set=(el,text)=>{if(el.textContent!==text)el.textContent=text};
  const nativeKey=k=>k==='r2'||k==='catrina-home';
- let route='',lastFocus=null;
+ let route='',lastFocus=null,viewListeners=null;
  function bridge(){
   const {key,frame}=current();
   const win=frame?.contentWindow;
@@ -70,13 +70,28 @@ window.createConsoleFooter = function({current,show,sound,toggleSound}) {
   view.hidden=$('transport').hidden&&reader.hidden;
  }
  function collapse(){
+  viewListeners?.abort();viewListeners=null;
   center.classList.remove('show');view.setAttribute('aria-expanded','false');
  }
  view.onclick=()=>{
-  const open=center.classList.toggle('show');
-  view.setAttribute('aria-expanded',String(open));
+  if(center.classList.contains('show'))return collapse();
+  center.classList.add('show');
+  view.setAttribute('aria-expanded','true');
+  // Pointer events in child browsing contexts do not bubble up to the
+  // console. Watch the foreground page and its nested documents only.
+  viewListeners=new AbortController();
+  const config={capture:true,signal:viewListeners.signal};
+  function watch(frame){
+   const doc=frame?.contentDocument;
+   if(!doc)return;
+   doc.addEventListener('pointerdown',collapse,config);
+   doc.addEventListener('focusin',collapse,config);
+   for(const child of doc.querySelectorAll('iframe'))watch(child);
+  }
+  watch(current().frame);
  };
- document.addEventListener('pointerdown',e=>{if(!center.contains(e.target)&&!view.contains(e.target))collapse()},true);
+ matchMedia('(max-width:1379px)').addEventListener('change',collapse);
+ document.addEventListener('pointerdown',e=>{if(viewListeners&&!center.contains(e.target)&&!view.contains(e.target))collapse()},true);
  document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&center.classList.contains('show')){
    e.stopImmediatePropagation();e.preventDefault();collapse();view.focus();

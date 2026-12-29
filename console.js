@@ -270,7 +270,7 @@ async function readStorage(){
  try{
    const root=new URL('./',location.href);
    const names=await caches.keys();
-   const key=part=>'missy-'+part+'-v162-p10ag:'+root.pathname;
+   const key=part=>'missy-'+part+'-v162-p10ah:'+root.pathname;
    let marker,pending=false;
    for(const kind of ['control','rescue']){
      if(!names.includes(key(kind)))continue;
@@ -298,7 +298,7 @@ async function readStorage(){
  }catch{show('unavailable','Storage check unavailable. Open Install and repair.')}
 }
 function statusSnapshot(){
- return {build:'OI15.42-P10ag',captured:new Date().toISOString(),browserOnline:navigator.onLine,
+ return {build:'OI15.43-P10ah',captured:new Date().toISOString(),browserOnline:navigator.onLine,
   storage:storageState,background:copyField.textContent,downloadKiBs:speeds,progress:$('transfer-detail').hidden?'':$('transfer-summary').textContent,preparationPaused:pauseWarmup,workspaces:Array.from(workspaceNames,workspaceStatus),
   recent:startupEvents.slice()};
 }
@@ -577,7 +577,7 @@ async function copyTick(){
    copyText('Checking saved site…');
    const tools=await import('./recovery/install.js');
    if(blockedCopy())return;
-   if(!tools.QuietInstaller || tools.BUILD!=='OI15.42-P10ag')throw Error('version');
+   if(!tools.QuietInstaller || tools.BUILD!=='OI15.43-P10ah')throw Error('version');
    const state=await tools.savedState();
    if(state.installed==='complete'){
      const full=await tools.inventory();
@@ -1067,20 +1067,45 @@ const pageReader=(()=>{
  const stage=$('stage'),tools=$('page-reader'),levels=[1,1.25,1.5,1.75,2,2.5,3];
  const minus=$('page-minus'),plus=$('page-plus'),fit=$('page-fit');
  const arrows=Array.from(tools.querySelectorAll('[data-move]'));
- let step=0,x=0,y=0,key='',target=null;
+ let step=0,x=0,y=0,key='',target=null,overlay=false;
+ let watched=null,watchAbort=null;
+ // Dialogs inside a magnified document would be clipped by the outer
+ // viewport. Suspend the transform only, retaining the exact zoom and pan.
+ function updateOverlay(){
+   const open=!!watched?.querySelector('dialog[open],#statusbar:popover-open,.qc-panel:not([hidden])');
+   if(open!==overlay){overlay=open;apply();}
+ }
+ const panels=new MutationObserver(updateOverlay);
+ function watchPanels(){
+   const doc=active==='lc480'?target?.contentDocument:
+     active==='analysis'?target?.contentDocument?.getElementById('analysis')?.contentDocument:null;
+   if(doc===watched)return;
+   watchAbort?.abort();panels.disconnect();watched=doc;
+   if(doc){
+     watchAbort=new AbortController();
+     const config={capture:true,signal:watchAbort.signal};
+     doc.addEventListener('toggle',updateOverlay,config);
+     doc.addEventListener('close',updateOverlay,config);
+     panels.observe(doc,{attributes:true,attributeFilter:active==='lc480'?['open','hidden']:['open'],subtree:true});
+   }
+   updateOverlay();
+ }
  function apply(){
    const z=levels[step],max=(z-1)*100;
    x=Math.min(max,Math.max(x,0));y=Math.min(max,Math.max(y,0));
-   stage.classList.toggle('zoom-page',step>0);
+   const scaled=step>0&&!overlay;
+   stage.classList.toggle('zoom-page',scaled);
    if(target){
-     target.style.scale=step?String(z):'';
-     target.style.translate=step?(-x*stage.clientWidth/100)+'px '+(-y*stage.clientHeight/100)+'px':'';
+     target.style.scale=scaled?String(z):'';
+     target.style.translate=scaled?(-x*stage.clientWidth/100)+'px '+(-y*stage.clientHeight/100)+'px':'';
    }
-   minus.disabled=step===0;plus.disabled=step===levels.length-1;
-   fit.textContent=step?Math.round(z*100)+'%':'Fit';
-   fit.setAttribute('aria-label',step?'Fit page, currently '+fit.textContent:'Fit page');
+   minus.disabled=overlay||step===0;plus.disabled=overlay||step===levels.length-1;
+   fit.disabled=overlay;
+   fit.textContent=scaled?Math.round(z*100)+'%':'Fit';
+   fit.title=overlay?'Close the panel to resume page zoom':'Reset zoom';
+   fit.setAttribute('aria-label',overlay?fit.title:step?'Fit page, currently '+fit.textContent:'Fit page');
    const edge={left:x===0,right:x===max,up:y===0,down:y===max};
-   for(const b of arrows)b.disabled=edge[b.dataset.move];
+   for(const b of arrows)b.disabled=overlay||edge[b.dataset.move];
  }
  function zoom(at){
    const ratio=levels[at]/levels[step];
@@ -1104,6 +1129,7 @@ const pageReader=(()=>{
      key=visitKey;target=next;
    }
    tools.hidden=!next;
+   watchPanels();
  }
  // Native focus scrolling cannot see the clipping outside the scaled story frame.
  showReader.cue=open=>{

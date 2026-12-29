@@ -7215,7 +7215,7 @@ function sopCurrentRows(){
 }
 function csvOf(rows){return toCSV(Object.keys(rows[0]||{}).map(k=>({key:k,label:k})),rows);}
 function sheetOf(name,rows){const keys=Object.keys(rows[0]||{});return {name,rows:[keys,...rows.map(r=>keys.map(k=>r[k]))]};}
-const sopBuild={oi:"OI15.42-P10ag",analysis_vi:"5.42",payload_sha256:"unavailable"};
+const sopBuild={oi:"OI15.43-P10ah",analysis_vi:"5.43",payload_sha256:"unavailable"};
 // The release manifest is outside its own digest. Resolve it for the shell and standalone readers.
 try {
   // The stylesheet is resolved in both the standalone page and verified srcdoc.
@@ -22673,9 +22673,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  const controls=host.ownerDocument;
  const details=controls.getElementById('footer-details'),audio=controls.getElementById('footer-audio');
  if(!details||!audio)return;
+ const askDialog=byId('missy-question-dialog');
  const question=document.createElement('button');
  question.type='button';question.textContent='Ask MISSY';
- question.onclick=()=>{bar.hidePopover();if(!byId('missy-question-dialog').open)ask.click()};
+ question.onclick=()=>{dismissOtherPanels(askDialog);if(!askDialog.open)ask.click()};
  const skin=document.createElement('style');
  skin.textContent=`
  html.console-footer :is(#mg-statusbar,.missy-mode-sound-footer,#missy-sound-menu,#statusbar #missy-console-voice-controls,#statusbar button[aria-label^="Ask MISSY"],#statusbar #sb-toggle,#statusbar:not(:popover-open)){display:none!important}
@@ -22707,29 +22708,67 @@ document.addEventListener('DOMContentLoaded',()=>{
  sound.querySelector('.sound-heading').append(byId('missy-startup-sound'),byId('missy-red-alert'));
  bar.querySelector('.sb-line').append(question);
  close.textContent='Close';
- function showAudio(){
-  bar.hidePopover();
-  if(window.MISSY_COMPUTER_SOUND.alerting)window.MISSY_COMPUTER_SOUND.stopAlert();
-  else if(!sound.open)byId('missy-sound-settings-open').click();
+ // The shell lives in another document, so native modal inertness does not
+ // stop a second footer button from opening a competing top-layer control.
+ function dismissOtherPanels(keep){
+  if(keep!==bar&&bar.matches(':popover-open'))bar.hidePopover();
+  if(keep!==sound&&sound.open)sound.close();
+  if(keep!==askDialog&&askDialog.open)askDialog.close();
  }
+ function showDetails(){
+  dismissOtherPanels(bar);
+  bar.togglePopover();
+ }
+ function showAudio(){
+  const engine=window.MISSY_COMPUTER_SOUND;
+  if(engine.alerting){engine.stopAlert();return;}
+  dismissOtherPanels(sound);
+  if(sound.open)sound.close();
+  else byId('missy-sound-settings-open').click();
+ }
+ // Share the measurement used for the native Details panel, including the
+ // sampled heap. The shell appends the measurements to the title exactly once.
+ let sample=appStatusSnapshot();
+ bar.addEventListener('analysis-status',e=>{sample=e.detail});
  function snapshot(){
   const zh=document.body.classList.contains('lang-zh');
-  close.textContent=zh?'关闭':'Close';question.textContent=zh?'询问 MISSY':'Ask MISSY';
-  const d=appStatusSnapshot(),state=byId('sb-state').textContent.trim();
+  const closeLabel=zh?'关闭':'Close',askLabel=zh?'询问 MISSY':'Ask MISSY';
+  if(close.textContent!==closeLabel)close.textContent=closeLabel;
+  if(question.textContent!==askLabel)question.textContent=askLabel;
+  const d=sample,state=byId('sb-state').textContent.trim();
   const faults=byId('sb-faults').textContent.trim(),warning=bar.classList.contains('fault');
+  const training=trainingLoaded(),ready=training&&d.phase==='ready'?(zh?'模拟训练 · 就绪':'Training · Ready'):state;
+  const counts=[];
+  if(d.runs)counts.push(zh?d.runs+' 次运行，'+d.wells.toLocaleString()+' 个结果':d.runs+(d.runs===1?' run':' runs')+' · '+d.wells.toLocaleString()+' stored results');
+  if(d.staged)counts.push((zh?d.staged+' 个待处理文件':d.staged+(d.staged===1?' file staged':' files staged'))+' ('+appFmtMB(d.stagedMB)+')');
+  if(d.historyRows)counts.push(zh?d.historyRows+' 行历史记录':d.historyRows+' history rows');
   return {
-   status:warning?faults.split(' · ')[0]:(d.task?.label||state||(zh?'就绪':'Ready')),
+   status:warning?faults.split(' · ')[0]:(d.task?.label||ready||(zh?'就绪':'Ready')),
+   runs:d.runs||undefined,
    memory:Number.isFinite(d.heapMB)?appFmtMB(d.heapMB):'',
    timing:d.lastRender?(zh?'绘制 ':'Draw ')+appFmtMs(d.lastRender.ms):'',
    alerting:window.MISSY_COMPUTER_SOUND.alerting,warning,faults,
-   title:[state,byId('sb-load').textContent.trim(),faults].filter(Boolean).join(' · ')
+   title:[state,...counts,faults].filter(Boolean).join(' · ')
   };
  }
- window.MISSY_ANALYSIS_FOOTER={snapshot,details:()=>bar.togglePopover(),audio:showAudio};
- sound.addEventListener('close',()=>{if(!host.hidden)audio.focus({preventScroll:true})});
- byId('missy-question-dialog').addEventListener('close',()=>{if(!host.hidden)details.focus({preventScroll:true})});
+ window.MISSY_ANALYSIS_FOOTER={snapshot,details:showDetails,audio:showAudio};
+ function returnFocus(button){
+  if(!host.hidden&&!bar.matches(':popover-open')&&!document.querySelector('dialog[open]'))button.focus({preventScroll:true});
+ }
+ sound.addEventListener('close',()=>returnFocus(audio));
+ askDialog.addEventListener('close',()=>returnFocus(details));
  document.documentElement.classList.add('console-footer');
- const monitor=new MutationObserver(()=>{if(host.hidden){bar.hidePopover();sound.close();byId('missy-question-dialog').close()}});
+ // A hidden frame keeps running timers. End playback on departure without
+ // touching saved preferences or acknowledging any scientific alert.
+ let visible=!host.hidden;
+ const monitor=new MutationObserver(()=>{
+  if(visible===!host.hidden)return;
+  visible=!host.hidden;
+  if(visible)return;
+  dismissOtherPanels(null);
+  const engine=window.MISSY_COMPUTER_SOUND;
+  engine.stopAlert();engine.stopAmbience();engine.interrupt();
+ });
  monitor.observe(host,{attributes:true,attributeFilter:['hidden']});
  window.addEventListener('pagehide',()=>{monitor.disconnect()},{once:true});
 },{once:true});

@@ -13,7 +13,10 @@ window.MissyNativeFooter = function(engine, canvas, state, setAudio) {
   const buttons = Array.from(reader.querySelectorAll('button'));
   const key = b => b.id || b.dataset.move;
   const options = Array.from(select.options,o=>({value:o.value,label:o.text}));
-  const reviewing = () => !bar.hidden && !document.body.classList.contains('projecting');
+  // A dialog in this iframe makes its background controls inert. Do not
+  // advertise QC, file or reader actions the console cannot dispatch.
+  const reviewing = () => !bar.hidden && !document.body.classList.contains('projecting') &&
+    !document.querySelector('dialog[open]');
   const reading = () => reviewing() && port.classList.contains('is-reading');
   const tools = () => reviewing() ?
     Array.from(bar.children).filter(b=>b.tagName==='BUTTON' && b.id && !b.hidden && !b.disabled) : [];

@@ -242,7 +242,10 @@
   },true);
   addEventListener('message',e=>{
     if(!embedded||e.source!==parent)return;
-    if(e.data?.type==='shell-run'&&!e.data.visible&&expanded)changeExpansion(false);
+    // An open shell dialog pauses the foreground simulation as well. A
+    // pending pause must not undo the operator's new Expand selection.
+    // Explicit navigation also sends native-restore, including same-frame moves.
+    if(e.data?.type==='shell-run'&&!e.data.visible&&expanded&&window.frameElement?.hidden)changeExpansion(false);
     if(e.data?.type==='native-restore'&&expanded)changeExpansion(false);
     if(e.data?.type==='shell-destination'){togglePan(false);position=[.5,.5];layout();}
   });

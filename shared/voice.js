@@ -240,8 +240,9 @@ function createMissyVad(mode = 1) {
    e.preventDefault();e.stopImmediatePropagation();session.abort();return;
   }
   if(guide?.open||!silence())return;
-  // An opted-in local dialog handles the same key after narration stops.
-  if(e.target?.closest?.('dialog[open][data-escape-after-stop]'))return;
+  // The focused dialog or compact View menu handles this same key once
+  // speech stops. Do not lose Escape when a panel has a spoken cue.
+  if(e.target?.closest?.('dialog[open][data-escape-after-stop],#footer-center.show,#footer-view[aria-expanded=true]'))return;
   // R2 can consume this same key to leave the scenario view, even during its cue.
   const owner=e.currentTarget.MissyVoice?.owner;
   if(owner?.handlers?.routeEscapeAfterStop?.(e))return;

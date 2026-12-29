@@ -1,14 +1,14 @@
 {
- "oi": "OI15.42-P10ag",
+ "oi": "OI15.43-P10ah",
  "update": 162,
  "siteFiles": 1040,
- "payloadSha256": "7050a094eebcb410cc84d621bcc2a503722dffb896a008e6fd1c79e53648ff3d",
+ "payloadSha256": "1b69622b7063f6f06e02b88581d60769b7c5e97e7f2021bb310c6107d14bdf63",
  "components": [
   {
    "name": "Console and navigation",
-   "vi": "2.41",
+   "vi": "2.42",
    "files": 469,
-   "sha256": "3218185b35b4195351ab3757bb9415a99f50333e2783736528393cedcbd218d2",
+   "sha256": "12989b541100a8fd9c71f3f8ecfc00722867a6d1d88b3dcacbdcde3db49583e7",
    "depends": [],
    "paths": [
     "NAMES.md",
@@ -484,9 +484,9 @@
   },
   {
    "name": "MISSY analysis",
-   "vi": "5.42",
+   "vi": "5.43",
    "files": 53,
-   "sha256": "4762b6551ebe86561153e5a318eb6b2e3565fd7655eeb5673007be95c9d91e4b",
+   "sha256": "189bc8195cdfd203d6195632ff923d16770ea7f2b5dccdd8ed8c859cd9e5ab7d",
    "depends": [],
    "paths": [
     "investigations/analysis-steps.js",
@@ -557,9 +557,9 @@
   },
   {
    "name": "R2 workspace",
-   "vi": "1.37",
+   "vi": "1.38",
    "files": 42,
-   "sha256": "4921b46d5dcf856a37a5559e5c27472be5551745c0ce0a8c593b79e74e324b88",
+   "sha256": "9dc7ccc4f59dd953130e3b6a8840f58d1552537cb23f2ea197c482dcb8a9eb31",
    "depends": [],
    "paths": [
     "r2/LICENSE",
@@ -608,9 +608,9 @@
   },
   {
    "name": "CATRINA workspace",
-   "vi": "1.23",
+   "vi": "1.24",
    "files": 388,
-   "sha256": "5e3063717cd7927d5b624ca4f6a631273c022adedfc04c4b3246e1431666af33",
+   "sha256": "c92a183ba2fa2e2e58f53adab859afc274cae029343a97b22e39472a7f8dfd67",
    "depends": [],
    "paths": [
     "catrina/LICENSE",
@@ -1099,9 +1099,9 @@
   },
   {
    "name": "Shared alerts",
-   "vi": "4.41",
+   "vi": "4.42",
    "files": 6,
-   "sha256": "e82fa0733d1b6bb1f3374c3e16cfe7c2a2050132eccdd2c22568d201ad67b61a",
+   "sha256": "464db32c4ca35487f0a38633b6d28ac47037875ce55686802b968d0f28783064",
    "depends": [],
    "paths": [
     "ALERTS.md",

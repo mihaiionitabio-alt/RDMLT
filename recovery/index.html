@@ -169,7 +169,7 @@ async function loader(){
   return new Promise(resolve=>{
    const done=ok=>{clearTimeout(timer);ch.port1.close();resolve(ok)};
    const timer=setTimeout(()=>done(false),600);
-   ch.port1.onmessage=e=>done(e.data==='OI15.42-P10ag');
+   ch.port1.onmessage=e=>done(e.data==='OI15.43-P10ah');
    worker.postMessage('missy-version',[ch.port2]);
   });
  };
@@ -190,7 +190,7 @@ async function loader(){
   }
  }
  const mod=await import('./install.js');
- if(mod.BUILD!=='OI15.42-P10ag')throw Error('Waiting for matching installer. Reload this page.');
+ if(mod.BUILD!=='OI15.43-P10ah')throw Error('Waiting for matching installer. Reload this page.');
  return mod;
 }
 let Installer,connect,inventory,installedBuild,savedState;
@@ -490,7 +490,7 @@ $('verify').onclick=()=>work('verify');
 $('repair').onclick=()=>work('repair');
 // A receipt is specific to one tab, site path and build. A browser may
 // block sessionStorage, in which case the open page retains it in memory.
-const receiptKey='missy.savedZip:'+location.pathname+':OI15.42-P10ag';
+const receiptKey='missy.savedZip:'+location.pathname+':OI15.43-P10ah';
 let zipReceipt;
 try{zipReceipt=JSON.parse(sessionStorage.getItem(receiptKey));}catch{}
 $('check-zip').hidden=!zipReceipt;
