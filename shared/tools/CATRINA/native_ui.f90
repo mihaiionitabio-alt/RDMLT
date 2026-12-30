@@ -908,7 +908,7 @@ contains
   else
    do w=1,r%nm
     if(r%npnt(w)<=0)cycle
-    g=gene_index(r,r%target(w))
+    g=reaction_gene(r,w)
     if(g>=1.and.g<=7)mask(g)=.true.
    end do
   end if
@@ -1109,7 +1109,7 @@ contains
    do c=1,r%ncy
     sumv=0;countv=0
     do w=1,r%nm
-     if(r%si(w)/=si.or.r%role(w)/=0.or.gene_index(r,r%target(w))/=g)cycle
+     if(r%si(w)/=si.or.r%role(w)/=0.or.reaction_gene(r,w)/=g)cycle
      do j=1,r%npnt(w)
       if(nint(r%x(j,w))/=c)cycle
       sumv=sumv+r%y(j,w);countv=countv+1
@@ -2646,7 +2646,7 @@ contains
   if(mode==3)then
    fully=5;basey=-1
    do w=1,r%nm
-    if(gene_index(r,r%target(w))/=qc_gene)cycle
+    if(reaction_gene(r,w)/=qc_gene)cycle
     n=min(r%ncy,r%npnt(w));if(n<=0)cycle
     a=maxval(r%y(1:n,w))-qw_base(w)
     if(a>.1d0)fully=max(fully,log10(a)+1.1d0)
@@ -2700,7 +2700,7 @@ contains
   seen=0;avg=0;nq=0;graph_visible=0;graph_total=r%nm
   do w=1,r%nm
    key=reaction_group(r,w);seen(key)=seen(key)+1
-   g=gene_index(r,r%target(w));si=r%si(w)
+   g=reaction_gene(r,w);si=r%si(w)
    if(g==1.and.r%cq(w)>0)then
     avg(key)=avg(key)+r%cq(w);nq(key)=nq(key)+1
    end if
@@ -5287,7 +5287,7 @@ contains
   real(c_double)::base
   vals=0;avg=0;n=0;ncq=0
   do w=1,r%nm
-   if(r%role(w)/=role.or.gene_index(r,r%target(w))/=g)cycle
+   if(r%role(w)/=role.or.reaction_gene(r,w)/=g)cycle
    if(role==0.and.r%si(w)/=s)cycle
    base=early_read_baseline(r,w)
    if(lesson_reveal>=6)vals=vals+r%y(1:45,w)-base

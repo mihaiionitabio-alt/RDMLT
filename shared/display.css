@@ -352,3 +352,6 @@ body:has(>#evidence)>footer #netstat{font-size:clamp(14px,.78vw,20px)}
   body:has(>#evidence)>footer:has(#page-reader:not([hidden])){display:flex;flex-wrap:wrap;gap:5px;justify-content:space-between}
   body:has(>#evidence)>footer #footer-center{margin-inline:auto}
 }
+
+/* Preserve Menu clearance during the modal-to-footer transition. */
+@media(min-width:681px){body.native-expanded:has(>#evidence)>#console-footer{padding-right:max(var(--alerts-space,185px),calc(10 * clamp(14px,.55vw,21px) + 20px))}}

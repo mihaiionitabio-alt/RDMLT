@@ -40,6 +40,9 @@ contains
   do w=1,tr%nm
    if(tr%role(w)/=0)cycle
    s=tr%si(w);g=gene_index(tr,tr%target(w));r=tr%repn(w)
+   if(g==0)then
+    active=.false.;left_runs=0;tmessage='Invalid demo target mapping. No run created.';return
+   end if
    desired=23d0+.3d0*(g-2)
    if(g==1)desired=20d0+4d0*(s-1)
    if(n==5.and.g==1)desired=20d0+3.4d0*(s-1)

@@ -1165,6 +1165,7 @@ html.missy-configuring body>:not(#missy-setup){visibility:hidden!important}html.
     </div>
     <div id="sop-library-note" class="hint"></div>
     <div id="sop-msg" role="status"></div>
+    <div id="sop-draft-status" role="status"></div>
     <div id="sop-head"></div>
     <div id="sop-editor"></div>
   </div>
@@ -3216,6 +3217,9 @@ async function readZipFiltered(ab,archive,filter=/\.ixo$/i){
     if(name.endsWith("/"))continue;
     if(usize>512*1024*1024||csize>u8.length)throw Error("ZIP member size limit");
     if(filter&&!filter.test(name))continue;
+    if(name.toLowerCase()==="analysis/missy.sop.json" &&
+       (usize>SOP_MAX_BYTES || (method===0&&csize!==usize)))
+      throw Error("Embedded SOP exceeds the profile limit or has an invalid size.");
     const lnLen=dv.getUint16(lho+26,true),leLen=dv.getUint16(lho+28,true),start=lho+30+lnLen+leLen;
     if(start+csize>eocd||dv.getUint32(lho,true)!==0x04034b50)throw Error("ZIP member bounds");
     const comp=u8.subarray(start,start+csize);
@@ -5421,6 +5425,8 @@ function reviewForensicEvents(){
    Every export carries the profile name, version and SHA-256.
    ============================================================ */
 const SOP_SCHEMA="qpcr-sop-profile/1";
+// A UTF-16 code unit needs at most three UTF-8 bytes, including surrogate pairs.
+const SOP_MAX_CHARS=4_194_304, SOP_MAX_BYTES=3*SOP_MAX_CHARS;
 const SOP_OUTCOMES=["Positive","Negative","Inconclusive","Repeat","Invalid","Invalid run","Control pass","Control fail","Standard","Not interpreted"];
 const SOP_OUTCOME_DEFAULTS={
   "Positive":{label:"Detected",colour:"#dc2626",text:"{target} detected (mean Cq {cq}; {det}/{n} replicates)"},
@@ -5491,14 +5497,65 @@ function sopNoProfile(){
   p.ic={referenceCq:"",maxShift:"",shiftOutcome:"Inconclusive",missingOutcome:"Invalid"};
   Object.assign(p.run,{minR2:"",effMin:"",effMax:"",minLogs:"",ntcGap:"",maxZoneSpread:""});return p;
 }
+// This tag belongs to the local draft only, never the exported SOP fingerprint.
+let draftLibraryRevision=null, refusedDraft=null;
 const STORED_SOP=sopLoadStored();
 const STORED_SOP_IS_TEMPLATE=!!(STORED_SOP&&/^(Generic qPCR|GMO laboratory control mapping|GMO screening — qualitative|Forensic DNA quantification triage|SC screening — SOP-06-DEMO)/i.test(String(STORED_SOP.name||"")));
 const STORED_SOP_IS_RETIRED_SC=!!(STORED_SOP&&/^SC screening\s*(?:—|-|�)\s*SOP-06/i.test(String(STORED_SOP.name||"")));
 let SOP=STORED_SOP&&!STORED_SOP_IS_TEMPLATE&&!STORED_SOP_IS_RETIRED_SC&&STORED_SOP.evaluationMode!=="unconfigured"?STORED_SOP:sopNoProfile();
 let SOP_AUTO_DEFAULT=!STORED_SOP||STORED_SOP_IS_TEMPLATE;
 let SOP_CACHE=null;
-function sopLoadStored(){try{const t=localStorage.getItem("qpcr_sop_profile");return t?sopNormalise(JSON.parse(t)):null;}catch(e){return null;}}
-function sopStore(){try{localStorage.setItem("qpcr_sop_profile",JSON.stringify(SOP));}catch(e){}}
+function sopLoadStored() {
+  let text=null;
+  try {
+    text=localStorage.getItem("qpcr_sop_profile");
+    if(text===null)return null;
+    const raw=parseProfileText(text);
+    const profile=readProfileObject(raw);
+    if(raw.__missyLibraryRevision===sopHash(profile))draftLibraryRevision=raw.__missyLibraryRevision;
+    return profile;
+  } catch (error) {
+    refusedDraft=text;
+    queueMicrotask(()=>draftNotice(text===null?"Browser storage is unavailable.":
+      "Saved profile unavailable. Original kept. Open a supported profile."));
+    return null;
+  }
+}
+function draftNotice(text, retry = false) {
+  const slot = document.getElementById("sop-draft-status");
+  slot.textContent = text;
+  if(refusedDraft!==null){
+    const button=document.createElement("button");
+    button.type="button";
+    button.textContent="Download previous unreadable draft";
+    button.onclick=()=>download("previous-draft.json",refusedDraft,"application/json");
+    slot.append(" ",button);
+  }
+  if (retry) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Retry saving";
+    button.onclick = sopStore;
+    slot.append(" ", button);
+  }
+}
+function sopStore() {
+  try {
+    // Keep an unreadable draft byte-for-byte before an edit can replace it.
+    // If storage is full, expose Retry and leave the previous record in place.
+    if(refusedDraft!==null&&localStorage.getItem("qpcr_sop_profile")===refusedDraft){
+      const id=sha256Hex(new TextEncoder().encode(refusedDraft));
+      localStorage.setItem("missy.sop.recovery.v1."+id,refusedDraft);
+    }
+    draftLibraryRevision=libraryActive()?sopHash():null;
+    const saved=draftLibraryRevision?{...SOP,__missyLibraryRevision:draftLibraryRevision}:SOP;
+    localStorage.setItem("qpcr_sop_profile",JSON.stringify(saved));
+  } catch (error) {
+    draftNotice("Unsaved changes. Export JSON before closing or retry saving.", true);
+    return;
+  }
+  draftNotice("");
+}
 // Retained intake entry point; SC presets are no longer selected automatically.
 function sopMaybeSelectScDefault(){}
 function requireMinR2(value){
@@ -5510,11 +5567,38 @@ function requireMinR2(value){
 // fingerprint for cache identity, group separation and reproducible exports.
 // JSON.parse establishes syntax. Scan the same source before accepting its
 // value, since parsing alone discards earlier occurrences of repeated names.
-function parseProfileText(source){
-  const text=source.replace(/^\uFEFF/,""), profile=JSON.parse(text), objects=[];
+function parseProfileText(source, libraryRecord = false){
+  if (typeof source !== "string" || source.length > SOP_MAX_CHARS)
+    throw Error("Profile is missing or exceeds the size limit.");
+  const text = source.replace(/^\uFEFF/, "");
+  const profile = JSON.parse(text), objects = [];
+  // Quoting noncanonical numeric tokens in a validation-only copy preserves
+  // fractions that Number rounds to integers. Simple integers need no copy.
+  let depth = 0, last = 0;
+  const fragments = [];
   for(let i=0;i<text.length;i++){
-    if(text[i]==="{"){objects.push(new Set());continue;}
-    if(text[i]==="}"){objects.pop();continue;}
+    const c=text[i];
+    if(c==="{"||c==="["){
+      if(++depth>64)throw Error("Profile is too deeply nested.");
+      if(c==="{")objects.push(new Set());
+      continue;
+    }
+    if(c==="}"||c==="]"){
+      depth--;
+      if(c==="}")objects.pop();
+      continue;
+    }
+    if(c==="-"||(c>="0"&&c<="9")){
+      const begin=i;
+      while(i+1<text.length&&/[0-9eE+.-]/.test(text[i+1]))i++;
+      const token=text.slice(begin,i+1);
+      const {number}=profileDecimal(token,"JSON number");
+      if(String(number)!==token){
+        fragments.push(text.slice(last,begin),'"',token,'"');
+        last=i+1;
+      }
+      continue;
+    }
     if(text[i]!=='"')continue;
     const start=i;
     while(++i<text.length&&text[i]!=='"')if(text[i]==="\\")i++;
@@ -5525,13 +5609,48 @@ function parseProfileText(source){
     if(keys.has(name))throw Error("Duplicate JSON key "+JSON.stringify(name.slice(0,80))+". Each field must appear once per object.");
     keys.add(name);
   }
+  if(last){
+    fragments.push(text.slice(last));
+    const raw=JSON.parse(fragments.join(""));
+    checkCountTokens(libraryRecord ? raw?.profile : raw);
+  }
   return profile;
 }
-function requireProfileCount(value,field){
-  if(value==null||value==="")return;
-  if(!["string","number"].includes(typeof value)||!String(value).trim()||
-     !Number.isSafeInteger(Number(value))||Number(value)<0)
-    throw Error(field+" must be a non-negative whole number.");
+function requireProfileCount(value, field) {
+  if (value === undefined || value === "") return;
+  const {number, parts} = profileDecimal(value, field);
+  const fraction = parts[2] || "";
+  const digits = parts[1] + fraction;
+  const scale = fraction.length - Number(parts[3] || 0);
+  const tail = digits.slice(Math.max(0, digits.length - scale));
+  if (!Number.isSafeInteger(number) || number < 0 ||
+      (scale > 0 && /[1-9]/.test(tail))) {
+    throw Error(field + " must be a non-negative whole number.");
+  }
+}
+function checkCountTokens(raw) {
+  if (!emptyReviewLimits(raw)) for (const k of ["min","positiveMin"])
+    requireProfileCount(raw?.replicates?.[k], "replicates." + k);
+  if (!Array.isArray(raw?.controls)) return;
+  raw.controls.forEach((row,i) => {
+    for (const k of ["minPerRun","minReplicates"])
+      requireProfileCount(row?.[k], "controls[" + i + "]." + k);
+  });
+}
+function emptyReviewLimits(p) {
+  // Legacy CATRINA review-only records use null for this complete group.
+  // Locking the editor does not confer assessment authority.
+  return p?.reviewOnly === true && typeof p.locked === "boolean" &&
+    p.procedure === "analysis/sop.json" && p.run_profile === "therapy-profile.json" &&
+    p.sample_roles === "analysis/sample-roles.sop.json" &&
+    Array.isArray(p.targets) && p.targets.length > 0 &&
+    p.targets.every(t => t?.cqMax === "" && t.cqLate === "" && t.quantMin === "") &&
+    Array.isArray(p.controls) &&
+    p.controls.every(c => c?.cqLo === "" && c.cqHi === "") &&
+    ["min","positiveMin","maxSd"].every(k => p.replicates?.[k] === null) &&
+    p.ic?.maxShift === null && p.ic.referenceCq === "" &&
+    ["minR2","effMin","effMax","minLogs","ntcGap","editDelayHours",
+     "maxZoneSpread"].every(k => p.run?.[k] === null);
 }
 function checkCountEdit(el,old,field){
   try{
@@ -5557,13 +5676,49 @@ function readProfileObject(input){
   for(const key of ["run","replicates","ic","graphs","outcomes"]){
     if(key in input&&!object(input[key]))throw Error("Expected an object for "+key+".");
   }
-  if(input.schema&&input.schema!==SOP_SCHEMA)throw Error("Unsupported SOP format. Choose a MISSY profile or a compatible JSON without a schema.");
-  for(const k of ["min","positiveMin"])requireProfileCount(input.replicates?.[k],"replicates."+k);
-  (input.controls||[]).forEach((row,i)=>{
-    for(const k of ["minPerRun","minReplicates"])requireProfileCount(row[k],"controls["+i+"]."+k);
-  });
-  const {sha256,...settings}=input;
+  if (Object.prototype.hasOwnProperty.call(input, "schema") &&
+      input.schema !== SOP_SCHEMA) {
+    throw Error("Unsupported SOP format. Previous profile kept.");
+  }
+  checkCountTokens(input);
+  checkNumericSettings(input);
+  const {sha256, __missyLibraryRevision, ...settings} = input;
   return sopNormalise(settings);
+}
+function profileDecimal(value, field) {
+  if (typeof value !== "string" && typeof value !== "number")
+    throw Error(field + " must be numeric.");
+  const s = String(value);
+  const parts = s.length <= 256 &&
+    /^-?(0|[1-9]\d*)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(s);
+  if (!parts) throw Error(field + " needs a decimal number.");
+  const number = Number(s);
+  if (!Number.isFinite(number))
+    throw Error(field + " is outside the finite range.");
+  if (number === 0 && /[1-9]/.test(parts[1] + (parts[2] || "")))
+    throw Error(field + " is too small to represent.");
+  return {number, parts};
+}
+function checkNumericSettings(input) {
+  function check(row, fields, path) {
+    for (const field of fields) {
+      const value = row?.[field];
+      if (value === undefined || value === "") continue;
+      // These optional fields already use sopNum(null) for "not specified".
+      // Preserve the literal null. Counts and populated defaults remain strict.
+      if (value === null && ["cqLate","quantMin","cqLo","cqHi","referenceCq"].includes(field)) continue;
+      profileDecimal(value, path + "." + field);
+    }
+  }
+  (input.targets || []).forEach((row,i) =>
+    check(row, ["cqMax","cqLate","quantMin"], "targets[" + i + "]"));
+  (input.controls || []).forEach((row,i) =>
+    check(row, ["cqLo","cqHi"], "controls[" + i + "]"));
+  if (emptyReviewLimits(input)) return;
+  check(input.ic, ["referenceCq","maxShift"], "ic");
+  check(input.replicates, ["maxSd"], "replicates");
+  check(input.run, ["minR2","effMin","effMax","minLogs","ntcGap",
+                    "editDelayHours","maxZoneSpread"], "run");
 }
 function sopNormalise(p){
   requireMinR2(p?.run?.minR2);
@@ -5594,7 +5749,11 @@ function sopCanonical(p){
 }
 function sopHash(p){return sha256Hex(new TextEncoder().encode(sopCanonical(p||SOP)));}
 function sopJSON(){return JSON.stringify(Object.assign({},SOP,{sha256:sopHash()}),null,2);}
-function sopChanged(){SOP_CACHE=null;invalidateAnalysisCaches();sopStore();}
+function invalidateProfile(){
+  SOP_CACHE=null;
+  invalidateAnalysisCaches();
+}
+function sopChanged(){invalidateProfile();sopStore();}
 
 /* ---- matching ---- */
 function sopMatcher(pattern){
@@ -6389,8 +6548,12 @@ function sopTableEditor(box,rows,cols,addLabel,blank){
   const add=box.querySelector(".sop-add");if(add)add.onclick=()=>{rows.push(blank());sopProfileEdited(true);};
 }
 function sopProfileEdited(rerender){
+  refreshActiveProfile(rerender);
+  sopStore();
+}
+function refreshActiveProfile(rerender){
   if(currentQC&&currentQC.runs===RUNS)qcSelectors();
-  sopChanged();markDirty("review","graphs","sop","results","panel");CC_STATE.cache=null;
+  invalidateProfile();markDirty("review","graphs","sop","results","panel");CC_STATE.cache=null;
   renderSopHeader();if(rerender)renderSopEditor();else renderSopPreview();renderSopResults();
 }
 function renderSopHeader(){
@@ -6622,7 +6785,15 @@ function renderSopEditorBase(){
   const ap=$("#sop-json-apply");if(ap)ap.onclick=()=>{try{if(trainingLoaded()||SOP.locked)throw Error("Open an editable profile first.");
     const next=readProfileObject(parseProfileText($("#sop-json").value)),previous=SOP;
     SOP=acceptedCopy(next)||next;
-    try{sopProfileEdited(true);}catch(error){SOP=previous;sopProfileEdited(true);throw error;}}
+    try { sopProfileEdited(true); }
+    catch (error) {
+      SOP = previous;
+      sopProfileEdited(true);
+      throw error;
+    }
+    MissyAlerts.set('AN-115',false);
+    $("#sop-msg").textContent = "Profile applied.";
+  }
     catch(e){$("#sop-json-msg").textContent="Profile unchanged. "+e.message;}};
   const af=$("#sop-add-found");if(af)af.onclick=()=>{
     const have=new Set(SOP.targets.map(t=>t.match));
@@ -7215,7 +7386,7 @@ function sopCurrentRows(){
 }
 function csvOf(rows){return toCSV(Object.keys(rows[0]||{}).map(k=>({key:k,label:k})),rows);}
 function sheetOf(name,rows){const keys=Object.keys(rows[0]||{});return {name,rows:[keys,...rows.map(r=>keys.map(k=>r[k]))]};}
-const sopBuild={oi:"OI15.44-P10ai",analysis_vi:"5.44",payload_sha256:"unavailable"};
+const sopBuild={oi:"OI15.46-P10ak",analysis_vi:"5.46",payload_sha256:"unavailable"};
 // The release manifest is outside its own digest. Resolve it for the shell and standalone readers.
 try {
   // The stylesheet is resolved in both the standalone page and verified srcdoc.
@@ -7274,7 +7445,7 @@ function sopDownloadBundle(){
 // Each entry is one local, immutable profile revision. Never store runs or results.
 const libraryPrefix="missy.sop.library.v1.";
 function libraryEligible(p){
-  return !["unconfigured","configuration-only"].includes(p?.evaluationMode) && !p?.trainingOnly && !p?.simulationOnly &&
+  return !emptyReviewLimits(p) && !["unconfigured","configuration-only"].includes(p?.evaluationMode) && !p?.trainingOnly && !p?.simulationOnly &&
     !p?.sourceXmlSha256 && !p?.simulatedTraining && typeof p?.name==="string" && !!p.name.trim() &&
     Array.isArray(p.targets) && p.targets.length>0;
 }
@@ -7283,7 +7454,9 @@ function libraryCopy(p){
 }
 function libraryEntry(id){
   if(!/^[a-f0-9]{64}$/.test(id))return null;
-  const item=JSON.parse(localStorage.getItem(libraryPrefix+id));
+  const text=localStorage.getItem(libraryPrefix+id);
+  if(text===null)return null;
+  const item=parseProfileText(text,true);
   if(!item||item.profile?.reviewOnly!==false||item.profile?.locked!==true)return null;
   const profile=readProfileObject(item.profile);
   if(!libraryEligible(profile)||sopHash(profile)!==id)return null;
@@ -7327,6 +7500,7 @@ function refreshLibrary(preferred){
   $("#sop-library-note").textContent=unavailable?"Browser storage is unavailable. Use Save profile (JSON).":
     skipped?"Some saved profiles could not be read. Import a valid JSON copy.":
     trainingLoaded()?"The 21 training runs use their embedded review-only profile. Select a different experiment to use the library.":
+    emptyReviewLimits(SOP)?"This review profile has no assessment limits. Select a complete profile for assessment.":
     SOP.trainingOnly||SOP.simulationOnly?"Training profiles stay review-only.":
     active?"Accepted in this browser. Unlock to edit a review-only copy.":
     "Accepts this version for assessment in this browser. Run decisions still follow its rules.";
@@ -7335,6 +7509,7 @@ function activateLibraryProfile(profile){
   const previous=SOP;
   try{SOP=profile;sopProfileEdited(true);}
   catch(e){SOP=previous;sopProfileEdited(true);throw e;}
+  MissyAlerts.set('AN-115',false);
 }
 function revokeLocalProfile(id){
   // Session switches retain separate copies. Do not revive a removed revision.
@@ -7342,8 +7517,12 @@ function revokeLocalProfile(id){
     if(set.sop?.locked && set.sop.reviewOnly===false && sopHash(set.sop)===id)
       set.sop={...set.sop,reviewOnly:true,locked:false};
   }
-  if(SOP.locked&&SOP.reviewOnly===false&&sopHash()===id)
-    activateLibraryProfile({...SOP,reviewOnly:true,locked:false});
+  if(SOP.locked&&SOP.reviewOnly===false&&sopHash()===id){
+    // Revocation is local. A different tab may already have saved a new draft.
+    draftLibraryRevision=null;
+    SOP={...SOP,reviewOnly:true,locked:false};
+    refreshActiveProfile(true);
+  }
 }
 function wireLibrary(){
   const sel=$("#sop-library"),msg=$("#sop-msg");
@@ -7386,9 +7565,20 @@ function wireLibrary(){
   window.addEventListener("storage",e=>{
     if(e.key!==null&&!e.key.startsWith(libraryPrefix))return;
     if(e.key!==null&&!e.newValue)revokeLocalProfile(e.key.slice(libraryPrefix.length));
-    if(e.key===null&&SOP.locked&&SOP.reviewOnly===false)revokeLocalProfile(sopHash());
+    if(e.key===null&&draftLibraryRevision)revokeLocalProfile(draftLibraryRevision);
     refreshLibrary();
   });
+  // A file may carry a lock without ever having been accepted locally.
+  // Only a missing, explicitly linked revision implies revocation.
+  if(SOP.locked&&SOP.reviewOnly===false&&draftLibraryRevision===sopHash()){
+    try{
+      if(localStorage.getItem(libraryPrefix+draftLibraryRevision)===null){
+        draftLibraryRevision=null;
+        SOP={...SOP,reviewOnly:true,locked:false};
+        invalidateProfile();
+      }
+    }catch{draftNotice("Could not check the saved library revision.");}
+  }else if(libraryActive())draftLibraryRevision=sopHash();
   refreshLibrary();
 }
 
@@ -7396,13 +7586,19 @@ function wireSop(){
   wireLibrary();
   $("#tab-sop").addEventListener("click",event=>{if(event.target.closest("#sop-open-control-panel"))showTab("panel");});
   const presetSel=$("#sop-preset");
-  $("#sop-apply-preset").onclick=()=>{SOP=sopNormalise(SOP_PRESETS[presetSel.value]());sopProfileEdited(true);};
+  $("#sop-apply-preset").onclick=()=>{
+    SOP=sopNormalise(SOP_PRESETS[presetSel.value]());
+    sopProfileEdited(true);
+    MissyAlerts.set('AN-115',false);
+    $("#sop-msg").textContent="Preset applied.";
+  };
   $("#sop-open").onclick=()=>$("#sop-file").click();
   let importId=0;
   $("#sop-file").onchange=async e=>{
     const f=e.target.files[0];if(!f)return;
     const token=++importId,selected=RUNS,previous=SOP,prior=sopHash();
     try{
+      if(f.size>SOP_MAX_BYTES)throw Error("Profile exceeds the file size limit.");
       const p=parseProfileText(await f.text());
       if(token!==importId)return;
       if(selected!==RUNS||previous!==SOP||prior!==sopHash())throw Error("The set or profile changed during import. Select the file again.");

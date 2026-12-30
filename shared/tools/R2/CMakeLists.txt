@@ -28,7 +28,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/wasm-product.json" AND NOT IS_DIRECTORY "
   add_library(missy_native STATIC ${sources})
   include(CTest)
   if(BUILD_TESTING)
-    foreach(check IN ITEMS profile_codec_check variation_check ui_display_check voice_command_check)
+    foreach(check IN ITEMS profile_codec_check variation_check ui_display_check voice_command_check catalogue_audio_check archive_precision_check)
       add_executable(${check} tests/${check}.f90)
       target_link_libraries(${check} PRIVATE missy_native)
       if(check STREQUAL "well_command_check")

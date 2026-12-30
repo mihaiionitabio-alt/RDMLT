@@ -12362,8 +12362,11 @@ const RDML_SAMPLE_ROLE={ntc:"NTC",neg:"Negative control",pos:"Positive control",
   const targets=new Map();
   rdmlKids(root,"target").forEach(/* @r2fn R2-C0086-F08060 */t=>{
     const dye=rdmlAttrId(t,"dyeId");
-    targets.set(t.getAttribute("id")||"",{
-      id:t.getAttribute("id")||"",type:rdmlText(t,"type")||"toi",dye,
+    const id=exactTargetId(t.getAttribute("id")),type=rdmlText(t,"type");
+    if(targets.has(id)||rdmlKids(t,"type").length>1||!["","toi","ref"].includes(type))
+      throw Error("Duplicate or invalid RDML target declaration: "+id);
+    targets.set(id,{
+      id,type,dye,
       channel:Math.max(0,dyes.indexOf(dye)),
       ampEff:rdmlNum(t,"amplificationEfficiency"),ampEffSE:rdmlNum(t,"amplificationEfficiencySE"),
       meltingTemperature:rdmlNum(t,"meltingTemperature"),description:rdmlText(t,"description")});
@@ -12403,11 +12406,12 @@ const RDML_SAMPLE_ROLE={ntc:"NTC",neg:"Negative control",pos:"Positive control",
         plate[pos]=plate[pos]||{pos,name:smp.id,sampleId:"",notes:smp.description||"",replicateOf:null,subsets:[],channels:{}};
 
         rdmlKids(react,"data").forEach(/* @r2fn R2-C0086-F08068 */data=>{
-          const tarId=rdmlAttrId(data,"tar");
-          const tgt=targets.get(tarId)||{id:tarId,type:"toi",dye:"dye",channel:0};
+          if(rdmlKids(data,"tar").length!==1)throw Error("Expected one RDML target per data element.");
+          const tarId=exactTargetId(rdmlKid(data,"tar").getAttribute("id"));
+          const tgt=targets.get(tarId)||{id:tarId,type:"",dye:"dye",channel:0};
           const ch=tgt.channel;
           plate[pos].channels[ch]={sampleType:smp.type,targetName:tarId,
-            targetType:tgt.type==="ref"?"dtReference":"dtTarget"};
+            targetType:tgt.type==="ref"?"dtReference":tgt.type==="toi"?"dtTarget":""};
 
           /* amplification: order by cycle, do not assume the file is sorted */
           const adp=rdmlKids(data,"adp").map(/* @r2fn R2-C0086-F08069 */a=>[rdmlNum(a,"cyc"),rdmlNum(a,"fluor")])
@@ -12446,7 +12450,7 @@ const RDML_SAMPLE_ROLE={ntc:"NTC",neg:"Negative control",pos:"Positive control",
             analysisKind:"absquant",analysisGroup:"",analysisGroupName:"",
             channel:ch,filterName:tgt.dye||("channel "+ch),filterComb:"",
             instrType:smp.type,instrRole:role,givenConc:"",targetName:tarId,
-            targetType:tgt.type==="ref"?"dtReference":"dtTarget",subsetsOfWell:[],
+            targetType:tgt.type==="ref"?"dtReference":tgt.type==="toi"?"dtTarget":"",subsetsOfWell:[],
             IsIncluded:excl?"false":"true",manual:"",warnCodes:excl?"excl":"",warnDesc:excl||"",
             /* A Cq in an RDML file is the analysis of whoever wrote the file. It is stored,
                but never as though the instrument had reported it: cqSource says whose it is. */
@@ -12456,7 +12460,7 @@ const RDML_SAMPLE_ROLE={ntc:"NTC",neg:"Negative control",pos:"Positive control",
             CpState:cq===null?"Undetermined":"",CrossingPointStatus:cq===null?"Undetermined":"",
             cqAtCycleCeiling:cqCeiling,
             CalcConc:"",ConcStatus:"",StandardConc:"",CalcConcUnc:"",
-            rdml:{reportedCq,N0:rdmlNum(data,"N0"),ampEff:rdmlNum(data,"ampEff"),ampEffSE:rdmlNum(data,"ampEffSE"),
+            rdml:{targetRole:tgt.type,amplification:adp,reportedCq,N0:rdmlNum(data,"N0"),ampEff:rdmlNum(data,"ampEff"),ampEffSE:rdmlNum(data,"ampEffSE"),
                   ampEffMet,bgFluor:rdmlNum(data,"bgFluor"),quantFluor:rdmlNum(data,"quantFluor"),
                   meltTemp:rdmlNum(data,"meltTemp"),excl,note,melt:mdp}
           };
@@ -15444,7 +15448,20 @@ document.addEventListener('DOMContentLoaded',/* @r2fn R2-C0086-F09797 */()=>{
  const config=document.createElement('button');config.type='button';config.id='mascot-config';config.textContent='⚙';config.title='Configure shortcuts';config.setAttribute('aria-label','Configure shortcuts');MASCOT_OPEN_SETTINGS=/* @r2fn R2-C0086-F09810 */(message='')=>{choices();dialog.querySelector('#mascot-message').textContent=ui(message);if(!dialog.open)dialog.showModal();};config.onclick=/* @r2fn R2-C0086-F09811 */()=>MASCOT_OPEN_SETTINGS();friends.append(config);
  dialog.querySelector('#mascot-close').onclick=/* @r2fn R2-C0086-F09812 */()=>dialog.close();dialog.querySelector('#mascot-reset').onclick=/* @r2fn R2-C0086-F09813 */()=>{[...dialog.querySelectorAll('select')].forEach(/* @r2fn R2-C0086-F09814 */(s,i)=>s.value=MISSY_SHORTCUT_DEFAULTS[i]);};dialog.querySelector('#mascot-save').onclick=/* @r2fn R2-C0086-F09815 */()=>{MISSY_SHORTCUTS=[...dialog.querySelectorAll('select')].map(/* @r2fn R2-C0086-F09816 */s=>s.value);try{localStorage.setItem(MISSY_SHORTCUT_KEY,JSON.stringify(MISSY_SHORTCUTS));}catch{}paint();dialog.close();};dialog.addEventListener('close',paint);
  const legal=document.getElementById('missy-public-license');if(legal){legal.querySelector('summary').textContent='GPL · Source';const launcher=document.createElement('button');launcher.id='sb-license';launcher.type='button';launcher.textContent='GPL · Source';launcher.setAttribute('aria-controls','missy-public-license');launcher.setAttribute('aria-expanded','false');launcher.onclick=/* @r2fn R2-C0086-F09817 */()=>{legal.open=!legal.open;if(legal.open)legal.querySelector('summary').focus();};bar.querySelector('.sb-right').insertBefore(launcher,document.getElementById('sb-toggle'));legal.addEventListener('toggle',/* @r2fn R2-C0086-F09818 */()=>launcher.setAttribute('aria-expanded',String(legal.open)));const close=document.createElement('button');close.id='license-close';close.type='button';close.textContent='Close';close.onclick=/* @r2fn R2-C0086-F09819 */()=>{legal.open=false;launcher.focus();};legal.querySelector('summary').after(close);document.addEventListener('keydown',/* @r2fn R2-C0086-F09820 */e=>{if(e.key==='Escape')legal.open=false;});}
- const update=/* @r2fn R2-C0086-F09821 */()=>{document.documentElement.style.setProperty('--missy-footer-height',Math.ceil(bar.getBoundingClientRect().height)+'px');paint();};new ResizeObserver(update).observe(bar);window.addEventListener('resize',update);document.getElementById('language-select')?.addEventListener('change',/* @r2fn R2-C0086-F09822 */()=>{paint();if(dialog.open)choices();});update();
+ const update=/* @r2fn R2-C0086-F09821 */()=>{document.documentElement.style.setProperty('--missy-footer-height',Math.ceil(bar.getBoundingClientRect().height)+'px');paint();};
+ // Defer layout writes until the observer delivery has completed. The
+ // standalone reader and the workbench iframe share this footer.
+ let pendingFooterFrame=null;
+ const scheduleFooterUpdate=()=>{
+  if(pendingFooterFrame!==null)return;
+  pendingFooterFrame=requestAnimationFrame(()=>{
+   pendingFooterFrame=null;
+   update();
+  });
+ };
+ new ResizeObserver(scheduleFooterUpdate).observe(bar);
+ window.addEventListener('resize',scheduleFooterUpdate);
+ document.getElementById('language-select')?.addEventListener('change',/* @r2fn R2-C0086-F09822 */()=>{paint();if(dialog.open)choices();});update();
 });
 /* Noto Sans SC, SIL OFL 1.1. Static regular BMP subset renamed MISSY PDF Sans.
  * Source: https://github.com/notofonts/noto-cjk/tree/main/Sans/Variable/TTF/Subset

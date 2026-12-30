@@ -73,7 +73,14 @@ function sequence(row){
  if(!Number.isSafeInteger(row.revision)||row.revision<0||row.revision>=Number.MAX_SAFE_INTEGER)throw Error(invalid);
  return row.revision;
 }
+// Never treat an explicit version change like a corrupt payload. Loading a
+// fallback would allow a subsequent save or discard to erase newer data.
+function protectVersion(row,version){
+ if(row.current?.version!=null&&row.current.version!==version)
+  throw Object.assign(Error('Unsupported saved simulation version.'),{code:'UNSUPPORTED_CHECKPOINT'});
+}
 async function inspect(key,row,version,checkReplay=false){
+ protectVersion(row,version);
  if(!row.current&&!row.previous)return null;
  for(const r of [row.current,row.previous]){
   if(!r||r.version!==version||!['bytes','json'].includes(r.kind)||!Number.isSafeInteger(r.saved)||r.saved<=0||
@@ -84,7 +91,9 @@ async function inspect(key,row,version,checkReplay=false){
    if(value&&typeof value==='object'&&(!checkReplay||plausible(key,value)))return {record:r,value};
   }catch{/* A malformed current payload must not hide an intact older generation. */}
  }
- throw Error(invalid);
+ const unsupported=[row.current,row.previous].some(x=>x && x.version!==version);
+ const code=unsupported?'UNSUPPORTED_CHECKPOINT':'NO_USABLE_CHECKPOINT';
+ throw Object.assign(Error(unsupported?'Unsupported saved simulation version.':invalid),{code});
 }
 // Validate the transport contract before import. Native replay remains the
 // authority on allowed profile settings and reproduced simulation values.
@@ -196,6 +205,7 @@ function open(key,version,{checkReplay=false}={}){
  const write=async next=>{
   const row=await access(key,current=>{
    if(revision===undefined||current.revision!==revision||current.token!==identity)throw Error('Simulation changed in another tab. Reopen this workspace to use the latest saved run.');
+   protectVersion(current,version);
    return {revision:sequence(current)+1,token:token(),current:next,previous:next?good:null};
   });
   revision=row.revision;identity=row.token;unreadable=false;good=next;rollback=false;statusChanged(key);
@@ -258,9 +268,16 @@ function offer(name,text,time,rollback){
 }
 async function list(){
  const entries=await Promise.all(engines.map(async key=>{
-  const row=await access(key);
-  const record=row.current||row.previous;
-  return record?{workspace:key,saved:record.saved,revision:row.revision}:null;
+const row = await access(key);
+try {
+  const hit = await inspect(key, row, 'v1', true);
+  if (!hit) return null;
+  return {workspace:key, saved:hit.record.saved, revision:row.revision,
+          recoveredPrevious:hit.record !== row.current};
+} catch (error) {
+  if (!['NO_USABLE_CHECKPOINT','UNSUPPORTED_CHECKPOINT'].includes(error.code)) throw error;
+  return {workspace:key, saved:null, revision:row.revision, unavailable:true};
+}
  }));
  return entries.filter(Boolean);
 }

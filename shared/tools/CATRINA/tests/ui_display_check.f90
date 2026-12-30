@@ -35,6 +35,7 @@ program ui_display_check
  if(index(measurement_text(1.0e-40_c_double),'0.'//repeat('0',38))/=1)error stop 'small positive notation'
  ! A failed export must hide stale bytes and must not poison the next export.
  trial%nm=1;trial%virtual=0;trial%sample(1)='sim';trial%target(1)='sample'
+ trial%source_type(1)='toi'
  trial%role(1)=0;trial%npnt(1)=1;trial%cq(1)=0;trial%x(1,1)=1;trial%y(1,1)=missing
  output_size=99
  call therapy_write_rdml(trial)

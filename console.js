@@ -2,6 +2,28 @@
 (()=>{
 const $=id=>document.getElementById(id);
 const panelKey='missy.console.panel-layout.v1';
+// Do not delay the first view for storage. A controlled tab can be online
+// without having an installed copy, or an older worker can still own it.
+let confirmedWorker=null;
+function identifyShell(){
+ confirmedWorker=null;
+ const controller=navigator.serviceWorker?.controller;
+ if(!controller||typeof MessageChannel==='undefined')return;
+ const channel=new MessageChannel();
+ const finish=()=>channel.port1.close();
+ const timer=setTimeout(finish,5000);
+ channel.port1.onmessage=event=>{
+  clearTimeout(timer);finish();
+  if(controller===navigator.serviceWorker.controller&&event.data==='p10ak')confirmedWorker=controller;
+ };
+ try{controller.postMessage('missy-shell-build',[channel.port2])}
+ catch{clearTimeout(timer);finish()}
+}
+if(location.protocol!=='file:'&&navigator.serviceWorker){
+ navigator.serviceWorker.addEventListener('controllerchange',identifyShell);
+ identifyShell();
+}
+
 function applyPanel(layout){
  const rotation=['0','90','180','270'].includes(layout?.turn)?layout.turn:'0';
  const reach=['left','right'].includes(layout?.reach)?layout.reach:'standard';
@@ -97,13 +119,43 @@ addEventListener('missy-audio',e=>{
  if($('wheel').open && browsed==='settings')drawMenu();
 });
 try{soundEnabled=localStorage.getItem('missy.alert.audio')==='on';}catch{}
+const messageArea=$('footer-messages'), messageSlot=$('message-content'), messageButton=$('message-more');
 function placeShellNotice(){
  const notice=$('shell-notice');
- const dialog=document.elementFromPoint(innerWidth/2,1)?.closest('dialog[open]') || document.querySelector('dialog:modal');
- const container=dialog||document.body;
+ // Modal content is the only accessible surface while a native dialog is open.
+ const container=document.querySelector('dialog:modal') || messageSlot;
  if(notice.parentElement!==container)container.append(notice);
 }
-document.addEventListener('close',()=>{if(!$('shell-notice').hidden)placeShellNotice();},true);
+function expandMessage(expanded){
+ messageButton.setAttribute('aria-expanded',String(expanded));
+ const label=expanded?'Collapse message':'Read full message';
+ messageButton.title=label;
+ messageButton.setAttribute('aria-label',label);
+ messageSlot.scrollTop=0;
+ if(expanded)messageSlot.tabIndex=0;
+ else messageSlot.removeAttribute('tabindex');
+}
+function syncMessages(){
+ const notice=messageSlot.querySelector('#shell-notice:not([hidden])');
+ const downloading=messageSlot.querySelector('.voice-download:not([hidden])');
+ const voice=messageSlot.querySelector('.line.open');
+ // Give microphone feedback its own turn, then restore the last workspace message.
+ const source=downloading?'download':voice?'voice':notice?'notice':'idle';
+ if(source!==messageArea.dataset.source){
+  expandMessage(false);
+  messageArea.dataset.source=source;
+ }
+ messageArea.dataset.level=source==='notice'?notice.dataset.level:source;
+ messageButton.disabled=source==='idle';
+}
+messageButton.addEventListener('click',()=>expandMessage(messageButton.getAttribute('aria-expanded')!=='true'));
+messageArea.addEventListener('keydown',e=>{
+ if(e.key==='Escape' && messageButton.getAttribute('aria-expanded')==='true'){
+  e.preventDefault();e.stopPropagation();expandMessage(false);messageButton.focus();
+ }
+},true);
+new MutationObserver(syncMessages).observe(messageSlot,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','data-level']});
+document.addEventListener('close',placeShellNotice,true);
 function announce(level,message,action='',cause='',dismissOn=''){
  placeShellNotice();
  const notice=$('shell-notice');
@@ -118,7 +170,13 @@ function announce(level,message,action='',cause='',dismissOn=''){
    notice.append(span);
  }
  notice.hidden=false;
- clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{notice.hidden=true;},8000);
+ notice.dataset.fresh='true';
+ expandMessage(false);
+ clearTimeout(noticeTimer);
+ noticeTimer=setTimeout(()=>{
+   delete notice.dataset.fresh;
+   if(notice.parentElement!==messageSlot)notice.hidden=true;
+ },8000);
 }
 function toggleAlertAudio(){
  soundEnabled=!soundEnabled;try{localStorage.setItem('missy.alert.audio',soundEnabled?'on':'off');}catch{}
@@ -270,7 +328,7 @@ async function readStorage(){
  try{
    const root=new URL('./',location.href);
    const names=await caches.keys();
-   const key=part=>'missy-'+part+'-v162-p10ai:'+root.pathname;
+   const key=part=>'missy-'+part+'-v162-p10ak:'+root.pathname;
    let marker,pending=false;
    for(const kind of ['control','rescue']){
      if(!names.includes(key(kind)))continue;
@@ -298,7 +356,7 @@ async function readStorage(){
  }catch{show('unavailable','Storage check unavailable. Open Install and repair.')}
 }
 function statusSnapshot(){
- return {build:'OI15.44-P10ai',captured:new Date().toISOString(),browserOnline:navigator.onLine,
+ return {build:'OI15.46-P10ak',captured:new Date().toISOString(),browserOnline:navigator.onLine,
   storage:storageState,background:copyField.textContent,downloadKiBs:speeds,progress:$('transfer-detail').hidden?'':$('transfer-summary').textContent,preparationPaused:pauseWarmup,workspaces:Array.from(workspaceNames,workspaceStatus),
   recent:startupEvents.slice()};
 }
@@ -406,7 +464,9 @@ async function showSavedSimulations(){
     const save=document.createElement('button');save.type='button';
     save.dataset.saveRun=entry.workspace;save.textContent='Save '+label+' backup';
     save.onclick=()=>saveSimulation(entry.workspace,label);
-   button.textContent='Open '+label+' · '+new Date(entry.saved).toLocaleTimeString();
+   const when=entry.unavailable?'Unavailable':new Date(entry.saved).toLocaleTimeString();
+   button.textContent='Open '+label+' · '+when+(entry.recoveredPrevious?' · Previous save':'');
+   save.disabled=!!entry.unavailable;
    button.onclick=()=>{
     $('system-status').close();
     if(active!==key)visit(key,locations.get(key)||(key==='r2'?'home':'catrina-home'));
@@ -577,7 +637,7 @@ async function copyTick(){
    copyText('Checking saved site…');
    const tools=await import('./recovery/install.js');
    if(blockedCopy())return;
-   if(!tools.QuietInstaller || tools.BUILD!=='OI15.44-P10ai')throw Error('version');
+   if(!tools.QuietInstaller || tools.BUILD!=='OI15.46-P10ak')throw Error('version');
    const state=await tools.savedState();
    if(state.installed==='complete'){
      const full=await tools.inventory();
@@ -998,7 +1058,7 @@ function poolAdd(module,name,bytes,generatedSource=null){
  runPool.push({module,name,bytes,generatedSource,at:Date.now()});
  if($('run-bucket').open)drawPool();
  else if(runPool.length<64||!$('bucket-limit').textContent)
-  announce('advisory','Run captured: '+name+' ('+runPool.length+' in the bucket).','Open Settings · Run bucket to send it to another module.','','run-bucket');
+  announce('advisory','Run captured · '+runPool.length+' in the bucket.',name+' · Open Settings → Run bucket to send it to another module.','','run-bucket');
 }
 const examination=MissyExamination({send:data=>sendTo(active,data),context:()=>({module:active,destination:activeId}),reveal:revealControls,
  navigate:(module,id)=>{if(!native(module)||!entries(module).some(e=>e.id===id))return false;playing=false;visit(module,id);return true;},
@@ -1156,6 +1216,13 @@ addEventListener('message',e=>{
  if(e.data?.type!=='native-expand'||e.source!==frames.get(active)?.contentWindow||
     !['r2','catrina','catrina-home'].includes(active))return;
  document.body.classList.toggle('native-expanded',e.data.on===true);
+ // Reserve the rendered chip width now, before the next ResizeObserver
+ // delivery. This also covers a changed language, zoom or alert count.
+ if(e.data.on===true){
+  const chip=$('missy-alerts')?.shadowRoot?.querySelector('.chip');
+  const width=chip?.getBoundingClientRect().width;
+  if(width>0)document.documentElement.style.setProperty('--alerts-space',Math.ceil(width+20)+'px');
+ }
 });
 function sync(){
  $('workspace-tools').hidden=active!=='analysis';
@@ -1586,7 +1653,18 @@ function makeFrame(k,prepare=false){
    if(k==='analysis' && active===k)sendTo(k,{type:'shell-activate'});
    if(!native(k)&&k!=='analysis'&&k!=='catrina-home')finish(k,f);
  });
- const frameURL=routes[k][1]+(native(k)?'&direct':(k==='analysis'?'?prepare':''));
+ let frameURL=routes[k][1]+(native(k)?'&direct':(k==='analysis'?'?prepare':''));
+ // A frame navigation can have no initiating client ID. Identify the requesting
+ // shell explicitly so an upgrade cannot switch only its child documents.
+ if(confirmedWorker&&confirmedWorker===navigator.serviceWorker.controller){
+  const child=new URL(frameURL,location.href);
+  if(child.origin!==location.origin)throw Error('Unexpected workspace origin');
+  frameURL+=(child.search?'&':'?')+'missyBuild=p10ak';
+ }else if(navigator.serviceWorker?.controller){
+  // The first frame can precede the worker reply. Disambiguate two consoles
+  // with the same URL without waiting or claiming an installed copy.
+  frameURL+=(frameURL.includes('?')?'&':'?')+'missyShell=p10ak';
+ }
  // On a slow link the shell fetches the document itself so it can count bytes.
  // A browser reports nothing while an iframe navigation is in flight, which is
  // why minutes could pass with a single log line. The bytes are handed over as a
@@ -1598,7 +1676,7 @@ function makeFrame(k,prepare=false){
  // A blob frame loses service-worker control in Chrome. Keep installed IQ
  // inside the worker scope even when the browser still reports online.
  const installedIQ=k==='lc480' && navigator.serviceWorker?.controller;
- if(!installedIQ&&slowLink()&&/\.html$/.test(frameURL)) streamFrame(f,k,frameURL).catch(()=>{if(frames.get(k)!==f)return;if(net.stream===f)netDone();try{f.src=frameURL;}catch(e){}});
+ if(!installedIQ&&slowLink()&&/\.html$/.test(frameURL.split('?missyBuild=')[0])) streamFrame(f,k,frameURL).catch(()=>{if(frames.get(k)!==f)return;if(net.stream===f)netDone();try{f.src=frameURL;}catch(e){}});
  else f.src=frameURL;
  $('stage').append(f);
  // Started now, not on load: load comes only after the parser-blocking files,

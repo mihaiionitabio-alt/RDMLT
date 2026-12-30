@@ -358,12 +358,12 @@ window.MissyIQExports = (() => {
   }
 
   function install({state, oldCurves, oldPanel, trendRows, stage, reportBody}) {
-    function curves(r, pos) {
+    function curves(r, pos, reasons = []) {
       const make = id => vectorCanvas($(id).width, $(id).height);
       const output = {amp:make('ampCanvas'), melt:make('meltCanvas')};
       oldCurves(r, pos, output);
       return [output.amp, output.melt].map((drawing, i) => {
-        if (!drawing.samples) return null;
+        if (!drawing.samples) { reasons[i] = 'series-absent'; return null; }
         const {xs,ys,raw,set,channel} = drawing.samples;
         const name = i ? 'melting' : 'amplification';
         const well = wellName(pos), selection = r.acquisitionSelection;
@@ -375,7 +375,10 @@ window.MissyIQExports = (() => {
           if (!Number.isFinite(xs[k]) || !Number.isFinite(ys[k])) continue;
           rows.push([...prefix,...(i ? [set,xs[k],raw[k],ys[k]] : [selection?.program,selection?.segment,xs[k],ys[k]])]);
         }
-        if (rows.length === 1) return null;
+        if (rows.length === 1) {
+          reasons[i] = ys.length ? 'no-finite-pairs' : 'series-empty';
+          return null;
+        }
         const base = source(r)+'-'+well+'-'+name;
         const title = r.name+' · '+well+' · '+(i ? 'Melting (−dF/dT)' : 'Amplification (fluorescence)');
         return {...figure(base,title,rows.map(csvRow).join(''),drawing),base,title};
@@ -396,7 +399,8 @@ window.MissyIQExports = (() => {
       return RUNS.filter(r=>String(r.serial)===sn).sort((a,b)=>(+a.date||0)-(+b.date||0));
     }
     function plate(r,metric) {
-      const {map,lo,hi,unit,dec} = plateData(r,metric);
+      const {map, lo, hi, unit, dec: defaultDecimals} = plateData(r, metric);
+      const dec = metric === 'cq' ? 4 : defaultDecimals;
       const label = Array.from($('plateMetric').options).find(o=>o.value===metric).textContent;
       const rows = [['scope','file','source_sha256','serial','well','metric','unit','value']];
       const parts = [];
@@ -662,9 +666,15 @@ window.MissyIQExports = (() => {
           sums.push(csvRow([r.name,r.sha,'source IXO (not included)',label]));
           const dir='runs/'+String(i+1).padStart(3,'0')+'/';
           charts.push([dir,plate(r,metric)]);
-          curves(r,pos).forEach((f,j)=>{
-            if(f)charts.push([dir,f]);
-            else missing.push([r.name,wellName(pos),j?'melting':'amplification']);
+          const reasons = [];
+          curves(r, pos, reasons).forEach((f, j) => {
+            if (f) {
+              charts.push([dir, f]);
+              return;
+            }
+            if (!reasons[j]) throw Error('Missing curve diagnostic');
+            missing.push([r.name, wellName(pos),
+              j ? 'melting' : 'amplification', reasons[j]]);
           });
         }
         let device=0;
@@ -678,7 +688,13 @@ window.MissyIQExports = (() => {
         }
         add('missy_ixo_iq_metadata.jsonld',machineMetadataJSON());
         add('analysis.json',JSON.stringify({scope:label,runs:count,plateMetric:metric,well:wellName(pos),
-          coverage:note,unavailableCurves:missing,sourceFilesIncluded:false},null,2));
+          coverage:note,unavailableCurves:missing,
+          unavailableCurveFields:['source_file','well','curve','reason'],
+          unavailableCurveReasons:{
+            'series-absent':'No series for this well and curve.',
+            'series-empty':'The series contains no readings.',
+            'no-finite-pairs':'No reading has both a finite coordinate and a finite value.'
+          },sourceFilesIncluded:false},null,2));
         let done=0;
         for(const [dir,fig] of charts){
           say('Preparing chart '+(++done)+' of '+charts.length+'…');

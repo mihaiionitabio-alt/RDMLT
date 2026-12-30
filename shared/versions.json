@@ -1,14 +1,14 @@
 {
- "oi": "OI15.44-P10ai",
+ "oi": "OI15.46-P10ak",
  "update": 162,
- "siteFiles": 1040,
- "payloadSha256": "b3d3c3077ca63e5045f909106746f86b6375619251e58b6e930d77c86c81ff4f",
+ "siteFiles": 1042,
+ "payloadSha256": "1322c5626777cf9836d9b5f4e39c41bc8c7508d7ee6520daedf39cf3032a67d2",
  "components": [
   {
    "name": "Console and navigation",
-   "vi": "2.43",
+   "vi": "2.45",
    "files": 469,
-   "sha256": "7b09a28dfeb290dc8416cc055140ad65b1aebe2ce83ae0ee0a58f596e6a2bad5",
+   "sha256": "32a15cba8eb6415bbcefec1c07c93bde45e50bb6cd677a97bb03e1deef8ebb99",
    "depends": [],
    "paths": [
     "NAMES.md",
@@ -484,9 +484,9 @@
   },
   {
    "name": "MISSY analysis",
-   "vi": "5.44",
+   "vi": "5.46",
    "files": 53,
-   "sha256": "98bd5b2689042df4e62a42e1a586b2270fd8fb9055c96a11001b9c43f3cd5195",
+   "sha256": "6838d520f7bc6cda752d31f839bbe0051bfe94e96a61a4cd67abf1c178677a28",
    "depends": [],
    "paths": [
     "investigations/analysis-steps.js",
@@ -546,9 +546,9 @@
   },
   {
    "name": "MISSY IXO IQ",
-   "vi": "3.26",
+   "vi": "3.27",
    "files": 2,
-   "sha256": "398ca73b3865d1d9db69adbae1a51ad9d97279b6ee2657f08d68d3e7228e2818",
+   "sha256": "774065ed3139ab7bb4fbe8be15ec74fe7a3fb287d92c05923a1a80c8c0242e3d",
    "depends": [],
    "paths": [
     "lightcycler/LightCycler480_Instrument_QC_Verification_Improved.html",
@@ -557,9 +557,9 @@
   },
   {
    "name": "R2 workspace",
-   "vi": "1.39",
+   "vi": "1.41",
    "files": 42,
-   "sha256": "08fcdcd37566807df985dcf52635e06b260e46f06263e38d27702bada835dc0c",
+   "sha256": "4a23766fce48f03b0b97bcc838d4aa64ce970e8e94b4e5db3206fb5657c61446",
    "depends": [],
    "paths": [
     "r2/LICENSE",
@@ -608,9 +608,9 @@
   },
   {
    "name": "CATRINA workspace",
-   "vi": "1.24",
+   "vi": "1.25",
    "files": 388,
-   "sha256": "c92a183ba2fa2e2e58f53adab859afc274cae029343a97b22e39472a7f8dfd67",
+   "sha256": "f10a1035ed16e8541941130cd6016cf2c206197d5a36b469bf4f5a81af2bc63e",
    "depends": [],
    "paths": [
     "catrina/LICENSE",
@@ -1005,9 +1005,9 @@
   },
   {
    "name": "R2 Fortran",
-   "vi": "1.20",
-   "files": 39,
-   "sha256": "caea6b1a5ba31b861fbc5d348103d70a003db07b027ec5707930dee21437dc15",
+   "vi": "1.21",
+   "files": 41,
+   "sha256": "26ba7342a0cc916aad0cbd4b31017163d94ebb021d9188a2997edb1d46964a2d",
    "depends": [
     "profile_codec"
    ],
@@ -1045,6 +1045,8 @@
     "shared/tools/R2/r2_statistics.f90",
     "shared/tools/R2/r2_thermal.f90",
     "shared/tools/R2/stdlib_browser_stats.f90",
+    "shared/tools/R2/tests/archive_precision_check.f90",
+    "shared/tools/R2/tests/catalogue_audio_check.f90",
     "shared/tools/R2/tests/poisson_bound.c",
     "shared/tools/R2/tests/profile_codec_check.f90",
     "shared/tools/R2/tests/ui_display_check.f90",
@@ -1055,9 +1057,9 @@
   },
   {
    "name": "CATRINA Fortran",
-   "vi": "1.19",
+   "vi": "1.20",
    "files": 33,
-   "sha256": "b470d42aa86102f61dbca3e2dd12b7797adbd4e7db5b31819e367d0e62a093e2",
+   "sha256": "17bc76932f7a111657de22037c2c4e92720f36fbc51a8f0172fbe082f698c353",
    "depends": [
     "profile_codec"
    ],
@@ -1099,9 +1101,9 @@
   },
   {
    "name": "Shared alerts",
-   "vi": "4.43",
+   "vi": "4.45",
    "files": 6,
-   "sha256": "e3b53d8757a158f4189c93261b75d4c38204309afda690b28cb8a9f822f2ffb4",
+   "sha256": "f943a214dc084574d3b9e820e6773585cdc357500f976c390dc4016f456465b8",
    "depends": [],
    "paths": [
     "ALERTS.md",

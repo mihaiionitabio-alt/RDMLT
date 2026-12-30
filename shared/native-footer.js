@@ -42,6 +42,13 @@ window.MissyNativeFooter = function(engine, canvas, state, setAudio) {
         (reading() && buttons.find(b=>key(b)===id));
       if (!button || button.disabled || document.querySelector('dialog[open]')) return false;
       button.click();
+      if(id==='read-pan'&&pressed(id)){
+        canvas.focus({preventScroll:true});
+        if(document.activeElement!==canvas){
+          button.click();
+          return false;
+        }
+      }
       return true;
     },
     scale(value) {

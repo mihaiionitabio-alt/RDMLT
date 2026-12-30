@@ -311,9 +311,14 @@
     window.NativeTransport={engine,recovery};
     if(inConsole && window.MissyNativeFooter){
       paintFrame=MissyNativeFooter(engine,canvas,()=>{
-        const s=voiceState();
+        const s=voiceState(),bits=engine._native_audio_flags();
         return {status:s?(s.busy?'Running':'Ready'):'Preparing',runs:s?.filed??null,
-          sound:null,voice:null};
+          sound:!!(bits&1),voice:!!(bits&2)};
+      },(kind,on)=>{
+        const flag=kind==='sound'?1:kind==='voice'?2:0;
+        if(!flag||typeof on!=='boolean')return false;
+        const bits=engine._native_set_audio(flag,Number(on));
+        return bits>=0&&!!(bits&flag)===on;
       });
     }
     // The engine owns the grammar and run identity. The browser handles the

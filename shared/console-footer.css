@@ -38,6 +38,7 @@ body:has(>#evidence)>#console-footer{
  gap:var(--gap);align-items:center;flex-wrap:nowrap;margin:0
 }
 #console-footer #footer-center {margin-inline:auto}
+#console-footer :is(#back,#menu,#footer-audio,#footer-view,#voice-actions){flex:none}
 #console-footer #transport,#console-footer #page-reader{gap:4px}
 #console-footer #page-reader button{padding:0 .36em;font-size:1.24em}
 #console-footer #page-reader #page-fit{font-size:var(--size);min-width:3.85em}
@@ -54,7 +55,7 @@ body.controls-idle #console-footer:has(#footer-center.show,#voice-dock.listening
 }
 body.cinema.controls-idle:not(:has(#scene-controls:focus-visible,#caption-band :focus-visible))
  #console-footer:has(#offline-transfer:not([hidden])):not(:has(:focus-visible,#footer-center.show,#voice-dock.listening,#voice-dock.waiting-voice,#voice-dock .line.open))
- >:not(#offline-transfer){
+ >:not(#offline-transfer):not(#footer-messages:has(#shell-notice[data-fresh]:not([hidden]),.line.open,#message-more[aria-expanded=true])){
  opacity:0;pointer-events:none
 }
 #console-footer :is(button:enabled:hover,button:focus-visible){outline:2px solid var(--ms-focus);outline-offset:1px}
@@ -72,7 +73,7 @@ body:is(.native-expanded,.demo-screen)>#console-footer{display:flex!important;gr
  #console-footer #footer-details{flex-basis:15em}
  #console-footer #netstat{max-width:8em}
 }
-@media(max-width:1379px){
+@media(max-width:1699px){
  #console-footer #footer-view{display:block}
  #console-footer #footer-center:not(.show){display:none}
  #console-footer #footer-center.show{
@@ -95,4 +96,80 @@ body:is(.native-expanded,.demo-screen)>#console-footer{display:flex!important;gr
  #console-footer #offline-transfer{flex:1 0 100%;justify-content:center;display:flex;gap:.6em}
  #console-footer #footer-details{flex-basis:10em}
  #console-footer #voice-dock meter{width:2em}
+}
+
+/* One reserved message slot. Incoming text never changes the stage height. */
+#console-footer #footer-messages{
+ display:flex;align-items:center;min-width:9em;flex:1 1 28em;max-width:39em;
+ box-sizing:border-box;gap:.22em;padding-right:.45em;color:var(--ms-ink);
+ border-radius:.6em; background:var(--ms-bg);box-shadow:inset 3px 0 var(--ms-focus);
+}
+#footer-messages[data-level=warning]{box-shadow:inset 4px 0 var(--ms-warning)!important}
+#footer-messages[data-level=caution]{box-shadow:inset 4px 0 var(--ms-action)!important}
+#console-footer #footer-messages[data-source=idle]{background:transparent;box-shadow:none;color:var(--ms-ink)}
+#footer-messages #message-more{
+ display:grid;place-items:center;align-self:center;flex:none;width:var(--unit);height:var(--unit);
+ min-height:44px;padding:0;border:0;border-radius:.55em;background:none;color:var(--ms-focus);
+}
+#message-more svg{width:1.35em;height:1.35em}
+#footer-messages #message-more:disabled{opacity:.68;color:var(--ms-ink);cursor:default}
+#footer-messages #message-more:enabled:hover,#footer-messages #message-more[aria-expanded=true]{background:var(--ms-control)}
+#message-content{
+ min-width:0;flex:1;align-content:center;overflow-wrap:anywhere;white-space:normal;
+ font:500 max(14px,.89em)/1.23 system-ui,sans-serif; text-align:left;
+}
+#message-content::before{content:"Messages";opacity:.8}
+#footer-messages:not([data-source=idle]) #message-content::before{display:none}
+#message-content .line{display:none}
+#footer-messages:not([data-source=notice]) #message-content #shell-notice{display:none}
+#footer-messages[data-source=voice] .line.open{display:flex;align-items:center;gap:.3em}
+#message-content .line button{flex:none;padding:.25em .5em;font:inherit;min-height:44px}
+#message-content .line{flex-wrap:wrap}
+#message-content .line output{min-width:0;flex:1 1 4em}
+#message-more[aria-expanded=false]+#message-content :where(#shell-notice,output){
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-height:2.46em;overflow:hidden;
+}
+#message-more[aria-expanded=true]+#message-content{
+ max-height:min(28vh,10em);overflow:auto;padding:.45em .2em;
+}
+#message-content:focus-visible{outline:2px solid var(--ms-focus)}
+#shell-notice[data-level=warning] [data-part=condition]{color:var(--ms-warning)}
+#shell-notice[data-level=caution] [data-part=condition]{color:var(--ms-action)}
+dialog>#shell-notice{position:static;overflow-wrap:anywhere;text-align:left;background:var(--ms-control);
+ color:var(--ms-ink);border-inline-start:4px solid var(--ms-action);padding:.5em .8em;max-height:25vh;overflow:auto}
+body.controls-idle #console-footer:has(#footer-messages:is([data-source=voice],[data-source=download]),#shell-notice[data-fresh]:not([hidden]),#message-more[aria-expanded=true]){
+ opacity:1!important;pointer-events:auto!important
+}
+@media(max-width:1750px){
+ #console-footer #footer-details{flex-basis:15em}
+ #console-footer #footer-messages{flex-basis:20em}
+}
+@media(max-width:1699px){
+ #console-footer #footer-messages{flex:1.5 1 0}
+}
+@media(max-width:1010px){
+ #console-footer #footer-messages{flex:1 0 100%;max-width:none;order:-1}
+}
+
+@media(min-width:1700px){
+ body:has(>#evidence)>#console-footer #footer-center{flex:none;flex-wrap:nowrap;gap:var(--gap)}
+}
+
+/* Download details use the same disclosure as workspace announcements. */
+#message-content .voice-download{display:block;position:static;background:none;color:inherit;padding:0;margin:0;border:0}
+#message-content .voice-download header{display:flex;position:static;align-items:center;gap:.45em;min-height:0;
+ background:none;color:inherit;font:inherit;border:0;padding:0;margin:0;white-space:normal;height:auto}
+#message-content .voice-download strong{flex:none;white-space:nowrap;color:var(--ms-focus);order:-1}
+#message-content .voice-download progress{display:block;width:100%;margin:.3em 0;accent-color:var(--ms-focus)}
+#message-content .voice-download button{font:inherit;margin-top:.4em;min-height:44px}
+#message-more[aria-expanded=false]+#message-content .voice-download :is(progress,.voice-note,button){display:none}
+#message-more[aria-expanded=false]+#message-content .voice-download :is(header span,.voice-time){
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0
+}
+#message-more:enabled{cursor:pointer}
+#console-footer #netstat{overflow-wrap:anywhere;min-width:7em}
+#console-footer #footer-details{min-width:min(11em,58vw)}
+@media(min-width:1011px) and (max-width:1180px){
+ body:has(>#evidence)>#console-footer{flex-wrap:wrap}
+ #console-footer #footer-messages{flex:1 0 100%;max-width:none;order:-1}
 }

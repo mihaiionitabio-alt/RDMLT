@@ -96,7 +96,7 @@ window.createConsoleFooter = function({current,show,sound,toggleSound}) {
   }
   watch(current().frame);
  };
- matchMedia('(max-width:1379px)').addEventListener('change',collapse);
+ matchMedia('(max-width:1699px)').addEventListener('change',collapse);
  document.addEventListener('pointerdown',e=>{if(viewListeners&&!center.contains(e.target)&&!view.contains(e.target))collapse()},true);
  document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&center.classList.contains('show')){
@@ -130,7 +130,14 @@ window.createConsoleFooter = function({current,show,sound,toggleSound}) {
   line.append(check,' '+label);choices.append(line);
   check.onchange=()=>{if(change(check.checked)===false)check.checked=!check.checked};
  }
- dialog.addEventListener('close',()=>{if(lastFocus?.isConnected && document.activeElement===document.body)lastFocus.focus()});
+ dialog.addEventListener('close',()=>{
+  // The compact View popover is already closed when the modal returns focus.
+  if(dialog.open||!lastFocus?.isConnected)return;
+  // Some browsers still expose the dialog's last child during the close event.
+  if(document.activeElement!==document.body&&!dialog.contains(document.activeElement))return;
+  const target=lastFocus===options&&!options.getClientRects().length?view:lastFocus;
+  target.focus({preventScroll:true});
+ });
  details.onclick=()=>{
   const api=bridge();
   if(api?.details)return api.details();
@@ -139,7 +146,24 @@ window.createConsoleFooter = function({current,show,sound,toggleSound}) {
   const info=document.createElement('p');
   info.textContent=[$('view-id').textContent,s.status,s.metrics].filter(Boolean).join(' · ');
   choices.append(info);
-  for(const action of api?.actions()||[])item(action.label,()=>api.open(action.id));
+  for (const action of api?.actions() || []) {
+  item(action.label, () => {
+    const {frame} = current();
+    if (!api.open(action.id)) {
+      details.focus();
+      return;
+    }
+    const doc=frame?.contentDocument;
+    const modal = doc?.querySelector('dialog[open]');
+    if (!modal) return;
+    modal.addEventListener('close', () => {
+      if (current().frame !== frame || dialog.open || !details.isConnected) return;
+      if(frame.contentDocument!==doc)return;
+      if (doc?.querySelector('dialog[open]')) return;
+      details.focus({preventScroll:true});
+    }, {once:true});
+  });
+}
   item('Workspace status',()=>$('system-open').click());
  };
  audio.onclick=()=>{
@@ -165,7 +189,30 @@ window.createConsoleFooter = function({current,show,sound,toggleSound}) {
   scale.onchange=()=>{dialog.close();api.scale(scale.value);refresh()};
   choices.append(scale);
   for(const [id,title,on] of [['read-pan','Drag to pan',v.pan],['read-lens','Magnifier',v.lens],['read-expand','Expand view',v.expanded]]){
-   if(!v.disabled.includes(id))item(title+(on?' · On':''),()=>api.open(id));
+   if(!v.disabled.includes(id))item(title+(on?' · On':''),()=>{
+    if(!api.open(id)||id!=='read-pan'||on)return;
+    const {frame}=current();
+    const doc=frame?.contentDocument;
+    if(!doc)return;
+    const pan=doc.getElementById('read-pan');
+    if(!pan||!api.view()?.pan)return;
+    const watch=new MutationObserver(()=>{
+     if(pan.getAttribute('aria-pressed')==='true')return;
+     cancel();
+     requestAnimationFrame(()=>{
+      if(current().frame!==frame||doc!==frame.contentDocument||dialog.open)return;
+      if(doc.querySelector('dialog[open]')||api.view()?.pan)return;
+      if(document.activeElement!==frame)return;
+      (options.getClientRects().length?options:view).focus({preventScroll:true});
+     });
+    });
+    function cancel(){
+     watch.disconnect();
+     doc.removeEventListener('focusout',cancel,true);
+    }
+    watch.observe(pan,{attributes:true,attributeFilter:['aria-pressed']});
+    doc.addEventListener('focusout',cancel,true);
+   });
   }
  };
  // Coalesce render updates instead of reflowing the footer on every frame.

@@ -179,7 +179,29 @@
   };
   const demos=document.getElementById('demo-files');
   demos.querySelector('#demo-close').onclick=()=>demos.close();
-  demos.onclose=()=>canvas.focus();
+  demos.onclose = () => {
+    if (!demos.open && !document.querySelector('dialog[open]')) {
+      canvas.focus({preventScroll:true});
+      paintFrame();
+    }
+  };
+  demos.addEventListener('keydown', e => {
+    if (e.key !== 'Tab' || e.defaultPrevented || !demos.open) return;
+    const nodes = demos.querySelectorAll(
+      'button:enabled,a[href],summary,input:enabled,select:enabled,textarea:enabled,[tabindex]');
+    // Oversized galleries retain the browser's native modal traversal.
+    if (nodes.length > 1024) return;
+    const stops = [];
+    for (const node of nodes) {
+      if (node.tabIndex >= 0 && !node.matches(':disabled') && !node.closest('[inert],[hidden]') &&
+          node.getClientRects().length && getComputedStyle(node).visibility === 'visible')
+        stops.push(node);
+    }
+    const i = stops.indexOf(document.activeElement);
+    if (i >= 0 && (e.shiftKey ? i > 0 : i < stops.length - 1)) return;
+    e.preventDefault();
+    (stops[e.shiftKey ? stops.length - 1 : 0] || demos.querySelector('#demo-close')).focus();
+  });
   let presetDepth=-1;
   const sourceRuns=new Map(),submittedFiles=new Map(),statusPtr=()=>engine._malloc(64);
   function chosenRun(){
@@ -276,6 +298,7 @@
       if(result.records.length!==1||!result.records[0].procedure)throw Error('Expected one experiment with an embedded SOP.');
       const [record]=await MissySampleRoles.review(result.records,true);
       importReviewed(record,result.telemetry?.[0],result.originals?.[0],container);
+      engine._native_command(1816,0);
       engine._native_command(1005,0);
       presetDepth=depth;
       paintFrame();requests();overlay.style.display='none';
@@ -294,6 +317,7 @@
     if(!Number.isInteger(id)||id<1||id>6)return;
     demos.close();
     presetDepth=engine._native_command(1822,0);
+    engine._native_command(1816,0);
     engine._native_command(1024,id);paintFrame();requests();
   });
   const modalObserver=new MutationObserver(()=>{
@@ -732,7 +756,19 @@
       // The shell owns the 2.5 s grace; native standalone playback retains Play All.
       tellEngine(inConsole?3:4,a.duration||0);syncChapterClock(inConsole&&!projecting);
     });
-    a.addEventListener('error',()=>{if(token===chapterToken){tellEngine(0,0);if(inConsole)parent.postMessage({type:'shell-audio-error',chapter:n},'*');}});
+    let triedDirect = false;
+    a.addEventListener('error', () => {
+      if (token !== chapterToken || a !== chapterAudio) return;
+      if (!triedDirect && a.src.startsWith('blob:')) {
+        triedDirect = true;
+        const failed = a.src;
+        attach(track);
+        URL.revokeObjectURL(failed);
+        return;
+      }
+      tellEngine(0,0);
+      if (inConsole) parent.postMessage({type:'shell-audio-error',chapter:n}, location.protocol==='file:'?'*':location.origin);
+    });
     const whenPlayable=()=>{
       if(token===chapterToken && (!inConsole || storyPlaying()!==null))resumeAudio(a);
     };
@@ -1402,8 +1438,18 @@
       waiting=true;
       try{
         ptr=statusPtr();check(ptr);
-        cp=MissyCheckpoint.open('catrina','v1');
-        const record=await cp.load();
+        cp = MissyCheckpoint.open('catrina','v1',{checkReplay:true});
+        let record;
+        try {
+          record = await cp.load();
+        } catch (err) {
+          if (err.code !== 'NO_USABLE_CHECKPOINT') throw err;
+          if (!window.confirm('Neither CATRINA save is readable. Discard both CATRINA saves? Other workspaces and backup files will be kept.'))
+            throw err;
+          await cp.clear();
+          warning(new Error('CATRINA slot cleared. Restore your backup in Status and reopen.'));
+          return;
+        }
         if(record){
           const state=record.well?.state||record.runs.at(-1).state;
           const decision=await cp.offer('CATRINA',record.well?'Two-well teaching replay at cycle '+state[0]+' of '+state[8]+'.':'Virtual run '+(state[1]+1)+' · cycle '+state[7]+' of '+state[14]+'. Earlier simulated runs will reopen in history.');
@@ -1613,7 +1659,7 @@
       canvas.addEventListener(name,()=>{engine._native_event(7,0,0,0);});
     // Keys are taken from the window, so typing still reaches the application when the canvas
     // has lost keyboard focus (clicking the page chrome, switching windows and back).
-    canvas.addEventListener('blur',()=>engine._native_command(1816,0));
+    canvas.addEventListener('blur',()=>{if(!demos.open)engine._native_command(1816,0)});
     canvas.addEventListener('keydown',e=>{
       if(projecting || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]'))return;
       const action=e.key==='Tab'?(e.shiftKey?-1:1):
@@ -1671,7 +1717,7 @@
           }
           if(!therapyInput || /\.(txt|dat)$/i.test(file.name)){
             const bytes=new Uint8Array(await file.arrayBuffer());
-            if(/^MISSY-THERAPY-DATA-[1-4]\r?\n/.test(decoder.decode(bytes.subarray(0,32)))){
+            if(/^MISSY-THERAPY-DATA-[1-5]\r?\n/.test(decoder.decode(bytes.subarray(0,32)))){
               const reviewed=await MissySampleRoles.review([decoder.decode(bytes)]);
               if(!reviewed){cancelled=true;return 'Review cancelled';}
               importReviewed(reviewed[0],null,null,file);

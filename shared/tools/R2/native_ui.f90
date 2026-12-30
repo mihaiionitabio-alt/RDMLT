@@ -35,6 +35,7 @@ use native_audio
  logical,save::shell_navigation=.false.
  integer(c_int32_t),parameter::unavailable=int(z'FFB8ABB6',c_int32_t)
  integer,save::width=1280,height=820,page=-2,graphmode=0,catalog_page=0,edit_param=0,nb=0,buttons(7,200)=0,request=0
+ integer,save::card_focus=1
  integer,save::matrix_edit=0,storage_state=0,electrical_part=0
  integer,save :: drawn_part=0,structure_return=0,structure_location=0,model_focus=0,detail_return=12,detail_location=13
  real(c_double),save :: drawn_down(2)=0
@@ -1604,13 +1605,14 @@ contains
   integer(c_int32_t)::edge
   character(len=200)::info
   call label('PCR fault scenarios',60,128,orange,2)
-  call label('Select a card to inspect its animation, curves and settings. Tick to queue runs. Use + or - to change the count.',60,173,ink,1)
+  call label('Arrows move, PgUp/PgDn change page, Enter or Space opens a card. Tick to queue runs. Use + or - to change the count.',60,173,ink,1)
   cw=(width-150)/2
   do i=1,6
    code=catalog_page*6+i;if(code>51)exit
    col=mod(i-1,2);row=(i-1)/2;x=60+col*(cw+30);y=208+row*142
    call button(21,code,'',x,y,cw,134,.not.ui_busy())
    edge=purple;if(sel_n(code)>0)edge=orange
+   if(code==card_focus.and..not.ui_busy())edge=cyan
    call soft_panel(x,y,cw,134,20,edge)
    call soft_panel(x+2,y+2,cw-4,130,18,panel)
    call soft_panel(x+12,y+7,36,23,7,edge)
@@ -2777,7 +2779,8 @@ contains
    if(page==9.and.theatre_k/=a(9))then
     theatre_k=a(9);call theatre_reset();theatre_t=0
    end if
-   catalog_page=a(10);card_page=a(11);ref_page=a(12)
+   catalog_page=max(0,min(8,a(10)));card_page=a(11);ref_page=a(12)
+   if(page==6)card_focus=6*catalog_page+1
    structure_return=a(13);structure_location=a(14);detail_return=a(15);detail_location=a(16)
    if(page==2.and.a(2)>=1.and.a(2)<=nh)selected=a(2)
    if(page/=10)model_focus=0
@@ -2828,7 +2831,7 @@ contains
   if(page==9)console_theatre_time(theatre_k)=theatre_t
   select case(target)
   case(1);page=0
-  case(2);page=6
+  case(2);call open_catalogue(catalog_page)
   case(3);page=4
   case(4);page=2
   case(5);page=9
@@ -3430,7 +3433,7 @@ contains
    case(15)
     page=12
    case(7)
-    page=6
+    call open_catalogue(catalog_page)
    case(12)
     page=7      ! the case page holds the view cards
     if(view_group>0)then
@@ -3503,7 +3506,7 @@ contains
   integer,intent(in)::id,arg
   select case(id)
   case(20)
-   if(.not.ui_busy())page=6
+   if(.not.ui_busy())call open_catalogue(catalog_page)
   case(21)
    if(.not.ui_busy())then
     call cancel_preview();p_scenario=arg;page=7;card_page=1;show_fault=.true.;edit_param=0;call start_preview(arg)
@@ -3703,20 +3706,56 @@ contains
   end select
  end subroutine
 
+ subroutine open_catalogue(index_page)
+  integer,value::index_page
+  catalog_page=max(0,min(8,index_page))
+  card_focus=6*catalog_page+1
+  page=6
+ end subroutine
+
+ logical function scenario_key(key) result(handled)
+  integer,intent(in)::key
+  integer::first,last,step
+  handled=.false.
+  if(page/=6.or.catalog_page<0.or.catalog_page>8)return
+  first=6*catalog_page+1
+  last=min(first+5,size(scenario_ids),scenario_count)
+  if(last<first)return
+  select case(key)
+  case(37:40)
+   if(card_focus<first.or.card_focus>last)then
+    card_focus=first
+   else
+    step=merge(-1,1,key<=38)*merge(2,1,key==38.or.key==40)
+    card_focus=max(first,min(last,card_focus+step))
+   end if
+  case(33)
+   if(catalog_page>0)call action(22,0)
+  case(34)
+   if(catalog_page<8)call action(23,0)
+  case(13,32)
+   if(card_focus<first.or.card_focus>last)return
+   call action(21,card_focus)
+  case default
+   return
+  end select
+  handled=.true.
+ end function
+
  subroutine action_scenario(id,arg)
   integer,intent(in)::id,arg
   select case(id)
   case(22)
-   catalog_page=max(0,catalog_page-1)
+   call open_catalogue(catalog_page-1)
   case(23)
-   catalog_page=min(8,catalog_page+1)
+   call open_catalogue(catalog_page+1)
   case(24)
    if(.not.ui_busy())call edit_parameter(p_scenario,arg,-1)
   case(25)
    if(.not.ui_busy())call edit_parameter(p_scenario,arg,1)
   case(26)
    if(.not.ui_busy())then
-    p_scenario=0;page=6;message='Normal run selected. Saved fault settings retained.'
+    p_scenario=0;call open_catalogue(catalog_page);message='Normal run selected. Saved fault settings retained.'
    end if
   case(27)
    if(p_scenario>0.and..not.ui_busy())then
@@ -3866,6 +3905,26 @@ contains
   if(page==15.and.detail_location/=13)id=electrical_part
   if(page==10.and.structure_return/=0)id=model_focus
  end function
+ integer(c_int) function native_audio_flags() bind(c) result(bits)
+  bits=merge(1,0,au_on)+merge(2,0,voice_on)
+ end function
+
+ integer(c_int) function native_set_audio(flag,on) bind(c) result(bits)
+  integer(c_int),value::flag,on
+  bits=-1
+  if(on/=0.and.on/=1)return
+  select case(flag)
+  case(1)
+   au_on=on==1
+  case(2)
+   voice_on=on==1
+  case default
+   return
+  end select
+  dirty=.true.
+  bits=native_audio_flags()
+ end function
+
  subroutine native_event(kind,x,y,value) bind(c)
   integer(c_int),value::kind,value
   real(c_double),value::x,y
@@ -4005,6 +4064,15 @@ contains
      end if
     end if
     dirty=.true.;return
+   end if
+   if(page==6)then
+    ! A restored catalogue may coexist with a live run. Never let a card
+    ! activation fall through to the global Space shortcut that stops it.
+    if(ui_busy())then
+     if(value==13.or.value==32.or.(value>=33.and.value<=40))return
+    else if(scenario_key(value))then
+     dirty=.true.;return
+    end if
    end if
    if(page==9.and.value==37)call action(70,0)
    if(page==9.and.value==39)call action(71,0)

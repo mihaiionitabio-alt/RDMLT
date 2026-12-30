@@ -62,6 +62,9 @@ module therapy_model
   character(len=8)::channel(tm)=''
   real(c_double)::x(tc,tm)=0,y(tc,tm)=0,cq(tm)=0,storedcq(tm)=0
   character(len=24)::target(tm)=''
+  ! One exact RDML target role per measurement. Empty means unresolved.
+  character(len=3)::source_type(tm)=''
+  logical::role_assigned(tm)=.false.
   character(len=64)::sample(tm)='',samples(ts)=''
   character(len=160)::source=''
   character(len=64)::sourcehash=''
@@ -185,7 +188,7 @@ contains
   integer::g,d
   yes=.false.
   if(r%virtual/=1.or.(r%fault_version/=2.and.r%fault_version/=3).or.w<1.or.w>r%nm)return
-  g=gene_index(r,r%target(w))
+  g=reaction_gene(r,w)
   select case(r%applied_fault)
   case(1:2);yes=r%role(w)==0
   case(3);yes=r%role(w)==0.and.g==2
@@ -634,7 +637,11 @@ contains
   tr%nm=w;rate=log(tp%efficiency);amp=4000;rtshift=0
   if(tp%mode==1)rtshift=-log(tp%rt_yield)/log(2d0)
   do w=1,tr%nm
-   g=gene_index(tr,tr%target(w));desired=tp%refcq+.45d0*(g-2)
+   g=gene_index(tr,tr%target(w))
+   if(g==0)then
+    left_runs=0;tmessage='Invalid virtual target mapping. No run created.';return
+   end if
+   desired=tp%refcq+.45d0*(g-2)
    if(g==1)desired=tp%targetcq+.9d0*max(0,tr%si(w)-1)
    desired=desired+rtshift
    if(tr%role(w)==0)then
@@ -702,9 +709,24 @@ contains
   character(len=*),intent(in)::name
   integer::i
   g=0
+  if(r%p%nref<0.or.r%p%nref>=size(r%p%genes).or.len_trim(name)==0)return
   do i=1,r%p%nref+1
-   if(upper(name)==upper(r%p%genes(i)))g=i
+   if(name/=r%p%genes(i))cycle
+   if(g/=0)then
+    g=0;return
+   end if
+   g=i
   end do
+ end function
+ ! An exact name alone does not authorize exchanging target and reference roles.
+ integer function reaction_gene(r,w) result(g)
+  type(therapy_run),intent(in)::r
+  integer,intent(in)::w
+  g=0
+  if(w<1.or.w>min(r%nm,tm))return
+  g=gene_index(r,r%target(w))
+  if(g==0.or.r%virtual==1)return
+  if(r%source_type(w)/=merge('toi','ref',g==1))g=0
  end function
  ! CATRINA's fixed early-window baseline, in the same detector units as each read.
  ! Callers establish availability of observations 2 through 6 before using this value.
@@ -766,7 +788,7 @@ contains
   integer::w
   avg=0;sdv=0;n=0;total=0
   do w=1,r%nm
-   if(r%role(w)/=0.or.r%si(w)/=s.or.gene_index(r,r%target(w))/=g)cycle
+   if(r%role(w)/=0.or.r%si(w)/=s.or.reaction_gene(r,w)/=g)cycle
    total=total+1
    if(.not.ieee_is_finite(r%cq(w)))cycle
    if(r%cq(w)<=0)cycle
@@ -776,7 +798,7 @@ contains
   avg=avg/n
   if(n>1)then
    do w=1,r%nm
-    if(r%role(w)/=0.or.r%si(w)/=s.or.gene_index(r,r%target(w))/=g)cycle
+    if(r%role(w)/=0.or.r%si(w)/=s.or.reaction_gene(r,w)/=g)cycle
     if(.not.ieee_is_finite(r%cq(w)))cycle
     if(r%cq(w)<=0)cycle
     sdv=sdv+(r%cq(w)-avg)**2
@@ -851,7 +873,7 @@ contains
    status=5;return
   end if
   do w=1,r%nm
-   g=gene_index(r,r%target(w))
+   g=reaction_gene(r,w)
    if(g==0)then
     affected=r%target(w)
     status=6;return

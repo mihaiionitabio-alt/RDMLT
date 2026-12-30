@@ -412,18 +412,37 @@ contains
   character(len=*),intent(in),optional::paired_note
   integer::w,k,j,ng,nstep,loopback
   character(len=24)::genes(tm)
+  character(len=3)::types(tm)
   character(len=4)::role
   logical::found,with_program
   with_program=r%virtual==1.and..not.present(paired_note)
   measurement_failed=.false.
   used=0;genes='';ng=0
+  if(r%nm<1.or.r%nm>tm)then
+   measurement_failed=.true.;call stop_measurement_export();return
+  end if
+  ! Validate the whole role dictionary before emitting the first XML byte.
   do w=1,r%nm
+   if(r%virtual==1)then
+    role=merge('toi','ref',r%target(w)==r%p%genes(1))
+   else
+    role=r%source_type(w)
+   end if
+   if(len_trim(r%target(w))==0.or.(role/='toi'.and.role/='ref'))measurement_failed=.true.
    found=.false.
    do j=1,ng
-    if(genes(j)==r%target(w))found=.true.
+    if(genes(j)/=r%target(w))cycle
+    found=.true.
+    if(types(j)/=role)measurement_failed=.true.
+    exit
    end do
    if(.not.found)then
-    ng=ng+1;genes(ng)=r%target(w)
+    ng=ng+1;genes(ng)=r%target(w);types(ng)=role(1:3)
+   end if
+   if(measurement_failed)then
+    call stop_measurement_export()
+    tmessage='Export stopped. Reimport and resolve missing or conflicting target roles.'
+    return
    end if
   end do
   call add('<?xml version="1.0" encoding="UTF-8"?><rdml xmlns="http://www.rdml.org" version="1.3">')
@@ -443,11 +462,7 @@ contains
   end do
   do j=1,ng
    call add('<target id="'//trim(xe(genes(j)))//'"><type>')
-   if(upper(genes(j))==upper(r%p%genes(1)))then
-    call add('toi')
-   else
-    call add('ref')
-   end if
+   call add(types(j))
    call add('</type><dyeId id="signal"/></target>')
   end do
   ! r17: RDML 1.3 places thermalCyclingConditions after target and before experiment.
@@ -533,7 +548,7 @@ contains
   call add('<affectedReadings count="'//trim(integer_text(total))//'">')
   do i=1,r%nm
    if(.not.fault_affects(r,i))cycle
-   g=gene_index(r,r%target(i))
+   g=reaction_gene(r,i)
    call add('<reading id="'//trim(integer_text(i))//'" well="'//trim(integer_text(r%well(i)))//'" tube="'// &
     trim(integer_text(r%p%tube(max(1,g))))//'" channel="'//trim(xe(r%channel(i)))//'" target="'//trim(xe(r%target(i)))//'" role="'// &
     trim(integer_text(r%role(i)))//'" sample="'//trim(xe(r%sample(i)))//'" extraction="'//trim(integer_text(r%ext(i)))//'" replicate="'//trim(integer_text(r%repn(i)))//'">')
@@ -594,7 +609,9 @@ contains
   type(therapy_run),intent(in)::r
   integer::w,k
   used=0
-  if(r%cross_applied==1)then
+  if(r%virtual==0)then
+   call add('MISSY-THERAPY-DATA-5')
+  else if(r%cross_applied==1)then
    call add('MISSY-THERAPY-DATA-4')
   else
    call add('MISSY-THERAPY-DATA-3')
@@ -617,6 +634,10 @@ contains
    trim(integer_text(r%nm))//' '//trim(integer_text(r%ncy)));call newline()
   do w=1,r%nm
    call add(trim(r%sample(w)));call newline();call add(trim(r%target(w)));call newline()
+   if(r%virtual==0)then
+    if(r%role_assigned(w))call add('user-')
+    call add(trim(r%source_type(w)));call newline()
+   end if
    call add(trim(integer_text(r%well(w)))//' '//trim(integer_text(r%repn(w))));call newline()
    call add(trim(r%channel(w)));call newline()
    call add(trim(integer_text(r%role(w)))//' '//trim(integer_text(r%physical(w)))//' '//trim(integer_text(r%ext(w)))//' '// &
@@ -684,9 +705,9 @@ contains
   call add('<scenario>'//trim(integer_text(r%p%fault))//'</scenario><baseline>mean cycles 2-6; fixed net threshold</baseline>')
   call write_fault_details(r)
   call write_custom_crosstalk(r)
-  call add('<layout>Normalized RDML measurement IDs; physical well, channel and replicate retained below and in normalized.txt v2.</layout>')
+  call add('<layout>Normalized RDML measurement IDs; physical well, channel and replicate retained below and in normalized.txt.</layout>')
   do i=1,r%nm
-   s=gene_index(r,r%target(i));st=0
+   s=reaction_gene(r,i);st=0
    if(s>0.and.r%virtual==1)st=r%p%tube(s)
    call add('<reading id="'//trim(integer_text(i))//'" well="'//trim(integer_text(r%well(i)))//'" tube="'// &
     trim(integer_text(st))//'" channel="'//trim(xe(r%channel(i)))//'" replicate="'//trim(integer_text(r%repn(i)))//'"/>')
@@ -961,13 +982,14 @@ contains
   integer::pos,w,k,j
   real(c_double)::a(5),vals(tc)
   type(therapy_profile)::check_cross
-  logical::ok,found,v2,v3,v4
+  logical::ok,found,v2,v3,v4,v5
   tmessage='Invalid or unsupported measurement stream. No data imported.'
   if(active.or.hn>=th)return
   pos=1;r=therapy_run(p=tp);r%serial=hn+1
   call line(s,n,pos,buf,ok);if(.not.ok)return
+  v5=trim(buf)=='MISSY-THERAPY-DATA-5'
   v4=trim(buf)=='MISSY-THERAPY-DATA-4'
-  v3=trim(buf)=='MISSY-THERAPY-DATA-3'.or.v4
+  v3=trim(buf)=='MISSY-THERAPY-DATA-3'.or.v4.or.v5
   v2=trim(buf)=='MISSY-THERAPY-DATA-2'.or.v3
   if(.not.v2.and.trim(buf)/='MISSY-THERAPY-DATA-1')return
   call line(s,n,pos,r%format,ok);if(.not.ok)return
@@ -1002,9 +1024,37 @@ contains
   if(a(4)<1.or.a(4)>tm.or.a(5)<0.or.a(5)>tc)return
   r%virtual=nint(a(1));r%complete=nint(a(2));r%integrity=nint(a(3));r%nm=nint(a(4));r%ncy=nint(a(5))
   if(v4.and.r%virtual/=1)return
+  if(v5.and.r%virtual/=0)return
   do w=1,r%nm
    call line(s,n,pos,r%sample(w),ok);if(.not.ok.or.len_trim(r%sample(w))==0)return
+   ! Fortran comparison pads with spaces. Reject lossy identifiers at intake.
+   j=pos
    call line(s,n,pos,r%target(w),ok);if(.not.ok.or.len_trim(r%target(w))==0)return
+   k=pos-j-1
+   if(k>0)then
+    if(s(j+k-1:j+k-1)==achar(13))k=k-1
+   end if
+   if(k/=len_trim(r%target(w)).or.r%target(w)(1:1)==' ')return
+   do j=1,k
+    if(iachar(r%target(w)(j:j))<32.or.iachar(r%target(w)(j:j))>126)return
+   end do
+   if(v5)then
+    call line(s,n,pos,buf,ok);if(.not.ok)return
+    select case(trim(buf))
+    case('toi','ref','')
+     r%source_type(w)=buf(1:3)
+    case('user-toi','user-ref')
+     r%source_type(w)=buf(6:8);r%role_assigned(w)=.true.
+    case default
+     return
+    end select
+    do j=1,w-1
+     if(r%target(j)/=r%target(w))cycle
+     if(r%source_type(j)/=r%source_type(w).or.(r%role_assigned(j).neqv.r%role_assigned(w)))then
+      tmessage='Conflicting declarations for the same target. No data imported.';return
+     end if
+    end do
+   end if
    if(v2)then
     call line(s,n,pos,buf,ok);if(.not.ok)return
     call numbers(trim(buf),len_trim(buf),a(1:2),2,ok);if(.not.ok)return
@@ -1020,6 +1070,11 @@ contains
    if(any(abs(a(1:4)-anint(a(1:4)))>0))return
    if(a(1)<0.or.a(1)>4.or.a(2)<0.or.a(2)>10000.or.a(3)<0.or.a(3)>12)return
    if(a(4)<0.or.a(4)>tc.or.a(5)<0.or.a(5)>tc)return
+   ! Zero is the missing-Cq sentinel. A result-only file can have no
+   ! cycle count, in which case only the engine limit is known.
+   if(r%ncy>0.and.a(5)>r%ncy)then
+    tmessage='Reported Cq exceeds the declared cycle count. No data imported.';return
+   end if
    r%role(w)=nint(a(1));r%physical(w)=nint(a(2));r%ext(w)=nint(a(3));r%npnt(w)=nint(a(4));r%storedcq(w)=a(5)
    if(r%npnt(w)>r%ncy)return
    call line(s,n,pos,buf,ok);if(.not.ok)return
@@ -1057,6 +1112,12 @@ contains
   end if
   call calculate_cq(r);hn=hn+1;hist(hn)=r;chosen=hn;review_sample=1
   tmessage='Imported measurements. Confirm target/reference mapping and completion in Quality review.'
+  do w=1,r%nm
+   if(r%virtual==0.and.r%source_type(w)=='')then
+    tmessage='Missing target roles. Reimport and select roles before RDMLt export.';return
+   end if
+   if(reaction_gene(r,w)==0)tmessage='Unmapped target ID or role: '//trim(r%target(w))//'. Check the profile before analysis.'
+  end do
  end subroutine
  subroutine therapy_file(a,n)
   integer(c_int),value::n
@@ -1072,7 +1133,7 @@ contains
   do i=1,n
    s(i:i)=achar(iand(int(a(i)),255))
   end do
-  if(index(s,'MISSY-THERAPY-DATA-1')==1.or.index(s,'MISSY-THERAPY-DATA-2')==1.or.index(s,'MISSY-THERAPY-DATA-3')==1.or.index(s,'MISSY-THERAPY-DATA-4')==1)then
+  if(index(s,'MISSY-THERAPY-DATA-1')==1.or.index(s,'MISSY-THERAPY-DATA-2')==1.or.index(s,'MISSY-THERAPY-DATA-3')==1.or.index(s,'MISSY-THERAPY-DATA-4')==1.or.index(s,'MISSY-THERAPY-DATA-5')==1)then
    call therapy_import(s,n)
   else
    call therapy_profile_load(s,n)

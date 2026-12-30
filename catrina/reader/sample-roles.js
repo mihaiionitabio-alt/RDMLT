@@ -37,21 +37,44 @@
   function parseRecord(record) {
     const data=typeof record==='string'?record:record.data;
     const lines=data.split(/\r?\n/);
-    const version=Number(/^MISSY-THERAPY-DATA-([1-4])$/.exec(lines[0])?.[1]);
+    const version=Number(/^MISSY-THERAPY-DATA-([1-5])$/.exec(lines[0])?.[1]);
     if(!version) throw Error('Unsupported measurement record version.');
     const header=4+(version>=3?1:0)+(version===4?14:0);
     const count=Number(lines[header]?.trim().split(/\s+/)[3]);
-    const stride=version===1?5:7;
+    const stride=version===1?5:version===5?8:7;
     if(!Number.isInteger(count)||count<1||count>1024||lines.length<header+1+stride*count)
       throw Error('Invalid measurement record length.');
-    const rows=[];
+    const rows=[],targets=new Map();
+    const imported=lines[header].trim().split(/\s+/)[0]==='0';
     for(let i=0;i<count;i++){
       const start=header+1+i*stride, index=start+stride-3;
       const match=/^(\s*)([0-4])(?=\s)/.exec(lines[index]);
       if(!match) throw Error('Invalid source role in measurement record.');
-      rows.push({sample:lines[start],sourceRole:Number(match[2]),index});
+      const target=lines[start+1],type=version===5?lines[start+2]:'';
+      if(!/^[ -~]{1,24}$/.test(target)||target!==target.trim())
+        throw Error('A target ID would be truncated or changed. Map it explicitly before import.');
+      if(imported){
+        if(!['','toi','ref','user-toi','user-ref'].includes(type)||(targets.has(target)&&targets.get(target)!==type))
+          throw Error('Conflicting or unsupported role for '+target);
+        targets.set(target,type);
+      }
+      rows.push({sample:lines[start],sourceRole:Number(match[2]),index,start,target});
     }
-    return {record,lines,rows};
+    function serialize(){
+      if(!imported)return lines.join('\n');
+      // Old imported records did not store target roles. Never infer them from
+      // the active profile or an older, profile-derived RDML companion.
+      const out=['MISSY-THERAPY-DATA-5',...lines.slice(1,4),version<3?'0 0 0':lines[4],lines[header]];
+      for(const row of rows){
+        const {start,target,index}=row;
+        out.push(lines[start],target,targets.get(target));
+        if(version===1)out.push('0 0','');
+        else out.push(lines[index-2],lines[index-1]);
+        out.push(...lines.slice(index,index+3));
+      }
+      return out.concat(lines.slice(header+1+stride*count)).join('\n');
+    }
+    return {record,lines,rows,targets,serialize};
   }
   function el(tag,text) {
     const e=document.createElement(tag); if(text!==undefined)e.textContent=text; return e;
@@ -205,12 +228,12 @@
       footer.append(button('Back',()=>finish(null)),button(samples.size?'Apply roles and import':'Save rules',()=>{
         try{
           const p=profile(),sorted=matchRules(p);
-          const updated=parsed.map(({record,lines,rows})=>{
+          const updated=parsed.map(({record,lines,rows,serialize})=>{
             for(const row of rows){
               const id=overrides.get(row.key)??match(row.sample,sorted)?.role;
               if(id!==undefined)lines[row.index]=lines[row.index].replace(/^(\s*)[0-4]/,(_,space)=>space+roles.findIndex(([v])=>v===id));
             }
-            const data=lines.join('\n');
+            const data=serialize();
             if(!capture)return typeof record==='string'?data:{...record,data};
             const manual=new Map();
             for(const row of rows)if(overrides.has(row.key))manual.set(row.sample,overrides.get(row.key));
@@ -241,6 +264,27 @@
         dialog.append(el('p',origin+'  |  '+samples.size+' sample names'),table);
         if([...plateRoles.values()].some(set=>set.size!==1 || !mapped.has([...set][0])))
           dialog.append(el('p','Check unmapped entries. The source role stays in use unless you choose another role.'));
+      }
+      for(const [i,{targets}] of parsed.entries()){
+        if(!targets.size)continue;
+        const unresolved=[...targets.values()].includes('');
+        const review=el('details');review.open=unresolved;
+        review.append(el('summary','Target roles'+(parsed.length>1?' · Run '+(i+1):'')));
+        if(unresolved)review.append(el('p','Choose missing roles for RDMLt export. If you leave them unresolved, you can still download the original file and reimport it later.'));
+        const table=el('table');
+        for(const [id,type] of targets){
+          const row=el('tr'),cell=el('td');
+          row.append(el('td',id),cell);
+          if(type){
+            cell.textContent=(type.endsWith('ref')?'Reference':'Target of interest')+(type.startsWith('user-')?' (assigned)':' (source)');
+          }else{
+            const field=select([['','Unresolved'],['user-toi','Target of interest'],['user-ref','Reference']],'','Target role for '+id);
+            field.onchange=()=>targets.set(id,field.value);
+            cell.append(field);
+          }
+          table.append(row);
+        }
+        review.append(table);dialog.append(review);
       }
       dialog.append(advanced);
       dialog.append(status,footer);document.body.append(dialog);

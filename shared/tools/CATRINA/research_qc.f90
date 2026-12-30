@@ -173,7 +173,7 @@ contains
   do g=1,ng
    n=0;m=0;a=0
    do w=1,r%nm
-    if(gene_index(r,r%target(w))/=g.or.r%role(w)==1.or.r%role(w)==2.or.r%role(w)==4)cycle
+    if(reaction_gene(r,w)/=g.or.r%role(w)==1.or.r%role(w)==2.or.r%role(w)==4)cycle
     if(qw_eff(w)<=0.or.qw_flag(w)==3.or.qw_flag(w)==4)cycle
     n=n+1;m=m+qw_eff(w);a=a+qw_plat(w)
    end do
@@ -182,7 +182,7 @@ contains
     if(n>1)then
      v=0
      do w=1,r%nm
-      if(gene_index(r,r%target(w))/=g.or.r%role(w)==1.or.r%role(w)==2.or.r%role(w)==4)cycle
+      if(reaction_gene(r,w)/=g.or.r%role(w)==1.or.r%role(w)==2.or.r%role(w)==4)cycle
       if(qw_eff(w)<=0.or.qw_flag(w)==3.or.qw_flag(w)==4)cycle
       v=v+(qw_eff(w)-qt_eff(g))**2
      end do
@@ -197,7 +197,7 @@ contains
   ! low-plateau reactions relative to their target (possible inhibition / poor amplification)
   cnt=0
   do w=1,r%nm
-   g=gene_index(r,r%target(w))
+   g=reaction_gene(r,w)
    if(g<1)cycle
    if(qw_amp(w).and.qt_plat(g)>0.and.qw_plat(w)<pol_plateau*qt_plat(g))cnt=cnt+1
   end do
@@ -212,11 +212,11 @@ contains
     end if
     cnt=0
     do w=1,r%nm
-     if(r%role(w)==0.and.r%si(w)==s.and.gene_index(r,r%target(w))==g.and.qw_flag(w)>0)cnt=cnt+1
+     if(r%role(w)==0.and.r%si(w)==s.and.reaction_gene(r,w)==g.and.qw_flag(w)>0)cnt=cnt+1
     end do
     if(cnt>0)call flag(2,trim(r%samples(s))//' / '//trim(r%p%genes(g))//': raw-curve fit unavailable or flagged; inspect reaction CSV')
     do w=1,r%nm
-     if(r%role(w)==0.and.r%si(w)==s.and.gene_index(r,r%target(w))==g.and.r%cq(w)>late_cq)qs_late(s,g)=qs_late(s,g)+1
+     if(r%role(w)==0.and.r%si(w)==s.and.reaction_gene(r,w)==g.and.r%cq(w)>late_cq)qs_late(s,g)=qs_late(s,g)+1
     end do
     if(qs_n(s,g)>=2.and.qs_m(s,g)<pol_rep_cq.and.qs_sd(s,g)>pol_rep_sd)call flag(2,trim(r%samples(s))//' / '//trim(r%p%genes(g))// &
      ': replicate SD '//trim(real_text(qs_sd(s,g),3))//' > 0.25 cycle at Cq < 30')
@@ -234,7 +234,7 @@ contains
     if(qs_n(s,g)<3)cycle
     cnt=0
     do w=1,r%nm
-     if(r%role(w)==0.and.r%si(w)==s.and.gene_index(r,r%target(w))==g.and.r%cq(w)>0.and.ieee_is_finite(r%cq(w)))then
+     if(r%role(w)==0.and.r%si(w)==s.and.reaction_gene(r,w)==g.and.r%cq(w)>0.and.ieee_is_finite(r%cq(w)))then
       cnt=cnt+1;x(cnt)=r%cq(w);pm(cnt)=w
      end if
     end do
@@ -259,7 +259,7 @@ contains
   do g=1,ng
    cnt=0
    do w=1,r%nm
-    if(gene_index(r,r%target(w))/=g.or.r%role(w)==1.or.r%role(w)==2.or.r%role(w)==4)cycle
+    if(reaction_gene(r,w)/=g.or.r%role(w)==1.or.r%role(w)==2.or.r%role(w)==4)cycle
     if(r%cq(w)<=0.or.qw_sdm(w)<=0.or.qw_flag(w)>0.or..not.ieee_is_finite(r%cq(w)))cycle
     cnt=cnt+1;x(cnt)=r%cq(w)-qw_sdm(w)
     if(cnt>=ts)exit
@@ -277,7 +277,7 @@ contains
    complete_panel(s)=all(qs_n(s,2:ng)>0).and.all(qt_n(2:ng)>0)
    do w=1,r%nm
     if(r%role(w)/=0.or.r%si(w)/=s)cycle
-    if(gene_index(r,r%target(w))>1.and.qw_flag(w)>0)complete_panel(s)=.false.
+    if(reaction_gene(r,w)>1.and.qw_flag(w)>0)complete_panel(s)=.false.
    end do
   end do
   n=count(complete_panel(1:r%ns))
@@ -338,7 +338,7 @@ contains
   ! Observed control counts and earliest positive Cq: aggregation is independent of well order.
   q_ntc=0;q_blank=0;q_pos=0;q_nort=0;q_nortdelta=0;q_controls=0
   do w=1,r%nm
-   g=gene_index(r,r%target(w));if(g<1)cycle
+   g=reaction_gene(r,w);if(g<1)cycle
    i=r%role(w);if(i<1.or.i>4)cycle
    q_controls(i,g)=q_controls(i,g)+1
    if(i==3.and.(.not.ieee_is_finite(r%cq(w)).or.r%cq(w)<=0))call flag(3,trim(r%p%genes(g))//': a positive-control reaction was not detected')
@@ -646,7 +646,7 @@ contains
   used=0
   call add('reading,plate_well,channel,tube,sample,role,target,extract,replicate,cq_threshold,cq_sdm,baseline,noise_sd,plateau,amplified,amp_factor,r2,window_first,window_last,flag,replicate_outlier_candidate');call newline()
   do w=1,r%nm
-   g=gene_index(r,r%target(w))
+   g=reaction_gene(r,w)
    call add(trim(integer_text(w))//','//trim(integer_text(r%well(w)))//','//trim(qcsv(r%channel(w)))//','//trim(integer_text(merge(r%p%tube(max(1,g)),0,g>0.and.r%virtual==1)))//','//trim(qcsv(r%sample(w)))//','//trim(role_text(r%role(w)))//','//trim(qcsv(r%target(w)))//','// &
     trim(integer_text(r%ext(w)))//','//trim(integer_text(r%repn(w)))//','//trim(qnum(r%cq(w),ieee_is_finite(r%cq(w)).and.r%cq(w)>0,3))//','//trim(qnum(qw_sdm(w),qw_sdm(w)>0,3))//','// &
     trim(qnum(qw_base(w),qw_np(w)>=8.and.qw_flag(w)/=5.and.qw_flag(w)/=6,2))//','//trim(qnum(qw_sd(w),qw_np(w)>=8.and.qw_flag(w)/=5.and.qw_flag(w)/=6,3))//','//trim(qnum(qw_plat(w),qw_np(w)>=8.and.qw_flag(w)/=5.and.qw_flag(w)/=6,1))//','// &

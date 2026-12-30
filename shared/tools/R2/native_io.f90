@@ -8,6 +8,10 @@ module native_io
  use json_fortran_browser_strings, only:escape_string,lowercase_string
  implicit none
  logical,save::profile_applied=.false.
+ character(len=*),parameter::exact_key='"nativeRecordExact"'
+ character(len=*),parameter::exact_start=exact_key//':{"recordSha256":"'
+ character(len=*),parameter::exact_values='","mixAndScenario":['
+ character(len=*),parameter::precision_note='Native text rounds mixing fractions to 1e-9 and scenario values to 0.001. Keep the full RDMLt archive.'
  integer,parameter::cap=33554432,input_cap=67108864,max_output=1073741824
  ! Package bytes for the host; grows on demand (the host reads the pointer after each export).
  integer(c_int8_t),allocatable,target,save::output(:)
@@ -19,6 +23,7 @@ module native_io
  type archive_t
   integer(c_int8_t),allocatable::bytes(:)
   character(len=64)::record_sha=''
+  real(c_double)::inputs(8)=0
  end type
  type(archive_t),save::archives(maxruns)
  integer,save::used=0
@@ -174,10 +179,90 @@ contains
   call put_int(int(n,c_int64_t),2);call put_int(int(sz,c_int64_t),4);call put_int(int(start,c_int64_t),4)
   call put_int(0_c_int64_t,2)
  end subroutine
-! @nativefn NR2-M02-F0009
- subroutine write_record(r)
+ ! Version 3 stores two mix fractions as billionths, then six scenario inputs
+ ! in thousandths on a separate line. Preserve values off either grid in full
+ ! archives without changing that text or the accepted numerical domain.
+ logical function off_record_grid(value,scale) result(off_grid)
+  real(c_double),intent(in)::value,scale
+  integer::encoded
+  real(c_double)::decoded
+  ! Use the same scalar integer conversion and division as the v3 codec.
+  encoded=nint(value*scale)
+  decoded=real(encoded,c_double)/scale
+  off_grid=abs(value-decoded)>0d0
+ end function
+
+ logical function needs_exact_inputs(r) result(needed)
   type(run_t),intent(in)::r
+  integer::i
+  needed=.true.
+  do i=1,2
+   if(off_record_grid(r%mix(i),1d9))return
+  end do
+  do i=1,6
+   if(off_record_grid(r%params(i),1000d0))return
+  end do
+  needed=.false.
+ end function
+
+ integer(c_int) function native_record_inputs(slot,values) bind(c) result(ok)
+  integer(c_int),value::slot
+  real(c_double),intent(out)::values(8)
+  values=0;ok=0
+  if(slot<1.or.slot>nh)return
+  values(1:2)=history(slot)%mix;values(3:8)=history(slot)%params;ok=1
+ end function
+
+ ! The optional tail uses a fixed grammar. A digest ties the values to this
+ ! record, while the numeric checks prevent replacing its stored settings.
+ logical function restore_exact_inputs(tail,record,r) result(ok)
+  character(len=*),intent(in)::tail,record
+  type(run_t),intent(inout)::r
+  real(c_double)::v(8)
+  integer::i,j,n
+  logical::parsed,integral
+  ok=.false.;n=len_trim(tail)
+  if(n<100.or.n>512)return
+  if(index(tail,exact_start)/=1)return
+  i=len(exact_start)+1
+  if(tail(i:i+63)/=sha256_hex(record,len(record)))return
+  i=i+64
+  if(index(tail(i:),exact_values)/=1)return
+  i=i+len(exact_values)
+  do j=1,8
+   call profile_number(tail,n,i,v(j),parsed,integral)
+   if(.not.parsed.or.i>n)return
+   if(j<8)then
+    if(tail(i:i)/=',')return
+    i=i+1
+   end if
+  end do
+  if(i+2/=n)return
+  if(tail(i:n)/=']}}')return
+  if(any(v(1:2)<0d0).or.any(v(1:2)>1d0))return
+  if(any(abs(v(3:8))>2147483.647d0))return
+  do j=1,2
+   if(nint(v(j)*1d9)/=nint(r%mix(j)*1d9))return
+  end do
+  do j=1,6
+   if(nint(v(j+2)*1000d0)/=nint(r%params(j)*1000d0))return
+  end do
+  if(r%scenario>0)then
+   if(.not.parameters_valid(r%scenario,v(3:8)))return
+  else
+   if(any(abs(v(3:8))>0d0))return
+  end if
+  r%mix=v(1:2);r%params=v(3:8);ok=.true.
+ end function
+
+! @nativefn NR2-M02-F0009
+ subroutine write_record(r,bundled)
+  type(run_t),intent(in)::r
+  logical,optional,intent(in)::bundled
   integer::i,j
+  if(.not.present(bundled))then
+   if(needs_exact_inputs(r))message=precision_note
+  end if
   used=0;call add('MISSY-NATIVE-3');call newline()
   call add(trim(integer_text(r%nw))//' '//trim(integer_text(r%ncy))//' '//trim(integer_text(r%status))//' ' &
    //trim(integer_text(r%seed))//' '//trim(integer_text(r%ne))//' '//trim(integer_text(r%nr))//' ' &
@@ -304,6 +389,7 @@ contains
    end do
    call add(']')
   end if
+  if(needs_exact_inputs(r))call add(',"precisionWarning":"'//precision_note//'"')
   call add(',"limitations":"Reduced generic DNA probe workflow; experimental RDMLt; no claim of legacy SOP equivalence"}')
   call zip_entry(trim(names(3)),offsets(3),crcs(3),sizes(3))
   used=0;call add('<?xml version="1.0"?><rdmlt xmlns="urn:rdmlt:1" version="1.0-draft" baseVersion="1.3" revision="2">')
@@ -358,7 +444,11 @@ contains
   do j=1,51
    do i=1,6
     if(j>1.or.i>1)call add(',')
-    call add(trim(real_text(scenario_bank(i,j),3)))
+    if(off_record_grid(scenario_bank(i,j),1000d0))then
+     call add(trim(profile_decimal(scenario_bank(i,j))))
+    else
+     call add(trim(real_text(scenario_bank(i,j),3)))
+    end if
    end do
   end do
   call add('],"crosstalkEnabled":'//trim(integer_text(p_mix_mode))//',"crosstalkMatrix":[0,'//trim(profile_decimal(p_mix(1)))//','//trim(profile_decimal(p_mix(2)))//',0]}')
@@ -578,7 +668,8 @@ contains
   ios=0
  end subroutine
 ! @nativefn NR2-M02-F0017
- subroutine import_record(s,n)
+ subroutine import_record(s,n,exact)
+  character(len=*),optional,intent(in)::exact
   integer,intent(in)::n
   character(len=*),intent(in)::s
   type(run_t),allocatable::r
@@ -648,6 +739,12 @@ contains
   if(pos<=n)then
    if(len_trim(s(pos:n))>0)return
   end if
+  if(present(exact))then
+   if(len_trim(exact)>0)then
+    if(version/=3)return
+    if(.not.restore_exact_inputs(exact,s(:n),r))return
+   end if
+  end if
   r%serial=nh+1;call analyse(r);nh=nh+1;history(nh)=r;selected=nh
   message='Native RDMLt run loaded and analysed in Fortran.'
  end subroutine
@@ -687,7 +784,8 @@ contains
 
  ! A record-only import can read older/repacked packages with a different inventory.
  ! Both paths verify actual contents and any manifest digests before changing history.
- logical function validate_package(a,n,record,full) result(ok)
+ logical function validate_package(a,n,record,full,exact) result(ok)
+  character(len=512),intent(out)::exact
   integer,intent(in)::n
   integer(c_int8_t),intent(in)::a(n)
   character(len=:),allocatable,intent(out)::record
@@ -702,7 +800,7 @@ contains
   integer(c_int64_t)::unpacked
   logical::signed_file(max_entries),replay,telemetry,core,has_companion,ok_stream
   ok=.false.;full=.false.;replay=.true.;core=.false.;has_companion=.false.;unpacked=0
-  signed_file=.false.;names='';ncy=0
+  signed_file=.false.;names='';ncy=0;exact=''
   if(n<22)return
   eocd=n-21
   do while(eocd>=max(1,n-21-65535))
@@ -767,6 +865,13 @@ contains
    select case(trim(name))
    case('native-run.txt')
     record=work(:raw)
+   case('source/fault-provenance.json')
+    at=index(work(:raw),exact_key)
+    if(at>0)then
+     if(at<=1.or.raw-at+1>len(exact))return
+     if(work(at-1:at-1)/=',')return
+     exact=work(at:raw)
+    end if
    case('rdml_data.xml')
     core=index(work(:raw),'<publisher>MISSY native')/=0
    case('rdmlt_data.xml')
@@ -828,6 +933,15 @@ contains
     if(.not.any(names(:countf)==package_name(i,ncy,telemetry,.false.)))full=.false.
    end do
   end if
+  ! Never trust an extension carried by an unverified or reduced archive.
+  if(len_trim(exact)>0)then
+   if(.not.full)return
+   do i=1,countf
+    if(names(i)=='native-run.txt'.or.names(i)=='source/fault-provenance.json')then
+     if(.not.signed_file(i))return
+    end if
+   end do
+  end if
   ok=.true.
  end function
 
@@ -839,6 +953,7 @@ contains
   character(len=:),allocatable::record
   integer(c_int8_t),allocatable::copy(:)
   logical::full
+  character(len=512)::exact
   profile_applied=.false.
   if(preview_mode)call cancel_preview()
   if(running)then
@@ -867,7 +982,7 @@ contains
    message='History is full (32 runs). No run added.';return
   end if
   message='Requires an R2-compatible run record. No run added.'
-  if(.not.validate_package(a,n,record,full))return
+  if(.not.validate_package(a,n,record,full,exact))return
   if(full)then
    allocate(copy(n),stat=ios)
    if(ios/=0)then
@@ -876,12 +991,13 @@ contains
    copy=a
   end if
   before=nh
-  call import_record(record,len(record))
+  call import_record(record,len(record),exact)
   if(nh==before)return
   if(full)then
    history(nh)%archive_slot=nh
    call move_alloc(copy,archives(nh)%bytes)
-   call write_record(history(nh))
+   archives(nh)%inputs(1:2)=history(nh)%mix;archives(nh)%inputs(3:8)=history(nh)%params
+   call write_record(history(nh),.true.)
    archives(nh)%record_sha=sha256_hex(work,used)
   else
    history(nh)%archive_slot=-1

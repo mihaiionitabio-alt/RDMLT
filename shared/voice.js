@@ -192,13 +192,23 @@ function createMissyVad(mode = 1) {
  }
  function current(){return Array.from(routes).reverse().find(x=>visible(x.win)&&x.handlers)}
  function feedback(value){if(retryOnce)retryOnce.hidden=true;if(msg){msg.textContent=value;msg.title=value}}
+function updateMicrophoneLabel() {
+  if (!mic) return;
+  const unavailable = mic.disabled || !canListen();
+  const title = unavailable ? 'Microphone unavailable. Open Commands for help.' :
+    session && !session.ready ? 'Cancel microphone setup' :
+    session ? 'Turn microphone off' :
+    engineState + ' · Start continuous listening';
+  mic.title = title;
+  mic.setAttribute('aria-label','Microphone');
+  mic.setAttribute('aria-description',title);
+}
+
  function display(){
   if(!bar)return;
-  mic.textContent=!session?'Mic':!session.ready?'Cancel':session.once?'Listening':'Mic on';
+  mic.textContent=mic.disabled?'Mic unavailable':!session?'Mic':!session.ready?'Cancel':session.once?'Listening':'Mic on';
   mic.setAttribute('aria-pressed',String(!!session));
-  const pending=session&&!session.ready;
-  mic.title=pending?'Cancel microphone setup':session?'Turn microphone off':engineState+' · Start continuous listening';
-  mic.setAttribute('aria-label',pending?'Cancel microphone setup':'Continuous microphone');
+  updateMicrophoneLabel();
   if(!session)retryOnce.hidden=true;
   level.hidden=!session;
   bar.classList.toggle('listening',!!session);
@@ -235,14 +245,22 @@ function createMissyVad(mode = 1) {
  window.addEventListener('keydown',helpKey,true);
  function escape(e){
   if(e.key!=='Escape'||e.repeat)return;
-  if(approval){e.preventDefault();e.stopImmediatePropagation();cancelApproval();return}
-  if(!guide?.open&&session&&!session.ready&&!document.querySelector('dialog[open]')){
-   e.preventDefault();e.stopImmediatePropagation();session.abort();return;
-  }
-  if(guide?.open||!silence())return;
-  // The focused dialog or compact View menu handles this same key once
-  // speech stops. Do not lose Escape when a panel has a spoken cue.
-  if(e.target?.closest?.('dialog[open][data-escape-after-stop],#footer-center.show,#footer-view[aria-expanded=true]'))return;
+if (approval) {
+  e.preventDefault(); e.stopImmediatePropagation(); cancelApproval(); return;
+}
+if (guide?.open) return;
+const modal = e.composedPath().some(el =>
+  el?.localName === 'dialog' && el.open);
+if (modal || e.currentTarget.document?.querySelector('dialog:modal')) {
+  if (session && !session.ready) session.abort();
+  else silence();
+  return;
+}
+if (session && !session.ready) {
+  e.preventDefault(); e.stopImmediatePropagation(); session.abort(); return;
+}
+if (!silence()) return;
+if (e.target?.closest?.('#footer-center.show,#footer-view[aria-expanded=true]')) return;
   // R2 can consume this same key to leave the scenario view, even during its cue.
   const owner=e.currentTarget.MissyVoice?.owner;
   if(owner?.handlers?.routeEscapeAfterStop?.(e))return;
@@ -291,7 +309,10 @@ function createMissyVad(mode = 1) {
   const summary='Voice download · '+count+' · '+timing;
   const info=guide?.querySelector('.voice-rate');
   if(info){info.hidden=false;info.textContent=summary}
-  if(!session)mic.title=summary;
+  if(!session && !mic.disabled && canListen()){
+   mic.title=summary;
+   mic.setAttribute('aria-description',summary);
+  }
   if(!show)return;
   voiceCard.querySelector('strong').textContent=count;
   voiceCard.querySelector('progress').value=pct;
@@ -304,7 +325,7 @@ function createMissyVad(mode = 1) {
   engineState=text;
   if(guide)guide.querySelector('.engine-state').textContent=text;
   if(bar)bar.dataset.engine=text;
-  if(mic&&!session)mic.title=text+' · Start continuous listening';
+  if(mic&&!session)updateMicrophoneLabel();
  }
  function transferStart(){
   samples=[[performance.now(),received()]];
@@ -801,6 +822,19 @@ function command(rec,value){
   status.textContent=useVad&&bar.dataset.vad==='fallback'?'Speech filter unavailable. Standard input active.':'';
   status.hidden=!status.textContent;
  }
+function refreshGuideState() {
+  if (!guide) return;
+  const available = canListen();
+  const waiting = !!session && !session.ready;
+  guide.querySelector('.voice-once').hidden =
+    !available || waiting || !!session?.once;
+  guide.querySelector('p').textContent =
+    !available ? 'Microphone unavailable. Select a shortcut.' :
+    waiting ? 'Preparing microphone. Listening has not started.' :
+    session ? 'Listening paused. Close to resume.' :
+    'Microphone off. Select a shortcut or choose Listen once.';
+}
+
  function showGuide(){
   const owner=current();
   if(!guide||guide.open||approval||!canUse(owner))return;
@@ -808,10 +842,7 @@ function command(rec,value){
   filterStatus();
   fillGuide(owner,name);
   guide.querySelector('h2').textContent='Commands · '+name;
-  guide.querySelector('.voice-once').hidden=!!session&&(!session.ready||session.once)||!canListen();
-  guide.querySelector('p').textContent=!canListen()?'Select a button to navigate. Microphone unavailable.':session?
-   'Listening paused. Close to resume, then say “Missy, open menu”.':
-   'Select a shortcut or choose Listen once and say its command. With Mic on, say “Missy, open menu”.';
+  refreshGuideState();
   session?.hold();guide.showModal();guide.scrollTop=0;paintVoice(true);
  }
  function dialogs(){
@@ -844,7 +875,7 @@ function command(rec,value){
  }
  function draw(){
   bar=document.createElement('div');bar.id='voice-dock';
-  bar.innerHTML='<button type="button" class="vm" aria-label="Continuous microphone">Mic</button><meter aria-label="Microphone input level" min="0" max="1" value="0" hidden></meter><button type="button" class="vs" title="Stop speech (Esc)" aria-label="Stop speech">■ Stop</button><button type="button" class="voice-help" title="Voice commands (F1 or ?)" aria-label="Voice commands and listen once" aria-haspopup="dialog" aria-controls="voice-guide" aria-keyshortcuts="F1 ?">Commands</button><div class="line"><output role="status" aria-live="polite" aria-atomic="true">Offline English</output></div>';
+  bar.innerHTML='<button type="button" class="vm" aria-label="Microphone">Mic</button><meter aria-label="Microphone input level" min="0" max="1" value="0" hidden></meter><button type="button" class="vs" title="Stop speech (Esc)" aria-label="Stop speech">■ Stop</button><button type="button" class="voice-help" title="Voice commands (F1 or ?)" aria-label="Voice commands and listen once" aria-haspopup="dialog" aria-controls="voice-guide" aria-keyshortcuts="F1 ?">Commands</button><div class="line"><output role="status" aria-live="polite" aria-atomic="true">Offline English</output></div>';
   const style=document.createElement('style');
   style.textContent='#voice-dock{display:flex;align-items:center;gap:5px;font:600 clamp(13px,.9vw,22px)/1.2 system-ui;color:var(--ms-ink,#fff4ec);position:relative;z-index:40}#voice-dock [hidden],#voice-dock[hidden]{display:none!important}#voice-dock button{font:inherit;height:2em;min-height:0;padding:0 .72em;border:0;border-radius:1em;background:var(--ms-secondary,#d1acd2);color:var(--ms-bg,#150e17);cursor:pointer}#voice-dock .vs{background:var(--ms-action,#ffbc91)}#voice-dock .vm[aria-pressed=true]{background:var(--ms-focus,#80e7da)}#voice-dock meter{width:clamp(35px,5vw,160px);height:1.2em;accent-color:var(--ms-missing,#70ddd5)}#voice-dock .line{position:absolute;bottom:calc(100% + .55em);right:0;min-width:16em;width:max-content;max-width:min(65vw,38em);padding:.5em .9em;background:var(--ms-panel,#201827);border:1px solid var(--ms-boundary,#856e90);border-left:5px solid var(--ms-missing,#70ddd5);border-radius:.65em;overflow-wrap:anywhere;box-shadow:0 2px 12px #0006}#voice-dock .line:not(.open){display:none}footer:has(#voice-dock.listening),body:has(#voice-dock.listening) footer{opacity:1!important;pointer-events:auto!important}#voice-dock.host{margin-inline-end:.65em}#voice-actions{grid-column:3;grid-row:1;display:flex;justify-self:end;align-items:center}#voice-dock.solo{position:fixed;right:1em;bottom:3.2em;z-index:2147483600;background:var(--ms-panel,#211826);padding:5px;border-radius:2em}';
   style.textContent+='.missy-voice-panel{color:var(--ms-ink,#fff4ec);background:var(--ms-panel,#201827);border:1px solid var(--ms-boundary,#9984a1);border-top:5px solid var(--ms-action,#ffbc91);border-radius:1em;padding:1.35em;box-sizing:border-box;width:min(28em,94vw);max-height:90dvh;overflow:auto;position:fixed;inset:0;margin:auto;font:500 clamp(16px,1vw,24px)/1.45 system-ui;text-align:left}.missy-voice-panel::backdrop{background:#090611b8}.missy-voice-panel h2{color:inherit;margin:0;font:700 1.28em/1.26 system-ui}.missy-voice-panel p{margin:.75em 0;color:inherit}.missy-voice-panel ul{padding-left:1.4em;font-weight:650;color:var(--ms-focus,#80e7da)}.missy-voice-panel div:not(#missy-alerts){display:flex;justify-content:flex-end;gap:.8em;flex-wrap:wrap}.missy-voice-panel button{font:600 1em/1.3 system-ui;background:var(--ms-secondary,#d1acd2);color:var(--ms-bg,#150e17);padding:.6em 1em;border:0;border-radius:2em;min-height:44px;cursor:pointer}.missy-voice-panel button[hidden]{display:none}.missy-voice-panel button:focus-visible,#voice-dock button:focus-visible{outline:3px solid var(--ms-focus,#80e7da);outline-offset:3px}.missy-voice-panel .voice-approve,.missy-voice-panel .voice-once{background:var(--ms-action,#ffbc91)}#voice-dock .line button{pointer-events:auto}#voice-dock .line{pointer-events:none;max-height:25vh;overflow:hidden}#voice-dock .voice-help{min-width:2em}#voice-dock meter{max-width:5em}@media(max-width:850px){#voice-dock button{padding-inline:.43em}#voice-dock meter{position:absolute;bottom:0;left:8px;max-width:38px;height:5px}}';
@@ -926,6 +957,10 @@ footer:has(#voice-dock.waiting-voice),footer:has(#voice-dock .line.open){opacity
   retryOnce.textContent='Listen once';retryOnce.hidden=true;
   retryOnce.onclick=()=>{if(session&&session.ready&&!session.once)listenOnce()};
   line.append(' ',retryOnce);
+  const slot=bar.closest('#console-footer')?.querySelector('#message-content');
+  if(slot){
+   slot.append(line,voiceCard);
+  }
   new MutationObserver(()=>{
    clearTimeout(timer);line.classList.toggle('open',!!msg.textContent);
    if(!msg.textContent)return;
@@ -934,7 +969,7 @@ footer:has(#voice-dock.waiting-voice),footer:has(#voice-dock .line.open){opacity
   get('.voice-help').onclick=()=>showGuide();
  if(!canListen()){
    mic.disabled=true;mic.textContent='Mic unavailable';
-   mic.title='Open Voice commands for browser requirements.';
+   updateMicrophoneLabel();
  }
   mic.onclick=()=>{if(!canListen()){showGuide();return}if(session){session.abort();return}const x=current();if(x)x.handlers.listen()};
   stop.onclick=()=>silence(true);
@@ -961,6 +996,7 @@ footer:has(#voice-dock.waiting-voice),footer:has(#voice-dock .line.open){opacity
     old?.remove();
     if(this.ready&&mic&&mic.textContent!=='Mic paused'){
      mic.textContent='Mic paused';mic.title='Listening paused for playback. Click to switch off.';
+     mic.setAttribute('aria-description',mic.title);
      meter(0);
     }
    }
@@ -987,7 +1023,7 @@ footer:has(#voice-dock.waiting-voice),footer:has(#voice-dock .line.open){opacity
      if(this.decoder===decoder&&!this.blocked()){command(this,ev.result.text||'');this.wakeNoted=false}
     });
     if(!this.ready){
-     clearTimeout(this.setupTimer);this.ready=true;
+     clearTimeout(this.setupTimer);this.ready=true;refreshGuideState();
      if(this.once)this.onceTimer=setTimeout(()=>{if(session===this){this.abort();feedback('No command heard. Try again.')}},15000);
      feedback(this.once?'Listening · say one command':'Listening · say Missy or Computer plus a command');
     }
@@ -1069,7 +1105,7 @@ footer:has(#voice-dock.waiting-voice),footer:has(#voice-dock .line.open){opacity
     if(!quiet)owner.handlers?.cancelPrompt?.();
     if(approval){this.once=false;cancelApproval()}
     releaseGate(this,'idle');
-    meter(0);session=null;
+    meter(0);session=null;refreshGuideState();
     this.node?.disconnect();this.source?.disconnect();
     this.stream?.getTracks().forEach(t=>t.stop());
     // Stop input immediately. Let a short output cue finish after one-shot release.

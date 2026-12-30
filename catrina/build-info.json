@@ -1,8 +1,8 @@
 {
   "application": "MISSY CATRINA PRAME TCR-T",
   "base": "c952dcd, reduced to PRAME",
-  "sourceSha256": "2da51b4417c47189be651d475953608a85b642f1d34c451634811d04dc49e308",
-  "generatedSha256": "b0f25b66da7adfa460022709a1f3aff73c10b663914fd324cc0c6253d41c0e7b",
+  "sourceSha256": "48c2ffcfe012c22a2d4e8879a60090c6f7f1624d9f37b54d15b45075f2a2faf3",
+  "generatedSha256": "dc94208d0081297dbdfe4a1f97a83219ee930fbcbef2856fe7dfd63f57c6b171",
   "compiler": "LFortran version: 0.69.0\nStatus: alpha (expected to fail on third-party codes)\nPlatform: Linux\nLLVM: 21.1.7\nDefault target: x86_64-conda-linux-gnu\nLSP Version: 3.17.0\nJSON_RPC Version: 2.0",
   "exports": [
     "native_animation_state",
@@ -93,7 +93,7 @@
     },
     {
       "module": "profile_codec",
-      "seconds": 0.0,
+      "seconds": 0.01,
       "cacheHit": true,
       "meaning": "cache validation"
     },
@@ -111,9 +111,9 @@
     },
     {
       "module": "therapy_model",
-      "seconds": 0.0,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 14.71,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "run_sidecars",
@@ -141,15 +141,15 @@
     },
     {
       "module": "therapy_io",
-      "seconds": 0.0,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 55.76,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "research_qc",
-      "seconds": 0.0,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 30.84,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "anatomy_mesh",
@@ -177,9 +177,9 @@
     },
     {
       "module": "prame_scene",
-      "seconds": 0.0,
-      "cacheHit": true,
-      "meaning": "cache validation"
+      "seconds": 16.74,
+      "cacheHit": false,
+      "meaning": "module compilation including fallback"
     },
     {
       "module": "native_structure",
@@ -207,7 +207,7 @@
     },
     {
       "module": "native_ui",
-      "seconds": 201.02,
+      "seconds": 49.02,
       "cacheHit": false,
       "meaning": "module compilation including fallback"
     },

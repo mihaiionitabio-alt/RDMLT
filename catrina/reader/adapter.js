@@ -1,4 +1,10 @@
 /* GPL-3.0-only. Structural import boundary; research QC remains in Fortran. */
+// The native record stores exactly 24 printable ASCII bytes per target.
+function exactTargetId(id) {
+  if(typeof id!=='string'||!/^[\x20-\x7e]{1,24}$/.test(id)||id.trim()!==id)
+    throw Error('Target IDs require 1–24 printable ASCII characters without surrounding spaces. Map this ID explicitly before import.');
+  return id;
+}
 (() => {
   'use strict';
   const enc=new TextEncoder(),dec=new TextDecoder();
@@ -92,6 +98,29 @@
     if(sourceKind!=='rdml'&&Number.isInteger(w.channel)&&w.channel>=0)return 'CH'+(w.channel+1);
     return '';
   }
+  function verifyTargetRoles(data,xml){
+    if(!/^MISSY-THERAPY-DATA-5\r?\n/.test(data)||!xml)return;
+    const lines=data.split(/\r?\n/),count=Number(lines[5]?.trim().split(/\s+/)[3]);
+    if(!Number.isInteger(count)||count<1||count>1024)throw Error('Invalid imported measurement count.');
+    const doc=new DOMParser().parseFromString(dec.decode(xml),'application/xml');
+    const root=doc.documentElement;
+    if(root.localName!=='rdml'||doc.querySelector('parsererror'))throw Error('Invalid RDML companion.');
+    const roles=new Map();
+    for(const node of rdmlKids(root,'target')){
+      const id=exactTargetId(node.getAttribute('id')),type=rdmlText(node,'type');
+      if(roles.has(id)||rdmlKids(node,'type').length!==1||!['toi','ref'].includes(type))
+        throw Error('Duplicate or invalid RDML target declaration: '+id);
+      roles.set(id,type);
+    }
+    const reactions=Array.from(root.getElementsByTagNameNS('*','react'));
+    if(reactions.length!==count)throw Error('RDML and native measurement counts disagree.');
+    for(let i=0;i<count;i++){
+      const target=exactTargetId(lines[7+8*i]),type=lines[8+8*i]?.replace(/^user-/,'');
+      const tar=reactions[i].getElementsByTagNameNS('*','tar');
+      if(tar.length!==1||tar[0].getAttribute('id')!==target||!type||roles.get(target)!==type)
+        throw Error('RDML and native target declarations disagree for '+target);
+    }
+  }
   async function decode(name,ab,depth=0){
     if(depth>2)throw Error('Nested archive limit exceeded.');
     if(ArrayBuffer.isView(ab))ab=ab.buffer.slice(ab.byteOffset,ab.byteOffset+ab.byteLength);
@@ -123,6 +152,7 @@
         const profile=at(dir+'therapy-profile.json'),optical=at(dir+'optical-controls.csv');
         const sop=at('analysis/sample-roles.sop.json'),sensors=at('telemetry/source-sensors.tsv');
         const data=dec.decode(native.bytes);
+        verifyTargetRoles(data,at(dir+'rdml_data.xml')?.bytes);
         let tsv=null;
         if(sensors){
           if(sensors.bytes.length>sensorLimit)throw Error('Source sensor telemetry exceeds the 4 MiB import limit.');
@@ -208,13 +238,18 @@
           const filter=run.protocol?.channels?.filter(c=>c.active)[v.channel];
           const filterComb=source.kind==='ixo'&&filter?.ex&&filter?.em?filter.ex+'-'+filter.em:'';
           rows.push({...v,filterComb,sample:plateWell?.name||`Well_${Number(v.pos)+1}`,
-            target:channel?.targetName||`CHANNEL_${Number(v.channel)+1}`,role:0});
+            target:channel?.targetName||`CHANNEL_${Number(v.channel)+1}`,targetType:channel?.targetType,role:0});
         }
       }
       if(!rows.length||rows.length>1024)throw Error('No supported measurements, or more than 1024 measurements.');
-      const seen=new Set(),lines=['MISSY-THERAPY-DATA-2',clean(run.isTemplate?"eds-template":source.kind,24),sha,clean(name,160),''];let max=0;
+      const seen=new Set(),types=new Map();
+      const lines=['MISSY-THERAPY-DATA-5',clean(run.isTemplate?"eds-template":source.kind,24),sha,clean(name,160),'0 0 0',''];let max=0;
       for(const w of rows){
-        const target=clean(w.target||'UNMAPPED',24),sample=clean(w.sample||`Well_${Number(w.pos)+1}`,64);
+        const target=exactTargetId(w.target||'UNMAPPED');
+        const type=w.rdml?.targetRole??(w.targetType==='dtTarget'?'toi':w.targetType==='dtReference'?'ref':'');
+        if(types.has(target)&&types.get(target)!==type)throw Error('Conflicting roles for target '+target);
+        types.set(target,type);
+        const sample=clean(w.sample||`Well_${Number(w.pos)+1}`,64);
         const key=`${w.pos}|${target}|${w.channel}`;if(seen.has(key))throw Error('Multiple analyses for one well/target; select one analysis explicitly in MISSY.');seen.add(key);
         if(w.IsIncluded==='false'||w.IsIncluded===false||w.rdml?.excl)throw Error('Source contains excluded measurements; review exclusions in the full MISSY reader.');
         const adp=w.rdml?.amplification;
@@ -225,10 +260,10 @@
         const well=Number.isInteger(w.pos)&&w.pos>=0?w.pos+1:0;
         const rep=Number(w.replicate);
         const replicate=Number.isInteger(rep)&&rep>0&&rep<=10000?rep:0;
-        lines.push(sample,target,`${well} ${replicate}`,normalizedChannel(w,source.kind),`${w.role||0} ${Number(w.pos)||0} 1 ${y.length} ${cp>0&&cp<=120?cp:0}`,x.join(' '),y.join(' '));
+        lines.push(sample,target,type,`${well} ${replicate}`,normalizedChannel(w,source.kind),`${w.role||0} ${Number(w.pos)||0} 1 ${y.length} ${cp>0&&cp<=120?cp:0}`,x.join(' '),y.join(' '));
       }
       // Imported runs remain unconfirmed until the operator confirms the mapped assay.
-      lines[4]=`0 0 1 ${rows.length} ${max}`;records.push(lines.join('\n')+'\n');
+      lines[5]=`0 0 1 ${rows.length} ${max}`;records.push(lines.join('\n')+'\n');
       telemetry.push(await sourceTelemetry(run,source,sha));
     }
     return {records,telemetry,originals:records.map(()=>new Uint8Array(ab))};

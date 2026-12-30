@@ -712,7 +712,7 @@ contains
   end do
   call add('</run></experiment></rdml>');call newline()
  end subroutine
-! ---------------------------------------------------------------- provenance (unchanged content)
+! ---------------------------------------------------------------- provenance
 ! @nativefn NR2-M06-F0051
  subroutine write_provenance(r)
   type(run_t),intent(in)::r
@@ -744,7 +744,18 @@ contains
   else
    call add('false}')
   end if
-  call add(',"limitations":"Generic DNA probe workflow; experimental RDMLt; no claim of legacy SOP equivalence"}')
+  call add(',"limitations":"Generic DNA probe workflow; experimental RDMLt; no claim of legacy SOP equivalence"')
+  if(needs_exact_inputs(r))then
+   ! Entry 2 is the unchanged v3 native-run.txt. The manifest authenticates
+   ! neither author nor origin, but verifies the bytes of both members.
+   call add(',"precisionWarning":"'//precision_note//'",'//exact_start//fsha(2)//exact_values)
+   call add(trim(profile_decimal(r%mix(1)))//','//trim(profile_decimal(r%mix(2))))
+   do j=1,6
+    call add(','//trim(profile_decimal(r%params(j))))
+   end do
+   call add(']}')
+  end if
+  call add('}')
  end subroutine
 ! ---------------------------------------------------------------- source/run-input.json
 ! @nativefn NR2-M06-F0052
@@ -2033,7 +2044,9 @@ contains
    message='Imported evidence does not match the selected run.'
    if(k>maxruns.or.k/=r%serial)return
    if(.not.allocated(archives(k)%bytes))return
-   call write_record(r)
+   if(any(abs(archives(k)%inputs(1:2)-r%mix)>0d0))return
+   if(any(abs(archives(k)%inputs(3:8)-r%params)>0d0))return
+   call write_record(r,.true.)
    if(sha256_hex(work,used)/=archives(k)%record_sha)return
    call ensure_output(size(archives(k)%bytes));output_size=size(archives(k)%bytes)
    output(1:output_size)=archives(k)%bytes
@@ -2042,7 +2055,7 @@ contains
   end if
   call compute_reads(r)
   call write_core(r);call put_entry('rdml_data.xml','core-file','application/xml',.true.)
-  call write_record(r);call put_entry('native-run.txt','native-text','text/plain',.false.)
+  call write_record(r,.true.);call put_entry('native-run.txt','native-text','text/plain',.false.)
   call write_provenance(r);call put_entry('source/fault-provenance.json','fault-provenance','application/json',.true.)
   call write_run_input(r);call put_entry('source/run-input.json','run-input','application/json',.true.)
   call write_record_json(r);call put_entry('source/simulator-record.json','native-record','application/json',.true.)
