@@ -1,5 +1,24 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+if(/^https?:$/.test(location.protocol)){
+ const binary=document.createElement('link');
+ binary.rel='preload';binary.as='fetch';binary.crossOrigin='anonymous';
+ binary.integrity='sha256-vaXIfVPiAtnmAFLp/w+QHgbwd8jEH8QXWykEAHoc0w0=';
+ binary.href='native-web.wasm';binary.fetchPriority='high';
+ // Start immediately, including when a second frame joins an in-flight load.
+ // Standalone pages, older consoles and unrelated embedders retain preload.
+ const params=new URLSearchParams(location.search);
+ if(parent!==self&&(params.has('console-story')||params.has('workbench'))){
+  try{
+   const promise=parent.missyCatrinaModule?.(binary.href,binary.integrity);
+   if(promise)window.missyCatrinaShared={promise,url:binary.href,pin:binary.integrity};
+  }catch{} // Cross-origin parent.
+ }
+ if(!window.missyCatrinaShared)document.head.appendChild(binary);
+}
+</script>
+<script src="native-web.js" fetchpriority="high"></script>
 <title>MISSY CATRINA — PRAME TCR-T research</title>
 <meta name="description" content="MISSY CATRINA: PRAME TCR-T molecular assay research with virtual PCR, editable assays, quality review and RDMLt exports.">
 
@@ -142,4 +161,4 @@ body.projecting:has(#chapter-cue-visual:is([data-chapter="4"],[data-chapter="5"]
 <link rel="stylesheet" href="demo-cards.css"><script src="demo-cards.js"></script>
 
 <script src="media/chapter-cues.js"></script><script src="media/cue-models.js"></script><script src="media/chapter-cues-player.js"></script>
-<script src="native-engine.js"></script><script src="../shared/browser-platform.js"></script><script src="reader/sample-roles.js"></script><script src="../native-destinations.js"></script><script src="../shared/console-native.js"></script><script src="examination.js"></script><script src="../shared/checkpoint.js"></script><script src="../shared/native-footer.js"></script><script src="browser-host.js"></script></body></html>
+<script src="../shared/browser-platform.js"></script><script src="reader/sample-roles.js"></script><script src="../native-destinations.js"></script><script src="../shared/console-native.js"></script><script src="examination.js"></script><script src="../shared/checkpoint.js"></script><script src="../shared/native-footer.js"></script><script src="browser-host.js"></script></body></html>

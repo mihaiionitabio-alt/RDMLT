@@ -2856,7 +2856,7 @@ const ZH_TERMS={
   "file(s) staged:":"个文件已暂存：","Nothing usable was selected.":"未选择可用文件。",
   "Nothing could be read.":"无法读取任何文件。"
 };
-let UI_LANG=DEFAULT_LANG,CLEAN_PAGE_SOURCE="",I18N_BUSY=false,CUTE_TIMER=0,CUTE_INDEX=0;
+let UI_LANG=DEFAULT_LANG,I18N_BUSY=false,CUTE_TIMER=0,CUTE_INDEX=0;
 const I18N_ORIGINAL_TEXT=new WeakMap(),I18N_ORIGINAL_ATTR=new WeakMap();
 
 MISSY_HOOKS.define('i18n.phrase');
@@ -7386,15 +7386,16 @@ function sopCurrentRows(){
 }
 function csvOf(rows){return toCSV(Object.keys(rows[0]||{}).map(k=>({key:k,label:k})),rows);}
 function sheetOf(name,rows){const keys=Object.keys(rows[0]||{});return {name,rows:[keys,...rows.map(r=>keys.map(k=>r[k]))]};}
-const sopBuild={oi:"OI15.46-P10ak",analysis_vi:"5.46",payload_sha256:"unavailable"};
+const sopBuild={oi:"OI15.53-P10ar",analysis_vi:"5.53",payload_sha256:"unavailable"};
 // The release manifest is outside its own digest. Resolve it for the shell and standalone readers.
 try {
-  // The stylesheet is resolved in both the standalone page and verified srcdoc.
+  // The stylesheet is resolved in the standalone page and verified frames.
   const link=document.querySelector('link[href$="shared/workspace.css"]');
   const root=new URL("../",link.href);
-  // Firefox applies the srcdoc connection policy to a direct manifest fetch.
+  // Firefox applies an embedded document’s connection policy to a direct manifest fetch.
   // Read only this fixed same-origin asset through the enclosing console.
-  const owner=location.href==="about:srcdoc"&&parent!==window&&parent.location.origin===root.origin?parent:window;
+  const embedded=location.href==="about:srcdoc"||location.protocol==="blob:";
+  const owner=embedded&&parent!==window&&parent.location.origin===root.origin?parent:window;
   if(/^https?:$/.test(root.protocol)&&owner.location.origin===root.origin)owner.fetch(new URL("shared/versions.json",root).href,{cache:"no-store"})
     .then(r=>r.ok?r.json():null).then(m=>{
       if(m?.oi===sopBuild.oi&&m.components?.some(c=>c.name==="MISSY analysis"&&c.vi===sopBuild.analysis_vi)&&/^[a-f0-9]{64}$/.test(m.payloadSha256))
@@ -11266,8 +11267,7 @@ function download(name,text,mime){
   setTimeout(()=>URL.revokeObjectURL(u),4000);
 }
 function websiteSource(lang){
-  const source=CLEAN_PAGE_SOURCE||("<!doctype html>\n"+document.documentElement.outerHTML);
-  return source.replace(/const DEFAULT_LANG="(?:en|zh)";/,`const DEFAULT_LANG="${lang==="zh"?"zh":"en"}";`);
+  return missyPublicSource().replace(/const DEFAULT_LANG="(?:en|zh)";/,`const DEFAULT_LANG="${lang==="zh"?"zh":"en"}";`);
 }
 function makeWebsiteArchive(lang){
   const zh=lang==="zh",name=zh?"qPCR_QC_Forensics_中文.html":"qPCR_QC_Forensics_English.html";
@@ -14382,7 +14382,6 @@ function showTab(...args){if(SAMPLE_SELECTION.pending&&args[0]!=="load"){args[0]
 function boot(){
   ssBind();
   setPhase("booting","page boot");
-  CLEAN_PAGE_SOURCE="<!doctype html>\n"+document.documentElement.outerHTML;
   UI_LANG=rememberedLanguage();
   const languageObserver=new MutationObserver(()=>localizeDOM(document.body));
   languageObserver.observe(document.body,{subtree:true,childList:true,characterData:true});
@@ -21361,7 +21360,7 @@ window.MISSY_CALIBRATION_METADATA=MISSY_CALIBRATION_METADATA;
  footer.querySelector('#demo-prev').onclick=()=>go(at-1);footer.querySelector('#demo-next').onclick=()=>go(at+1);footer.querySelector('#demo-pause').onclick=()=>{paused=!paused;footer.querySelector('#demo-pause').textContent=paused?'Play / 播放':'Pause / 暂停';if(paused)clearTimeout(timer);else schedule();};footer.querySelector('#demo-delay').onchange=()=>{if(api)schedule();};const exit=()=>{paused=true;clearTimeout(timer);if(lightTimer)clearInterval(lightTimer);api?.stop();overlay.remove();if(window.MISSY_DEMO_TOUR?.frame===frame)delete window.MISSY_DEMO_TOUR;button.focus();};footer.querySelector('#demo-exit').onclick=exit;overlay.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target===footer.querySelector('#demo-exit'))exit();});
  frame.onload=()=>{api=frame.contentWindow.MISSY_DEMO_CHILD;if(api){updateMotion();const select=footer.querySelector('#demo-lesson');for(let ch=0;ch<3;ch++){const group=document.createElement('optgroup');group.label=['1 · Organise / 整理','2 · Investigate / 调查','3 · Review / 审核'][ch];api.steps.forEach((step,i)=>{if(Math.floor(i/10)===ch)group.append(new Option((i+1)+' · '+step.title,String(i)));});select.append(group);}select.onchange=()=>go(Number(select.value));go(0);}else{text.textContent=tr('Demo could not initialize. Exit and retry.','演示无法初始化，请退出后重试。');}};
  const seed='<script>window.__MISSY_DEMO_FRAME=true;window.__MISSY_DEMO_LANG='+JSON.stringify(UI_LANG)+';(()=>{const values=new Map();const memory={getItem:k=>values.has(String(k))?values.get(String(k)):null,setItem:(k,v)=>values.set(String(k),String(v)),removeItem:k=>values.delete(String(k)),clear:()=>values.clear(),key:i=>[...values.keys()][i]||null,get length(){return values.size}};Object.defineProperty(window,"localStorage",{value:memory});Object.defineProperty(window,"sessionStorage",{value:memory});})();<\/script>';
- frame.srcdoc=MISSY_PUBLIC_SOURCE.replace(/const DEFAULT_LANG="(?:en|zh)";/,'const DEFAULT_LANG="'+(document.body.classList.contains('lang-zh')?'zh':'en')+'";').replace('<meta charset="utf-8">','<meta charset="utf-8">'+seed);window.MISSY_DEMO_TOUR={go,get busy(){return busy},get index(){return at},get count(){return api?.steps.length||0},get frame(){return frame},pause(){if(!paused)footer.querySelector('#demo-pause').click()},exit};
+ frame.srcdoc=missyPublicSource().replace(/const DEFAULT_LANG="(?:en|zh)";/,'const DEFAULT_LANG="'+(document.body.classList.contains('lang-zh')?'zh':'en')+'";').replace('<meta charset="utf-8">','<meta charset="utf-8">'+seed);window.MISSY_DEMO_TOUR={go,get busy(){return busy},get index(){return at},get count(){return api?.steps.length||0},get frame(){return frame},pause(){if(!paused)footer.querySelector('#demo-pause').click()},exit};
  };
  },{once:true});
 })();
@@ -21467,7 +21466,7 @@ for(const step of MISSY_VOICE_DEMO_AUDIO.steps)step.missy=window.MISSY_CALM_VOIC
   if(MISSY_VOICE_DEMO_AUDIO.voices&&!MISSY_VOICE_DEMO_AUDIO.voices.distinct)overlay.querySelector('header span').textContent+=' · One installed voice; roles use different settings / 单一本地语音，角色设置不同';
   const frame=overlay.querySelector('iframe'),select=overlay.querySelector('select'),heading=overlay.querySelector('.vd-heading'),commandBox=overlay.querySelector('.vd-command'),answerBox=overlay.querySelector('.vd-answer'),progress=overlay.querySelector('.vd-progress');frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-downloads');let api=null,index=-1,token=0,paused=false,muted=false,actionBusy=false,audio=null,ended=false;const events=[],started=performance.now();
   const seed='<script>window.__MISSY_DEMO_FRAME=true;window.__MISSY_VOICE_DEMO_FRAME=true;window.__MISSY_DEMO_LANG="en";(()=>{const D=Date,F=Date.UTC(2026,9,26,10,0,0);class DemoDate extends D{constructor(...a){super(...(a.length?a:[F]));}static now(){return F;}getTimezoneOffset(){return 0;}toLocaleString(l,o){return super.toLocaleString(l,{...o,timeZone:"UTC"});}}window.Date=DemoDate;const m=new Map();const memory={getItem:k=>m.has(String(k))?m.get(String(k)):null,setItem:(k,v)=>m.set(String(k),String(v)),removeItem:k=>m.delete(String(k)),clear:()=>m.clear(),key:i=>[...m.keys()][i]||null,get length(){return m.size}};Object.defineProperty(window,"localStorage",{value:memory});Object.defineProperty(window,"sessionStorage",{value:memory});})();<\/script>';
-  const source=()=>MISSY_PUBLIC_SOURCE.replace('<meta charset="utf-8">','<meta charset="utf-8">'+seed);
+  const source=()=>missyPublicSource().replace('<meta charset="utf-8">','<meta charset="utf-8">'+seed);
   const loadFrame=()=>new Promise((resolve,reject)=>{frame.onload=()=>{api=frame.contentWindow.MISSY_VOICE_DEMO_CHILD;if(api)resolve(api);else reject(Error('Voice demonstration failed to initialise'));};frame.srcdoc=source();});
   const wait=(ms,t)=>new Promise(resolve=>{let elapsed=0,last=performance.now();const timer=setInterval(()=>{const now=performance.now();if(!paused)elapsed+=now-last;last=now;if(token!==t||!overlay.isConnected||elapsed>=ms){clearInterval(timer);resolve(token===t&&overlay.isConnected);}},40);});
   const stamp=(event,id,extra={})=>events.push({event,id,atSeconds:(performance.now()-started)/1000,...extra});
@@ -21785,7 +21784,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const lang=document.body.classList.contains('lang-zh')?'zh':'en';
  const seed='<style>#missy-console-voice-controls,#missy-console-voice,#missy-question-voice{display:none!important}</style><script>window.__MISSY_DEMO_FRAME=true;window.__MISSY_GAME_FRAME=true;window.__MISSY_DEMO_LANG='+JSON.stringify(lang)+';(()=>{const m=new Map();const store={getItem:k=>m.has(String(k))?m.get(String(k)):null,setItem:(k,v)=>m.set(String(k),String(v)),removeItem:k=>m.delete(String(k)),clear:()=>m.clear(),key:i=>[...m.keys()][i]||null,get length(){return m.size}};Object.defineProperty(window,"localStorage",{value:store});Object.defineProperty(window,"sessionStorage",{value:store});})();<\/script>';
  const ownedFrame=frame,ownedOverlay=overlay;frame.onload=async()=>{if(!ownedFrame.isConnected||frame!==ownedFrame||overlay!==ownedOverlay)return;const w=ownedFrame.contentWindow;const until=performance.now()+90000;while(!w.MISSY_GAME_CHILD&&!w.MISSY_GAME_ERROR&&ownedFrame.isConnected&&performance.now()<until)await new Promise(r=>setTimeout(r,50));if(!ownedFrame.isConnected||frame!==ownedFrame||overlay!==ownedOverlay)return;if(w.MISSY_GAME_ERROR||!w.MISSY_GAME_CHILD){failLoading();return;}child=w.MISSY_GAME_CHILD;draw();await Promise.all([w.document.fonts.ready,document.fonts.ready]);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(!ownedFrame.isConnected||frame!==ownedFrame||overlay!==ownedOverlay)return;setLoading(5);await new Promise(resolve=>requestAnimationFrame(resolve));if(!ownedFrame.isConnected||frame!==ownedFrame||overlay!==ownedOverlay)return;loadDuration=performance.now()-loadBegan;clearInterval(loadingTimer);loadingTimer=null;overlay.dataset.loading='false';loadPanel.hidden=true;const note=el('p',tr('Workspace loaded in ','工作区加载用时 ')+Math.round(loadDuration)+' ms',sidebar);note.id='game-load-duration';note.style.cssText='font:12px monospace;color:#cc99cc';sidebar.querySelector('h2')?.after(note);};
- frame.srcdoc=MISSY_PUBLIC_SOURCE.replace(/const DEFAULT_LANG="(?:en|zh)";/,'const DEFAULT_LANG="'+lang+'";').replace('<meta charset="utf-8">','<meta charset="utf-8">'+seed);
+ frame.srcdoc=missyPublicSource().replace(/const DEFAULT_LANG="(?:en|zh)";/,'const DEFAULT_LANG="'+lang+'";').replace('<meta charset="utf-8">','<meta charset="utf-8">'+seed);
  }
  api.voice=text=>{if(!overlay||!child)return false;let s=String(text).normalize('NFKC').toLowerCase().replace(/^.*?\b(?:computer|missy)\b[ ,:]*/,'').replace(/^[ ,:]+|[.!?。！？]+$/g,'').trim();const chinese={'打开证据':'open evidence','打开图表':'open evidence','确认':'confirm','下一步':'next','提示':'hint'};s=chinese[s]||s;s=s.replace(/^选择孔位\s*([a-hA-H])\s*(\d+)$/,'select well $1$2').replace(/^选择点\s*(\d+)$/,'select point $1').replace(/^答案\s*(\d+)$/,'answer $1').replace(/^数值\s*(\d+)$/,'value $1');if(['open evidence','open graph','open chart','show evidence'].includes(s)){void openEvidence();return true;}if(['confirm','submit','确认'].includes(s))return commit();if(['next','下一步'].includes(s))return next();if(['hint','help','提示'].includes(s)){status(child.list[current].guide);return true;}if(['exit training','close game','退出训练'].includes(s)){exit();return true;}
  const words=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty','twenty one','twenty two','twenty three','twenty four','twenty five','twenty six','twenty seven','twenty eight','twenty nine','thirty','thirty one','thirty two','thirty three','thirty four','thirty five','thirty six','thirty seven','thirty eight','thirty nine','forty'];const number=x=>/^\d+(?:\.\d+)?$/.test(x)?Number(x):words.indexOf(x);let m=s.match(/^select point (.+)$/);if(m)return child.selectPoint(number(m[1]));m=s.match(/^select (?:well )?([a-h]) ?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)$/);if(m)return child.selectWell(m[1]+number(m[2]));m=s.match(/^(?:answer|option|value) (.+)$/);const q=m?m[1]:s,n=number(q.replace(/-/g,' ')),input=sidebar.querySelector('#game-answer');if(!input)return false;if(input.tagName==='INPUT'&&n>=0){input.value=String(n);return true;}if(input.tagName==='SELECT'){if(n>0&&input.options[n]){input.selectedIndex=n;return true;}const match=[...input.options].find(o=>o.value.toLowerCase()===q||o.textContent.replace(/^\d+\. /,'').toLowerCase()===q);if(match){input.value=match.value;return true;}}return false;};
@@ -21824,7 +21823,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  window.MISSY_SETUP=Object.freeze({open,leave,get isOpen(){return visible}});
  document.addEventListener('DOMContentLoaded',()=>{
  screen=document.createElement('div');screen.id='missy-setup';screen.hidden=true;screen.setAttribute('data-i18n-skip','');screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');screen.innerHTML='<div class="setup-shell"><div class="setup-title" data-setup-text="heading"></div><div class="setup-rail" aria-hidden="true"><i></i><i></i><i></i></div><div class="setup-main"><img id="setup-logo" alt="MISSY · RUO · NOT VALIDATED"><p data-setup-text="offline"></p><form id="missy-setup-form"><div class="setup-identities"><label><span data-setup-text="lab"></span><input name="laboratory" id="setup-laboratory" autocomplete="organization" maxlength="160"></label><label><span data-setup-text="investigator"></span><input name="investigator" id="setup-investigator" autocomplete="name" maxlength="160"></label></div><p id="setup-profile-note"></p><div class="setup-tools"><label id="setup-language"><span data-setup-text="language"></span></label><div id="setup-download"></div></div><section class="setup-voice"><h2 data-setup-text="voice"></h2><p class="setup-pack-name" data-setup-text="pack"></p><p data-setup-text="once"></p><p class="setup-browser-note" data-setup-text="browser"></p><div id="setup-voice-settings"></div><progress id="setup-pack-progress" max="1" value="0" hidden aria-label="Voice pack installation"></progress><p id="setup-pack-status" role="status" aria-live="polite"></p><div class="setup-microphone-label" data-setup-text="microphone"></div><div id="setup-microphone"></div></section><div class="setup-actions"><button type="button" id="setup-back" data-setup-text="back"></button><button type="submit" id="setup-enter" data-setup-text="continue"></button></div></form></div></div>';document.body.append(screen);form=screen.querySelector('form');profileNote=screen.querySelector('#setup-profile-note');screen.querySelector('#setup-logo').src=document.querySelector('#missy-startup-enter img').src;
- const language=document.getElementById('language-select');screen.querySelector('#setup-language').append(language);screen.querySelector('#setup-download').append(document.getElementById('dl-site'));document.getElementById('dl-site').onclick=()=>download(UI_LANG==='zh'?'Missy_离线.html':'Missy_offline.html',MISSY_PUBLIC_SOURCE.replace(/const DEFAULT_LANG="(?:en|zh)";/,'const DEFAULT_LANG="'+(UI_LANG==='zh'?'zh':'en')+'";'),'text/html');document.querySelector('.bottom-page-tools').hidden=true;
+ const language=document.getElementById('language-select');screen.querySelector('#setup-language').append(language);screen.querySelector('#setup-download').append(document.getElementById('dl-site'));document.getElementById('dl-site').onclick=()=>download(UI_LANG==='zh'?'Missy_离线.html':'Missy_offline.html',missyPublicSource().replace(/const DEFAULT_LANG="(?:en|zh)";/,'const DEFAULT_LANG="'+(UI_LANG==='zh'?'zh':'en')+'";'),'text/html');document.querySelector('.bottom-page-tools').hidden=true;
  voicePanel=document.getElementById('missy-console-voice');screen.querySelector('#setup-voice-settings').append(voicePanel);voicePanel.open=false;
  form.oninput=filled;form.onsubmit=e=>{e.preventDefault();leave();};screen.querySelector('#setup-back').onclick=()=>{if(MISSY_CONSOLE_VOICE.listening||MISSY_CONSOLE_VOICE.busy)MISSY_CONSOLE_VOICE.stop();mgClose();cmdClose();astClose();visible=false;screen.hidden=true;if(voicePanel)voicePanel.open=false;document.documentElement.classList.remove('missy-configuring');if(voiceControls&&voiceHome)voiceHome.append(voiceControls);document.documentElement.classList.add('missy-starting');};
  // Re-entry uses the same prepared screen; it is not an authentication gate.
@@ -22969,10 +22968,15 @@ document.addEventListener('DOMContentLoaded',()=>{
  window.addEventListener('pagehide',()=>{monitor.disconnect()},{once:true});
 },{once:true});
 </script>
-<script>
-/* Immutable pre-import source; never serialise a live document containing measurements. */
-const MISSY_PUBLIC_SOURCE="<!DOCTYPE html>\n"+document.documentElement.outerHTML;
-document.getElementById("missy-forget-password").onclick=pcrdForgetPassword;
-document.getElementById("missy-source-download").onclick=()=>download("index.html",MISSY_PUBLIC_SOURCE,"text/html");
-</script>
 <script>window.MISSY_STARTUP?.stage(4,"Checking controls");</script>
+<script>
+/* Capture once before boot and imports. The detached copy shares static text
+   with the page. Only downloads and demo frames need the full HTML string.
+   Never serialise the live document after measurements have been opened. */
+const missyPublicSource=(()=>{
+ const snapshot=document.documentElement.cloneNode(true);
+ return ()=>"<!DOCTYPE html>\n"+snapshot.outerHTML;
+})();
+document.getElementById("missy-forget-password").onclick=pcrdForgetPassword;
+document.getElementById("missy-source-download").onclick=()=>download("index.html",missyPublicSource(),"text/html");
+</script>

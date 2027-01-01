@@ -1,14 +1,14 @@
 {
- "oi": "OI15.46-P10ak",
+ "oi": "OI15.53-P10ar",
  "update": 162,
- "siteFiles": 1042,
- "payloadSha256": "1322c5626777cf9836d9b5f4e39c41bc8c7508d7ee6520daedf39cf3032a67d2",
+ "siteFiles": 1046,
+ "payloadSha256": "d0f9d4b19ec92756ece6c956f40e8708c94bfca88d5ff7ebbbb13871bc1687bd",
  "components": [
   {
    "name": "Console and navigation",
-   "vi": "2.45",
+   "vi": "2.52",
    "files": 469,
-   "sha256": "32a15cba8eb6415bbcefec1c07c93bde45e50bb6cd677a97bb03e1deef8ebb99",
+   "sha256": "9ed9506449c8adac323c7bc96744e5deb80777b93930a7ed0d11553a2b2197e0",
    "depends": [],
    "paths": [
     "NAMES.md",
@@ -484,9 +484,9 @@
   },
   {
    "name": "MISSY analysis",
-   "vi": "5.46",
+   "vi": "5.53",
    "files": 53,
-   "sha256": "6838d520f7bc6cda752d31f839bbe0051bfe94e96a61a4cd67abf1c178677a28",
+   "sha256": "90e343688bb9e5dc8fd584705cba5d4105004dd03cc0c76f889894ff4259a2f0",
    "depends": [],
    "paths": [
     "investigations/analysis-steps.js",
@@ -546,9 +546,9 @@
   },
   {
    "name": "MISSY IXO IQ",
-   "vi": "3.27",
+   "vi": "3.28",
    "files": 2,
-   "sha256": "774065ed3139ab7bb4fbe8be15ec74fe7a3fb287d92c05923a1a80c8c0242e3d",
+   "sha256": "ef3ea0401487b22ec2372a1da3b403df94d52d36f6bbd438fb6c732e80128ba3",
    "depends": [],
    "paths": [
     "lightcycler/LightCycler480_Instrument_QC_Verification_Improved.html",
@@ -557,9 +557,9 @@
   },
   {
    "name": "R2 workspace",
-   "vi": "1.41",
+   "vi": "1.48",
    "files": 42,
-   "sha256": "4a23766fce48f03b0b97bcc838d4aa64ce970e8e94b4e5db3206fb5657c61446",
+   "sha256": "7fc56739e22d1db906354d0dcfb0334d42626c5e271669e8e69ee09de4337c7f",
    "depends": [],
    "paths": [
     "r2/LICENSE",
@@ -608,9 +608,9 @@
   },
   {
    "name": "CATRINA workspace",
-   "vi": "1.25",
+   "vi": "1.30",
    "files": 388,
-   "sha256": "f10a1035ed16e8541941130cd6016cf2c206197d5a36b469bf4f5a81af2bc63e",
+   "sha256": "7b210c1b648e25247b1a2bd78e4043c87f8a5c5153ec33319765a883f5e4b087",
    "depends": [],
    "paths": [
     "catrina/LICENSE",
@@ -1005,14 +1005,16 @@
   },
   {
    "name": "R2 Fortran",
-   "vi": "1.21",
-   "files": 41,
-   "sha256": "26ba7342a0cc916aad0cbd4b31017163d94ebb021d9188a2997edb1d46964a2d",
+   "vi": "1.26",
+   "files": 43,
+   "sha256": "a784b223b9172ee911de7db1bb76f8439148d2352952dd87197b1a09c2a67e3d",
    "depends": [
     "profile_codec"
    ],
    "paths": [
     "r2/native-engine.js",
+    "r2/native-web.js",
+    "r2/native-web.wasm",
     "shared/tools/R2/CMakeLists.txt",
     "shared/tools/R2/build_wasm_modular.py",
     "shared/tools/R2/json_fortran_browser_strings.f90",
@@ -1057,14 +1059,16 @@
   },
   {
    "name": "CATRINA Fortran",
-   "vi": "1.20",
-   "files": 33,
-   "sha256": "17bc76932f7a111657de22037c2c4e92720f36fbc51a8f0172fbe082f698c353",
+   "vi": "1.23",
+   "files": 35,
+   "sha256": "27cd0f39b0b1d11ff931843a76a238ffde53a494400052ab40b9948a0b51c7e2",
    "depends": [
     "profile_codec"
    ],
    "paths": [
     "catrina/native-engine.js",
+    "catrina/native-web.js",
+    "catrina/native-web.wasm",
     "shared/tools/CATRINA/CMakeLists.txt",
     "shared/tools/CATRINA/anatomy_mesh.f90",
     "shared/tools/CATRINA/anatomy_systems.f90",
@@ -1101,9 +1105,9 @@
   },
   {
    "name": "Shared alerts",
-   "vi": "4.45",
+   "vi": "4.52",
    "files": 6,
-   "sha256": "f943a214dc084574d3b9e820e6773585cdc357500f976c390dc4016f456465b8",
+   "sha256": "3644a6f7170e0bab13b35bb4af14a1c47a225dddb4e10c5843874b53f5210ca6",
    "depends": [],
    "paths": [
     "ALERTS.md",

@@ -277,7 +277,15 @@ window.MissyBrowser = Object.freeze({
 
     const rgba = new Uint8ClampedArray(engine.HEAPU8.buffer, pointer, w * h * 4);
 
-    canvas.getContext('2d').putImageData(new ImageData(rgba, w, h), 0, 0);
+    // R2 and CATRINA paint opaque full frames. Their native rasterizers
+    // have already composited translucent overlay colors. Preserve normal
+    // alpha handling for export canvases and other presentation surfaces.
+    // Each native blit replaces every pixel in one call. Let compatible
+    // compositors present that frame without extra queued display buffers.
+    const options = canvas.id === 'display' && parent !== self &&
+      /[?&](?:console-story|console-host)(?:&|$)/.test(location.search)
+      ? {alpha:false,desynchronized:true} : undefined;
+    canvas.getContext('2d',options).putImageData(new ImageData(rgba, w, h), 0, 0);
     if(canvas.hasAttribute('data-read-lens'))canvas.dispatchEvent(new Event('missy-frame'));
 
   },

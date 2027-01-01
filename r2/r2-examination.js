@@ -113,8 +113,11 @@ window.bindR2Examination=function(engine,canvas,redraw) {
       if(label){const [x,y]=pts.at(-1);ctx.strokeStyle='#15121e';ctx.strokeText(label,x+10,y-9);ctx.fillText(label,x+10,y-9);}
     }
   }
+  // The scene query returns only a scalar. Avoid clearing and copying the
+  // twelve-value argument buffer on every frame.
+  const sceneId=()=>engine._native_board_examine(0,0,pointer);
   function sync(){
-    const scene=native(0).ok;
+    const scene=sceneId();
     if(scene===current){if(state)paint();return;}
     if(scene && state && !restoring){trail.push(structuredClone(state));if(trail.length>32)trail.shift();}
     if(!scene)trail=[];
@@ -254,7 +257,7 @@ window.bindR2Examination=function(engine,canvas,redraw) {
     const mode={m:'distance',p:'pin',s:'section',Escape:'inspect'}[e.key];if(mode && (mode!=='inspect'||state.mode!=='inspect')){e.preventDefault();e.stopImmediatePropagation();command('mode',mode);}},true);
   canvas.addEventListener('missy-viewport',paint);
   new ResizeObserver(paint).observe(canvas);
-  sync.scene=()=>native(0).ok;
+  sync.scene=sceneId;
   return sync;
 };
 

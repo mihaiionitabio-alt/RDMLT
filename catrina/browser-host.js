@@ -241,8 +241,11 @@
           tag.onload=ok;tag.onerror=()=>fail(Error('Demo payload unavailable.'));
           tag.src='previews/open-'+Number(id)+'.js';document.head.append(tag);
         });
-        const raw=atob(window.demoPayload[id]);bytes=new Uint8Array(raw.length);
-        for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+        if(typeof Uint8Array.fromBase64==='function')bytes=Uint8Array.fromBase64(window.demoPayload[id]);
+        else{
+          const raw=atob(window.demoPayload[id]);bytes=new Uint8Array(raw.length);
+          for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+        }
       }finally{tag.remove();delete window.demoPayload[id]}
     }else{
       const response=await fetch(a.href,{cache:'no-store'});
@@ -1083,12 +1086,12 @@
     if(drag)engine._native_event(7,0,0,0);
     if(pauseSurface.hasPointerCapture(id))pauseSurface.releasePointerCapture(id);
   }
-  function setProjection(on){
+  function setProjection(on,paintNow=true){
     if(projecting===on)return;
     if(!on)endGesture();
     projecting=on;
     engine._native_command(1680,on?1:0);
-    paintFrame();
+    if(paintNow)paintFrame();
     fitProjection();
     document.body.classList.toggle('projecting',on);
 
@@ -1539,14 +1542,27 @@
     return {init,tick,watch,get waiting(){return waiting}};
   })();
 
+  // A direct chapter already has its first native frame before the shell
+  // reveals it. Coalesce only repaints within the first 50 ms cue interval. Keep
+  // ticking and servicing requests, including when a track fails to load.
+  let startupAudio=null, startupUntil=0, pendingPaint=false;
+  function waitForStoryClock(isChapter){
+    if(!startupAudio)return false;
+    if(isChapter && shellRun && projecting && !gesture && !selectedPart &&
+       startupAudio===chapterAudio && !startupAudio.error &&
+       startupAudio.currentTime<0.05 && performance.now()<startupUntil)return true;
+    startupAudio=null;
+    return false;
+  }
   let recoveryStarted=false;
   function frame(t){
     if(workbenchState){
       engine._native_startup_state(workbenchState);
       const page=engine.HEAP32[workbenchState/4];
       const selectedSlot=page===102?chosenRun():0;
-      sopButton.hidden=!sourceRuns.get(selectedSlot);
-      downloadSource.hidden=!submittedFiles.has(selectedSlot);
+      const hideSop=!sourceRuns.get(selectedSlot),hideDownload=!submittedFiles.has(selectedSlot);
+      if(sopButton.hidden!==hideSop)sopButton.hidden=hideSop;
+      if(downloadSource.hidden!==hideDownload)downloadSource.hidden=hideDownload;
       if(!downloadSource.hidden){
         const label=submittedFiles.get(selectedSlot).name+' · Entire submitted file. Export RDMLt creates a new copy with the current settings.';
         if(downloadSource.title!==label)downloadSource.title=label;
@@ -1607,8 +1623,17 @@
     if(t-platformAt>1000){platformAt=t;platformState();}
     const before=runningHistory();
     const changed=resumeSim.tick(inConsole&&!shellRun?0:t-last,workbenchState?engine.HEAP32[workbenchState/4]:0);last=t;
-    if(changed)paintFrame();
-    requests();captureCompletedRun(before);pollSound();requestAnimationFrame(frame);
+    const paint=(changed || pendingPaint) && !waitForStoryClock(isChapter);
+    pendingPaint=!paint && !!(changed || pendingPaint);
+    const storyFrame=directEntry && isChapter && shellRun && paint;
+    const start=storyFrame?performance.now():0;
+    if(paint)paintFrame();
+    requests();captureCompletedRun(before);pollSound();
+    // A slow 4K paint can leave another frame due immediately. Give input
+    // and transport messages a turn first. Keep the native elapsed-time clock.
+    if(storyFrame && performance.now()-start>1000/60)
+      setTimeout(()=>requestAnimationFrame(frame),0);
+    else requestAnimationFrame(frame);
   }
   try{
     engine=await MissyBrowser.load();
@@ -1617,7 +1642,9 @@
       // Run the same startup checks before the first workbench frame.
       const state=engine._malloc(16);
       try{
-        engine._native_render(); // Allocate the framebuffer before the first self-check.
+        // The first native tick allocates pixels before check 1. Set the stage
+        // first so we do not rasterize a hidden 5120 x 3600 introduction.
+        engine._native_event(5,1920,1080,0);
         engine._native_command(1300,0);
         for(let i=0;i<64;i++){
           engine._native_tick(0);
@@ -1649,8 +1676,20 @@
     if(parent!==self)parent.postMessage({type:'shell-run-ready'},'*');
     if(inConsole)pollDestination=MissyConsoleNative('catrina',engine,()=>{
       const play=storyPlaying(); if(play!==null && play!==shellRun){engine._native_command(1101,0);lastTransport=shellRun;}
-      if(directEntry)setProjection(play!==null);
+      // The destination is painted below, after processing native requests.
+      if(directEntry)setProjection(play!==null,false);
       requests();paintFrame();
+      pendingPaint=false;
+      startupAudio=directEntry && play!==null ? chapterAudio : null;
+      startupUntil=performance.now()+1500;
+    });
+    // Registered after MissyConsoleNative has queued the target and visit.
+    // While the shell covers the scene there is no animation to wait for.
+    // Retain the normal post-paint acknowledgement and frame-loop fallback.
+    if(directEntry)for(const type of ['pointerdown','wheel','keydown'])
+      addEventListener(type,()=>{startupAudio=null;},{capture:true,passive:true});
+    if(directEntry)addEventListener('message',e=>{
+      if(e.source===parent && e.data?.type==='shell-destination' && !shellVisible)pollDestination();
     });
     if(inConsole && !directEntry){engine._native_command(1026,0);requests();}
     

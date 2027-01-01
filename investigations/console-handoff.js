@@ -1,51 +1,88 @@
 "use strict";
 const CaseConsole=(()=>{
  let resource, verification;
- const digest='19942b7b21603c1f6e7f9ec68c4f70fd020d05a6d6a03e2327412c84095f20c8';
- function loadDocument(){
-  if(!resource)resource=(async()=>{
+ const digest='f4ac828b82b1bbf11312b98f54ffac79fa42bf8653f466500b4bbc8c637381cd';
+ async function verify(bytes){
+  const hash=await crypto.subtle.digest('SHA-256',bytes);
+  const computed=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+  if(computed!==digest)throw Error('The bundled MISSY document failed its checksum.');
+  verification={digest:computed,bytes:bytes.byteLength};
+ }
+ function resolveShared(text){
+  const shared=new URL('../shared/',location.href).href;
+  return text.replace(/(src|href)="\.\.\/\.\.\/shared\//g, (_,attr)=>attr+'="'+shared);
+ }
+ async function prepare(){
+  if(!/^https?:$/.test(location.protocol)){
+   // file: browsers generally block fetch of a sibling. Keep the offline script.
    if(!window.missyConsoleDocument)await new Promise((ok,fail)=>{
-    const script=document.createElement('script');script.onload=ok;script.onerror=()=>{script.remove();fail(Error('The bundled MISSY document could not be loaded.'));};
+    const script=document.createElement('script');script.onload=()=>{script.remove();ok();};script.onerror=()=>{script.remove();fail(Error('The bundled MISSY document could not be loaded.'));};
     script.src='blind-assets/console-document.js?v='+digest;document.head.append(script);
    });
-   const bytes=new TextEncoder().encode(window.missyConsoleDocument);
-   const hash=await crypto.subtle.digest('SHA-256',bytes);
-   const computed=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
-   if(computed!==digest)throw Error('The bundled MISSY document failed its checksum.');
-   verification={digest:computed,bytes:bytes.byteLength};
-   // srcdoc inherits the wrapper URL, one directory above the source document.
-   const shared=new URL('../shared/',location.href).href;
-   return window.missyConsoleDocument.replace(/(src|href)="\.\.\/\.\.\/shared\//g, (_,attr)=>attr+'="'+shared);
-  })().catch(e=>{resource=null;throw e;});
+   const html=window.missyConsoleDocument;
+   delete window.missyConsoleDocument;
+   await verify(new TextEncoder().encode(html));
+   return resolveShared(html);
+  }
+  // Hash exactly the bytes to be parsed. Avoid compiling a second copy of the
+  // entire document as JavaScript and retaining two large UTF-16 strings.
+  const response=await fetch('missy/index.html?v='+digest,{mode:'same-origin'});
+  if(!response.ok)throw Error('The bundled MISSY document could not be loaded.');
+  const source=await response.blob();
+  await verify(await source.arrayBuffer());
+  // Blob URLs do not resolve relative paths. All three shared assets are in
+  // the header; split at a newline so a UTF-8 character is never cut in two.
+  const head=new Uint8Array(await source.slice(0,4096).arrayBuffer());
+  const end=head.lastIndexOf(10)+1;
+  const header=resolveShared(new TextDecoder().decode(head.subarray(0,end)));
+  return new Blob([header,source.slice(end)],{type:'text/html;charset=utf-8'});
+ }
+ function loadDocument(){
+  if(!resource)resource=prepare().catch(e=>{resource=null;throw e;});
   return resource;
  }
- async function mount(frame){
-  const html=await loadDocument();
-  if(!frame.isConnected)return;
-  // Keep the original verified srcdoc for local files and online-only use.
-  // Installed pages also verify the cached HTML on the navigation response.
+ async function installed(){
   if(navigator.serviceWorker?.controller && 'caches' in window){
    const root=new URL('../',location.href);
    const names=await caches.keys();
    for(const kind of ['control','rescue']){
-    const name='missy-'+kind+'-v162-p10ak:'+root.pathname;
+    const name='missy-'+kind+'-v162-p10ar:'+root.pathname;
     if(!names.includes(name) || !await (await caches.open(name)).match(new URL('recovery/manifest.json',root)))continue;
-    await new Promise((ok,fail)=>{
-     function loaded(){
-      const doc=frame.contentDocument;
-      if(doc?.URL==='about:blank')return;
-      frame.removeEventListener('load',loaded);
-      if(!doc?.querySelector('#missy-startup-enter') || !frame.contentWindow.MissyAlerts)
-       fail(Error('The saved analysis workspace is incomplete. Open Status and repair the offline copy.'));
-      else ok();
-     }
-     frame.addEventListener('load',loaded);
-     frame.src='missy/index.html?verified='+digest;
-    });
-    return;
+    return true;
    }
   }
-  frame.srcdoc=html;
+  return false;
+ }
+ async function mount(frame){
+  const pending=loadDocument();
+  const [html,saved]=await Promise.all([pending,installed()]);
+  if(resource===pending)resource=null;
+  if(!frame.isConnected)return;
+  if(typeof html==='string'){frame.srcdoc=html;return;}
+  // Stay within the worker scope on installed copies. The service worker
+  // verifies the actual navigation response against the same pinned digest.
+  const url=saved?'missy/index.html?verified='+digest:URL.createObjectURL(html);
+  let closed,loaded;
+  try{
+   await new Promise((ok,fail)=>{
+    loaded=()=>{
+     const doc=frame.contentDocument;
+     if(doc?.URL==='about:blank')return;
+     if(!doc?.querySelector('#missy-startup-enter') || !frame.contentWindow.MissyAlerts)
+      fail(Error(saved?'The saved analysis workspace is incomplete. Open Status and repair the offline copy.':'The analysis workspace did not finish loading.'));
+     else ok();
+    };
+    // Choosing another case can remove the frame before its load event fires.
+    closed=new MutationObserver(()=>{if(!frame.isConnected)fail(Error('Case closed.'));});
+    closed.observe(frame.parentNode,{childList:true});
+    frame.addEventListener('load',loaded);
+    frame.src=url;
+   });
+  }finally{
+   closed.disconnect();
+   frame.removeEventListener('load',loaded);
+   if(!saved)URL.revokeObjectURL(url);
+  }
  }
  function start(host,id,bytes){
   return startRuns(host,[{name:'MISSY-case-'+id+'.rdml',content:bytes}]);

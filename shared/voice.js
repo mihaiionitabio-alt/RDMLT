@@ -277,6 +277,7 @@ if (e.target?.closest?.('#footer-center.show,#footer-view[aria-expanded=true]'))
  ];
  const voiceTotal=voiceFiles.reduce((sum,a)=>sum+a.size,0);
  const received=()=>voiceFiles.reduce((sum,a)=>sum+(a.bytes||0),0);
+ const filesVerified=()=>voiceFiles.every(a=>a.checked);
  let engineState='Preparing voice…', worklet, script, voiceTimer,watchVoice=false;
  let lastByte=0,lastPaint=0,samples=[],voiceCard;
  function estimate(sec){
@@ -293,7 +294,7 @@ if (e.target?.closest?.('#footer-center.show,#footer-view[aria-expanded=true]'))
   const busy=!!voiceTimer,show=busy&&!!(session?.waitingVoice||watchVoice);
   voiceCard.hidden=!show;bar.classList.toggle('waiting-voice',show);
   if(!busy)return;
-  const bytes=received(),verified=voiceFiles.every(x=>x.checked);
+  const bytes=received(),verified=filesVerified();
   const pct=verified?100:Math.min(99,Math.floor(bytes*100/voiceTotal));
   const finished=bytes===voiceTotal;
   samples.push([now,bytes]);
@@ -302,7 +303,7 @@ if (e.target?.closest?.('#footer-center.show,#footer-view[aria-expanded=true]'))
   const stalled=now-lastByte>4000;
   const rate=elapsed>=1&&!stalled?(bytes-samples[0][1])/elapsed:0;
   const speed=rate<1048576?(rate/1024).toFixed(1)+' KiB/s':(rate/1048576).toFixed(1)+' MiB/s';
-  const timing=finished?(verified?'Starting recognizer…':'Verifying files…'):
+  const timing=finished?(verified&&loading?'Starting recognizer…':'Verifying files…'):
     stalled?(!navigator.onLine?'Offline · Waiting for connection':'Waiting for data · ETA unavailable'):
     rate>0?speed+' · ETA '+estimate((voiceTotal-bytes)/rate):'Estimating download time…';
   const count=pct+'%';
@@ -318,7 +319,7 @@ if (e.target?.closest?.('#footer-center.show,#footer-view[aria-expanded=true]'))
   voiceCard.querySelector('progress').value=pct;
   voiceCard.querySelector('.voice-time').textContent=timing;
   voiceCard.querySelector('.voice-note').textContent=watchVoice?
-   'Mic off · Select Mic again when ready.':'Mic off · Cancel leaves the download running.';
+   'Mic off · Select Mic again when ready.':verified?'Mic off · Cancel leaves setup running.':'Mic off · Cancel leaves the download running.';
   voiceCard.querySelector('button').hidden=!watchVoice;
  }
  function engineStatus(text){
@@ -330,16 +331,60 @@ if (e.target?.closest?.('#footer-center.show,#footer-view[aria-expanded=true]'))
  function transferStart(){
   samples=[[performance.now(),received()]];
   lastByte=performance.now();
-  engineStatus('Preparing voice…');
+  engineStatus(filesVerified()?'Starting recognizer…':'Preparing voice…');
   voiceTimer=setInterval(()=>paintVoice(true),1000);
   paintVoice(true);
  }
- function transferEnd(ok){
+ function transferEnd(ok,started=false){
   clearInterval(voiceTimer);voiceTimer=null;
   if(guide)guide.querySelector('.voice-rate').hidden=true;
-  engineStatus(ok?'Voice ready':'Voice unavailable · Mic retries');
-  if(watchVoice)feedback(ok?'Voice ready · Select Mic':'Voice download interrupted · Select Mic to retry');
+  engineStatus(ok?(started?'Voice ready':'Voice files verified'):'Voice unavailable · Mic retries');
+  if(watchVoice)feedback(ok?'Voice ready · Select Mic':'Voice setup interrupted · Select Mic to retry');
   watchVoice=false;paintVoice(true);
+ }
+ // Use the same verifier on both paths. Only transfer the model once a
+ // worker is running, so restrictive browser policies can fall back locally.
+ async function voiceSnapshot(bytes,type,pin){
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+  if('sha256-'+btoa(String.fromCharCode(...hash))!==pin)throw Error('Voice file checksum mismatch');
+  const snapshot=new Blob([bytes],{type});
+  try{bytes.buffer.transferToFixedLength?.(0);}catch{/* Older engines reclaim it during GC. */}
+  return snapshot;
+ }
+ function verifyInBackground(bytes,a){
+  const local=()=>voiceSnapshot(bytes,a.type,a.pin);
+  if(bytes.length<1048576||typeof Worker!=='function')return local();
+  const code=voiceSnapshot.toString()+`
+   self.onmessage=async({data})=>{
+    try{self.postMessage(await voiceSnapshot(data.bytes,data.type,data.pin))}
+    catch{self.postMessage(null)}
+   };
+   self.postMessage('ready');`;
+  let url,worker;
+  try{
+   url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+   worker=new Worker(url);
+  }catch{if(url)URL.revokeObjectURL(url);return local()}
+  return new Promise((resolve,reject)=>{
+   let transferred=false,finished=false;
+   const finish=blob=>{
+    if(finished)return;
+    finished=true;clearTimeout(timer);worker.terminate();URL.revokeObjectURL(url);
+    if(!transferred)resolve(local());
+    else if(blob instanceof Blob&&blob.size===a.size)resolve(blob);
+    else reject(Error('Voice file verification failed'));
+   };
+   const timer=setTimeout(()=>finish(null),30000);
+   worker.onerror=e=>{e.preventDefault();finish(null)};
+   worker.onmessageerror=()=>finish(null);
+   worker.onmessage=({data})=>{
+    if(finished)return;
+    if(data==='ready'&&!transferred){
+     try{worker.postMessage({bytes,type:a.type,pin:a.pin},[bytes.buffer]);transferred=true}
+     catch{finish(null)}
+    }else finish(data);
+   };
+  });
  }
  async function verifiedVoiceFile(a){
   const options={priority:'high',cache:a.retry?'reload':'force-cache',signal:AbortSignal.timeout(3600000)};
@@ -347,17 +392,28 @@ if (e.target?.closest?.('#footer-center.show,#footer-view[aria-expanded=true]'))
   if(a.retry)options.headers={'X-Missy-Voice-Retry':a.pin};
   const r=await fetch(new URL(a.file,base),options);
   if(r.status!==200)throw Error('Voice file unavailable');
-  const bytes=new Uint8Array(a.size);
+  let bytes=new Uint8Array(a.size);
   const accept=chunk=>{
    if(chunk.length>a.size-a.bytes)throw Error('Unexpected voice file length');
-   bytes.set(chunk,a.bytes);a.bytes+=chunk.length;
+   if(chunk.buffer!==bytes.buffer)bytes.set(chunk,a.bytes);
+   a.bytes+=chunk.length;
    lastByte=performance.now();paintVoice();
   };
   if(r.body?.getReader){
-   const reader=r.body.getReader();
+   let reader,byob=false;
+   if(typeof ReadableStreamBYOBReader==='function'){
+    try{reader=r.body.getReader({mode:'byob'});byob=true}catch{/* Non-byte streams use a default reader. */}
+   }
+   reader??=r.body.getReader();
    try{
     while(true){
-     const {value,done}=await reader.read();
+     // Read directly into the unused suffix of the final verification buffer.
+     // A BYOB read transfers ownership, even on EOF. A one-byte final probe
+     // rejects any untrusted surplus without detaching the completed bytes.
+     const direct=byob&&a.bytes<a.size;
+     const view=direct?bytes.subarray(a.bytes,Math.min(a.size,a.bytes+2097152)):byob?new Uint8Array(1):undefined;
+     const {value,done}=await reader.read(view);
+     if(direct&&value)bytes=new Uint8Array(value.buffer);
      if(done)break;
      accept(value);
     }
@@ -365,12 +421,9 @@ if (e.target?.closest?.('#footer-center.show,#footer-view[aria-expanded=true]'))
    finally{reader.releaseLock()}
   }else accept(new Uint8Array(await r.arrayBuffer()));
   if(a.bytes!==a.size)throw Error('Incomplete voice file');
-  // Fetch's built-in integrity option buffers the entire body. Verify each
-  // streamed file against the same SHA-256 pin before it is used in any way.
-  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
-  if('sha256-'+btoa(String.fromCharCode(...hash))!==a.pin)throw Error('Voice file checksum mismatch');
+  const snapshot=await verifyInBackground(bytes,a);
   a.checked=true;paintVoice(true);
-  return new Blob([bytes],{type:a.type});
+  return snapshot;
  }
  function loadPart(a){
   if(!a.job){
@@ -397,8 +450,14 @@ if (e.target?.closest?.('#footer-center.show,#footer-view[aria-expanded=true]'))
   }).catch(e=>{script=null;throw e});
   return script;
  }
+ function voiceAssets(){
+  if(!voiceTimer)transferStart();
+  return Promise.all(voiceFiles.map(loadPart));
+ }
  async function openModel(){
-  const [engine,archive,capture]=await Promise.all(voiceFiles.map(loadPart));
+  const [engine,archive,capture]=await voiceAssets();
+  engineStatus('Starting recognizer…');
+  paintVoice(true);
   await loadScript(engine);
   if(!worklet)worklet=URL.createObjectURL(capture);
   const source=URL.createObjectURL(archive);
@@ -421,15 +480,19 @@ if (e.target?.closest?.('#footer-center.show,#footer-view[aria-expanded=true]'))
  }
  function model(){
   if(!loading){
-   transferStart();
    loading=openModel().then(parts=>{
-    transferEnd(true);return parts;
+    transferEnd(true,true);return parts;
    }).catch(e=>{loading=null;transferEnd(false);throw e});
   }
   return loading;
  }
  function prepareVoice(){
-  if(canListen()&&location.protocol!=='file:')model().catch(()=>{});
+  if(!canListen()||location.protocol==='file:'||voiceTimer||loading||filesVerified())return;
+  // Keep the verified Blobs in each file's job for offline first use. Only
+  // Mic or install() starts Vosk and expands the archive into worker memory.
+  // If either joins in flight, model() owns the existing progress display.
+  const finish=ok=>{if(!loading)transferEnd(ok)};
+  voiceAssets().then(()=>finish(true),()=>finish(false));
  }
  function meter(v){
   if(level)level.value=v;
@@ -1117,7 +1180,7 @@ footer:has(#voice-dock.waiting-voice),footer:has(#voice-dock .line.open){opacity
     this.decoder?.remove();this.decoder=null;
     const pending=this.waitingVoice&&voiceTimer;
     this.waitingVoice=false;display();paintVoice(true);
-    if(!quiet)feedback(pending?'Mic off · Voice download continues':'Microphone off');this.onend?.();
+    if(!quiet)feedback(pending?(filesVerified()?'Mic off · Voice setup continues':'Mic off · Voice download continues'):'Microphone off');this.onend?.();
    }
   }
   return {owner,Recognition,commands,sounds,showGuide(){if(canUse(owner))showGuide()},closeGuide(){if(canUse(owner)&&guide?.open)guide.close()},report(kind,value){report(owner,kind,value)},

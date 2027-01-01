@@ -2,10 +2,10 @@
    Folder export streams. ZIP export requires space for one uncompressed archive. */
 import {shell,installedReceipt} from './install.js';
 const scope = new URL('../',import.meta.url);
-const CACHE = 'missy-site-v162-p10ak:' + scope.pathname;
+const CACHE = 'missy-site-v162-p10ar:' + scope.pathname;
 async function verified(){
-  const meta=await caches.open('missy-control-v162-p10ak:'+scope.pathname);
-  const rescue=await caches.open('missy-rescue-v162-p10ak:'+scope.pathname);
+  const meta=await caches.open('missy-control-v162-p10ar:'+scope.pathname);
+  const rescue=await caches.open('missy-rescue-v162-p10ar:'+scope.pathname);
   const marker=await installedReceipt();
   if(!marker)throw Error('Finish installation before export.');
   const man=await marker.clone().json(),cache=await caches.open(CACHE);

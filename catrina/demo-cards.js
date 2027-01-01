@@ -7,11 +7,23 @@ let card,origin,scroll,zoomed;
 const find=s=>box.querySelector(s);
 const notify=()=>{if(parent!==self)parent.postMessage({type:'demo-screen',open:d.open},'*')};
 new MutationObserver(notify).observe(d,{attributes:true,attributeFilter:['open']});
+// The generated scripts populate demoData. Keep only the last few parsed
+// previews, so browsing the full catalogue does not retain every trace.
+const recent=new Set();
+function remember(i){
+ recent.delete(i);recent.add(i);
+ if(recent.size>3){
+  const oldest=recent.values().next().value;
+  recent.delete(oldest);delete data[oldest];
+ }
+ return data[i];
+}
 function load(i){
- if(data[i])return Promise.resolve(data[i]);
+ if(data[i])return Promise.resolve(remember(i));
  if(!waiting.has(i))waiting.set(i,new Promise((resolve,reject)=>{
   const s=document.createElement('script');s.src='previews/'+i+'.js';
-  s.onload=()=>data[i]?resolve(data[i]):reject(Error());s.onerror=reject;document.head.append(s);
+  s.onload=()=>{s.remove();data[i]?resolve(remember(i)):reject(Error());};
+  s.onerror=()=>{s.remove();reject(Error());};document.head.append(s);
  }).finally(()=>waiting.delete(i)));
  return waiting.get(i);
 }

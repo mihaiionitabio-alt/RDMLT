@@ -88,7 +88,10 @@
         engine._native_event(5,widthFor(height),height,0);
       }
     }
-    paintFrame();
+    // In a direct console launch the loading dialog covers the native
+    // viewport. Keep the final geometry, but do not rasterize an invisible
+    // DNA animation. The native reference pass seeds that scene in theatre_warm.
+    if(!directEntry || shellPainted)paintFrame();
   }
   function queueFit(){
     if(!resizeRequest)resizeRequest=requestAnimationFrame(fitInstrument);
@@ -104,13 +107,15 @@
   function recordRoute(){
     if(!routePtr || visit===null || pending!==null)return;
     engine._native_route(0,routePtr);
-    const a=engine.HEAP32.slice(routePtr/4,routePtr/4+16);
-    if(a[0]<0)return;
+    const heap=engine.HEAP32, at=routePtr/4, page=heap[at];
+    if(page<0)return;
     const top=trail.at(-1);
-    // On Results the second field retains the selected run within a visit.
-    // Paging between runs must not create additional Back destinations.
-    if(top && a.subarray(0,a[0]===2?1:4).every((v,i)=>v===top[i]))trail.pop();
-    trail.push(a);
+    // The Results page retains selection within a visit. Refresh the saved
+    // route in place on ordinary frames, copying only new history entries.
+    if(top && page===top[0] && (page===2 ||
+        (heap[at+1]===top[1] && heap[at+2]===top[2] && heap[at+3]===top[3]))){
+      for(let i=1;i<16;i++)top[i]=heap[at+i];
+    }else trail.push(heap.slice(at,at+16));
     if(trail.length>128)trail.shift();
     const open=trail.length>1;
     if(open!==notified){notified=open;parent.postMessage({type:'r2-local-back',open},'*');}
@@ -250,7 +255,9 @@
     try{localStorage.setItem(settingsKey,text);lastSettings=text;engine._native_storage_state(1);}
     catch(e){settingsBlocked=true;reportSettings();engine._native_storage_state(3);}
   }
-  addEventListener('beforeunload',()=>syncSettings(Number.MAX_SAFE_INTEGER));
+  addEventListener('beforeunload',()=>{
+    if(!directEntry || shellPainted)syncSettings(Number.MAX_SAFE_INTEGER);
+  });
   const inConsole=new URLSearchParams(location.search).has('console-host') && parent!==self;
   if(inConsole){
     const qc=document.getElementById('qc-dialog');
@@ -258,9 +265,41 @@
       .observe(qc,{attributes:true,attributeFilter:['open']});
   }
   let shellRun=!inConsole, shellPainted=false;
+  // Only the native reference pass is safe before a destination is chosen.
+  // Do not enter component checks, create a visit or touch recovery settings.
+  let primeTimer=0, primeTurns=0;
+  function stopPriming(){
+    clearTimeout(primeTimer);primeTimer=0;
+  }
+  function primeReference(){
+    primeTimer=0;
+    if(!directEntry || !capturePtr || pending!==null || shellRun || shellPainted ||
+       recovery.waiting || recovery.error || document.hidden || !frameElement?.inert ||
+       !innerWidth || !innerHeight || primeTurns>=80)return;
+    // A hidden but sized frame may not receive its first animation callback.
+    if(!lastFit && readerViewport){
+      fitInstrument();
+      if(!lastFit)return;
+    }
+    engine._native_status(capturePtr);
+    if(engine.HEAP32[capturePtr>>>2]!==-2)return;
+    primeTurns++;
+    engine._native_tick(80);
+    // One ordinary bootstrap tick per task. The foreground bridge takes over
+    // from the native phase on selection, even if the menu closed mid-pass.
+    primeTimer=setTimeout(primeReference,0);
+  }
   addEventListener('message',e=>{
     if(!inConsole || e.source!==parent)return;
-    if(e.data?.type==='shell-destination')pending=e.data.visit??0;
+    if(e.data?.type==='shell-prime-r2'){
+      stopPriming();
+      if(e.data.run===true)primeTimer=setTimeout(primeReference,0);
+      return;
+    }
+    if(e.data?.type==='shell-destination'){
+      stopPriming();
+      pending=e.data.visit??0;
+    }
     if(e.data?.type==='shell-save-view' && e.data.discard)histories.delete(e.data.visit);
     if(e.data?.type==='r2-go-back' && pending===null && trail.length>1){
       trail.pop();restoreRoute(trail.at(-1));paintFrame();requests();return;
@@ -287,7 +326,7 @@
   function frame(t){
     if(recovery.replaying){last=t;requestAnimationFrame(frame);return;}
     const navigating=pollDestination && pollDestination();
-    if(inConsole)examine();
+    if(inConsole && (!directEntry || shellPainted))examine();
     if(inConsole && !shellPainted && !directEntry){
       paintFrame();shellPainted=true;
       parent.postMessage({type:'shell-painted'},'*');
@@ -308,6 +347,10 @@
     engine=await MissyBrowser.load();
     // Exposed for diagnostics only; all UI decisions are made by exported Fortran procedures.
     recovery=await MissyR2Recovery(engine,canvas);
+    // Opt in once, before the first direct console tick. Native code checks
+    // the initial model and key. Persisted settings apply only after boot.
+    // Recovery, standalone and disk fallback retain the full calculation.
+    if(directEntry && !recovery.waiting && !recovery.error)engine._native_reference_enable?.();
     window.NativeTransport={engine,recovery};
     if(inConsole && window.MissyNativeFooter){
       paintFrame=MissyNativeFooter(engine,canvas,()=>{
@@ -475,6 +518,11 @@
       histories.set(visit,trail);
       if(trail.length)restoreRoute(trail.at(-1));
       requests();paintFrame();
+      if(directEntry)shellPainted=true;
+    },()=>{
+      // One native render on the component screen initializes the voice pack
+      // before dispatch, including pages that return early from native_render.
+      if(directEntry && !shellPainted)engine._native_render();
     });
     MissyBrowser.bindCycleInspector(engine, canvas, status, 'thermalSamples');
     MissyBrowser.bindCanvas(engine,canvas,requests);

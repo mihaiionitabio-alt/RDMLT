@@ -2,7 +2,7 @@
   "application": "MISSY CATRINA PRAME TCR-T",
   "base": "c952dcd, reduced to PRAME",
   "sourceSha256": "48c2ffcfe012c22a2d4e8879a60090c6f7f1624d9f37b54d15b45075f2a2faf3",
-  "generatedSha256": "dc94208d0081297dbdfe4a1f97a83219ee930fbcbef2856fe7dfd63f57c6b171",
+  "generatedSha256": "b291148b4624c5a7874261d946e0b528a1bfe5eeae7e939bf1632301bfb33699",
   "compiler": "LFortran version: 0.69.0\nStatus: alpha (expected to fail on third-party codes)\nPlatform: Linux\nLLVM: 21.1.7\nDefault target: x86_64-conda-linux-gnu\nLSP Version: 3.17.0\nJSON_RPC Version: 2.0",
   "exports": [
     "native_animation_state",
@@ -217,5 +217,6 @@
       "cacheHit": true,
       "meaning": "cache validation"
     }
-  ]
+  ],
+  "wasmSha256": "bda5c87d53e202d9e60052e9ff0f901e06f077c8c41fc4175b2904007a1cd30d"
 }

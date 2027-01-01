@@ -266,6 +266,8 @@ function intArrayFromBase64(s) {
     return new Uint8Array(buf.buffer, buf.byteOffset, buf.length);
   }
 
+  // Decode the embedded Wasm directly into bytes when supported.
+  if (typeof Uint8Array.fromBase64 === 'function') return Uint8Array.fromBase64(s);
   var decoded = atob(s);
   var bytes = new Uint8Array(decoded.length);
   for (var i = 0 ; i < decoded.length ; ++i) {

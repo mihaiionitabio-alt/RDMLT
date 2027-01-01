@@ -6,7 +6,9 @@
 window.MissyR2Recovery=async function (engine,canvas) {
   'use strict';
   const store=MissyCheckpoint.open('r2','v1',{checkReplay:true});
-  const build=window.R2_FORTRAN_BUILD_INFO?.generatedSha256;
+  // The decoder changed, but this build's Wasm and replay inputs are unchanged.
+  // A fresh native build omits the compatibility ID and uses its own hash.
+  const build=window.R2_FORTRAN_BUILD_INFO?.replaySha256 ?? window.R2_FORTRAN_BUILD_INFO?.generatedSha256;
   const originals={}, steps=[];
   const ptr=engine._malloc(80);
   const info=document.createElement('output');
@@ -176,7 +178,7 @@ window.MissyR2Recovery=async function (engine,canvas) {
           writeProfile(r[1]);originals._native_console_view(r[4]||1);break;
         case 'voice':
           if(!['start','stop'].includes(r[1]))throw Error('Unknown saved voice action.');
-          for(const ch of 'computer '+r[1])originals._native_event(8,0,0,ch.charCodeAt(0));
+          for(const ch of 'computer '+r[1]+' run')originals._native_event(8,0,0,ch.charCodeAt(0));
           clocked(originals._native_event,[9,0,0,0],r[2]);break;
         case 'e':clocked(originals._native_event,r.slice(1,5),r[5]);break;
         case 't':clocked(originals._native_tick,[r[1]],r[2]);break;

@@ -1,4 +1,23 @@
 'use strict';
+// Story and workbench are separate documents. Share only compiled code,
+// never a frame, its Wasm memory, imports, simulation state or pixels.
+(()=>{
+ if(!/^https?:$/.test(location.protocol)||!('integrity' in Request.prototype))return;
+ const source=new URL('catrina/native-web.wasm',document.baseURI).href;
+ let pending=null,pin='';
+ window.missyCatrinaModule=(url,integrity)=>{
+  if(url!==source||typeof integrity!=='string'||!/^sha256-[A-Za-z0-9+/]{43}=$/.test(integrity))return null;
+  if(pending)return pin===integrity?pending:null;
+  pin=integrity;
+  pending=fetch(source,{priority:'high',integrity}).then(response=>{
+   if(!response.ok)throw Error('CATRINA module HTTP '+response.status);
+   if(WebAssembly.compileStreaming&&response.headers.get('Content-Type')==='application/wasm')
+    return WebAssembly.compileStreaming(response);
+   return response.arrayBuffer().then(bytes=>WebAssembly.compile(bytes));
+  }).catch(()=>{pending=null;return null;});
+  return pending;
+ };
+})();
 (()=>{
 const $=id=>document.getElementById(id);
 const panelKey='missy.console.panel-layout.v1';
@@ -14,7 +33,7 @@ function identifyShell(){
  const timer=setTimeout(finish,5000);
  channel.port1.onmessage=event=>{
   clearTimeout(timer);finish();
-  if(controller===navigator.serviceWorker.controller&&event.data==='p10ak')confirmedWorker=controller;
+  if(controller===navigator.serviceWorker.controller&&event.data==='p10ar')confirmedWorker=controller;
  };
  try{controller.postMessage('missy-shell-build',[channel.port2])}
  catch{clearTimeout(timer);finish()}
@@ -279,7 +298,7 @@ let pauseWarmup=false;
 try{pauseWarmup=localStorage.getItem(linkPreference)==='1'}catch{}
 addEventListener('storage',e=>{
  if(e.key!==linkPreference)return;
- pauseWarmup=e.newValue==='1';
+ pauseWarmup=e.newValue==='1';if(pauseWarmup)endR2Stage();
  scheduleWarmup();if($('system-status').open)drawStatus();
 });
 function updateWorkspaceState(){
@@ -305,6 +324,7 @@ function workspaceStatus([key,name]){
  const f=frames.get(key),d=f?.dataset;
  let state='Not opened';
  if(d?.failure)state='Failed';
+ else if(f&&f===stagedR2)state='Preparing';
  else if(d?.ready)state=active===key && admission?'Opening view':'Ready';
  else if(d?.document)state=key==='analysis' && bootDone.has(key)?'Prepared':'Starting';
  else if(f)state='Loading';
@@ -328,7 +348,7 @@ async function readStorage(){
  try{
    const root=new URL('./',location.href);
    const names=await caches.keys();
-   const key=part=>'missy-'+part+'-v162-p10ak:'+root.pathname;
+   const key=part=>'missy-'+part+'-v162-p10ar:'+root.pathname;
    let marker,pending=false;
    for(const kind of ['control','rescue']){
      if(!names.includes(key(kind)))continue;
@@ -356,7 +376,7 @@ async function readStorage(){
  }catch{show('unavailable','Storage check unavailable. Open Install and repair.')}
 }
 function statusSnapshot(){
- return {build:'OI15.46-P10ak',captured:new Date().toISOString(),browserOnline:navigator.onLine,
+ return {build:'OI15.53-P10ar',captured:new Date().toISOString(),browserOnline:navigator.onLine,
   storage:storageState,background:copyField.textContent,downloadKiBs:speeds,progress:$('transfer-detail').hidden?'':$('transfer-summary').textContent,preparationPaused:pauseWarmup,workspaces:Array.from(workspaceNames,workspaceStatus),
   recent:startupEvents.slice()};
 }
@@ -423,7 +443,7 @@ $('restore-file').onchange=async e=>{
   if(!['r2','catrina'].includes(key))throw Error('Choose an R2 or CATRINA simulation backup.');
   const label=key==='r2'?'R2':'CATRINA';
   if(!confirm('Restore your '+label+' backup in this browser? An existing simulation cannot be replaced.'))return;
-  const engine=window.R2_FORTRAN_BUILD_INFO?.generatedSha256;
+  const engine=window.R2_FORTRAN_BUILD_INFO?.replaySha256 ?? window.R2_FORTRAN_BUILD_INFO?.generatedSha256;
   if(key==='r2'&&!engine)throw Error('R2 version unavailable. Check your installation.');
   await MissyCheckpoint.importRecord(key,data,engine);
   restoredHere.add(key);
@@ -499,7 +519,7 @@ for(const name of ['online','offline','focus'])addEventListener(name,()=>{
  if($('system-status').open){drawStatus();readStorage()}
 });
 $('system-prepare').onclick=()=>{
- pauseWarmup=!pauseWarmup;
+ pauseWarmup=!pauseWarmup;if(pauseWarmup)endR2Stage();
  try{localStorage.setItem(linkPreference,pauseWarmup?'1':'0')}catch{}
  scheduleWarmup();drawStatus();
 };
@@ -637,7 +657,7 @@ async function copyTick(){
    copyText('Checking saved site…');
    const tools=await import('./recovery/install.js');
    if(blockedCopy())return;
-   if(!tools.QuietInstaller || tools.BUILD!=='OI15.46-P10ak')throw Error('version');
+   if(!tools.QuietInstaller || tools.BUILD!=='OI15.53-P10ar')throw Error('version');
    const state=await tools.savedState();
    if(state.installed==='complete'){
      const full=await tools.inventory();
@@ -1624,12 +1644,49 @@ function verifyPage(k,f){
  if(reason)frameFailure(k,f,reason);
  return !reason;
 }
+// The first explicit R2 ring selection gives the engine a head start.
+// No eager load on home, hover, other workspaces or constrained devices.
+// Ownership transfers to visit() exactly once. Never remove an admitted frame.
+let stagedR2=null,stagingExpiry=0;
+function endR2Stage(claim=false){
+ const f=stagedR2;
+ if(!f)return;
+ stagedR2=null;clearTimeout(stagingExpiry);
+ if(frames.get('r2')!==f)return;
+ sendTo('r2',{type:'shell-prime-r2',run:false});
+ if(claim&&!f.dataset.failure){
+   for(const prop of ['display','visibility','position','inset'])f.style.removeProperty(prop);
+   return;
+ }
+ clearInterval(f.__tracker);
+ if(net.waiting?.frame===f)net.waiting=null;
+ frames.delete('r2');bootDone.delete('r2');observed('r2','Preparation canceled');
+ f.remove();
+ const badge=document.querySelector('[data-startup="r2"]');
+ if(badge){badge.dataset.state='';badge.querySelector('small').textContent=pauseWarmup?'Paused':'On demand';}
+}
+function startR2Stage(){
+ if(browsed!=='r2'||!$('wheel').open||document.hidden||active==='r2'||admission||
+    frames.has('r2')||lowMemory||pauseWarmup||navigator.connection?.saveData||
+    /^(slow-2g|2g|3g)$/.test(navigator.connection?.effectiveType||'')||
+    (slowLink()&&!['127.0.0.1','localhost','[::1]'].includes(location.hostname)))return;
+ stagedR2=makeFrame('r2',true);
+ stagingExpiry=setTimeout(()=>endR2Stage(),30000);
+}
+$('wheel').addEventListener('close',()=>{if(!$('wheel').open)endR2Stage();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)endR2Stage();});
 function makeFrame(k,prepare=false){
  const badge=document.querySelector('[data-startup="'+k+'"]');
  if(badge){badge.dataset.state='loading';badge.querySelector('small').textContent=prepare?'Preparing':'Loading';}
  const f=document.createElement('iframe');f.title=routes[k][0];if(k==='lc480')f.className='instrument-qc';if(k==='analysis')f.className='analysis-workspace';f.allow=k==='catrina'?'autoplay *; fullscreen; microphone':'fullscreen; microphone';frames.set(k,f);observed(k,'Opening document');
  if(k==='library')f.name='missy-workspaces';
  f.hidden=k!==active;gate(f,true);
+ if(prepare&&k==='r2'){
+   // Preserve the hidden attribute for navigation and accessibility selectors.
+   // Still lay out the native viewport so the first frame uses its actual size.
+   f.style.setProperty('display','block','important');
+   f.style.visibility='hidden';f.style.position='absolute';f.style.inset='0';
+ }
  f.addEventListener('load',()=>{
    if(frames.get(k)!==f)return;
    // An iframe inserted without a src gets about:blank and fires load for it.
@@ -1659,11 +1716,11 @@ function makeFrame(k,prepare=false){
  if(confirmedWorker&&confirmedWorker===navigator.serviceWorker.controller){
   const child=new URL(frameURL,location.href);
   if(child.origin!==location.origin)throw Error('Unexpected workspace origin');
-  frameURL+=(child.search?'&':'?')+'missyBuild=p10ak';
+  frameURL+=(child.search?'&':'?')+'missyBuild=p10ar';
  }else if(navigator.serviceWorker?.controller){
   // The first frame can precede the worker reply. Disambiguate two consoles
   // with the same URL without waiting or claiming an installed copy.
-  frameURL+=(frameURL.includes('?')?'&':'?')+'missyShell=p10ak';
+  frameURL+=(frameURL.includes('?')?'&':'?')+'missyShell=p10ar';
  }
  // On a slow link the shell fetches the document itself so it can count bytes.
  // A browser reports nothing while an iframe navigation is in flight, which is
@@ -1743,6 +1800,7 @@ function visit(k,id,push=true,popped=null,departure=null){
    }
    modeExcursion=false;
  }
+ endR2Stage(k==='r2');
  const existing=frames.get(k);
  const needsTarget=changing || !existing?.dataset.ready || existing?.dataset.visibleDestination!==id;
  if(needsTarget && !admission)admission={request:++nextRequest,start:performance.now(),k,id,origin,pushed,popped};
@@ -1822,6 +1880,8 @@ addEventListener('message',e=>{
      else announce('caution','Run not imported. '+(result.rejected?.[0]?.reason||'The module refused this file.'));
    }
    if(e.data?.type==='shell-failed'&&transfer?.target===k){transfer=null;updateSelection();}
+   if(f===stagedR2&&e.data?.type==='shell-prepared'&&!f.dataset.failure)
+     sendTo('r2',{type:'shell-prime-r2',run:true});
    if((native(k) && e.data?.type==='shell-prepared') || (k==='analysis' && e.data?.type==='shell-analysis-ready'))finish(k,f);
    if(active===k && admission?.k===k && e.data?.type==='shell-nav-progress' &&
      (e.data.request==null || e.data.request===admission.request) && typeof e.data.message==='string')step(3,e.data.message);
@@ -1946,7 +2006,10 @@ addEventListener('message',e=>{
 function openMenu(){
  restoreNavigation();
  menuTopicCounts=new Map(r2TopicCounts);
- $('detail').hidden=active!=='catrina'||!/^ch[1-9]$/.test(activeId);$('detail').textContent=$('camera-tools').hidden?'Scene controls':'Close controls';clearTimeout(timer);clearTimeout(delayPanel);$('loading').close();browsed=groupOf(active);topic='All';drawMenu();if(!$('wheel').open)openModal('wheel');sync();$('modules').querySelector('[aria-pressed=true]')?.focus();}
+ $('detail').hidden=active!=='catrina'||!/^ch[1-9]$/.test(activeId);$('detail').textContent=$('camera-tools').hidden?'Scene controls':'Close controls';clearTimeout(timer);clearTimeout(delayPanel);$('loading').close();browsed=groupOf(active);topic='All';drawMenu();
+ if($('wheel').open)sync();else openModal('wheel');
+ focusSelection($('modules'));
+}
 function resume(){visit(active,activeId,false);$('menu').focus();}
 addEventListener('message',e=>{
  const frame=frames.get('catrina-home');
@@ -2010,10 +2073,14 @@ function back(exact=false){
 }
 function full(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{});}
 const wheelSvg=$('modules').ownerSVGElement;
-new ResizeObserver(()=>{
- const ctm=wheelSvg.getScreenCTM();
- const scale=ctm?Math.hypot(ctm.a,ctm.b):0;
- if(scale>0)wheelSvg.style.setProperty('--arc-min',String(16.1/scale)+'px');
+// The square viewBox uses the smaller content dimension (meet).
+// Avoid a synchronous screen transform query when the modal opens.
+new ResizeObserver(([entry])=>{
+ const {width,height}=entry.contentRect;
+ const side=Math.min(width,height);
+ if(side<=0)return;
+ const minimum=String(16.1*360/side)+'px';
+ if(wheelSvg.style.getPropertyValue('--arc-min')!==minimum)wheelSvg.style.setProperty('--arc-min',minimum);
 }).observe(wheelSvg);
 $('file-source').onclick=()=>{$('source-picker').close();visit('analysis','load');announce('advisory','Choose an experiment file to inspect its data.');};
 $('cancel-source').onclick=()=>$('source-picker').close();
@@ -2022,12 +2089,21 @@ function element(tag,attrs){const el=document.createElementNS(ns,tag);for(const 
 // Follow the centre of each Fortran-generated sector. Reverse the lower arcs
 // so the words always run in the readable direction.
 const arcMeasure=document.createElement('canvas').getContext('2d');
+// Labels use one fixed system font. Bound the cache even when labels change.
+arcMeasure.font='600 100px system-ui';
+const arcWidths=new Map();
+function textWidth(str){
+ if(arcWidths.has(str))return arcWidths.get(str);
+ if(arcWidths.size>=256)arcWidths.clear();
+ const width=arcMeasure.measureText(str).width/100;
+ arcWidths.set(str,width);
+ return width;
+}
 function arcLabel(group,key,index,count,radius,role,label,number=''){
  const a=(index+.5)*2*Math.PI/count-Math.PI/2;
  const dir=Math.sin(a)>1e-6?-1:1;
  const half=Math.min(1.16,Math.PI/count-.043);
- const textWidth=str=>arcMeasure.measureText(str).width/100;
- arcMeasure.font='600 100px system-ui';
+
  const words=label.trim().split(/\s+/);
  const size=role==='module'?7.3:7.6;
  const available=2*half*(radius-6)*.94;
@@ -2056,8 +2132,34 @@ function arcLabel(group,key,index,count,radius,role,label,number=''){
    path.textContent=v;text.append(path);group.append(text);
  });
 }
+function focusSelection(node){
+ const selected=node.querySelector('[aria-pressed=true]');
+ if(selected && document.activeElement!==selected)selected.focus();
+}
+// Only retain the live ring. A redraw can change actions even if all the
+// visible labels match, so always dispatch against the latest item list.
+const renderedRings=new WeakMap();
 function ring(node,items,geometry,scale,role,action){
  const tabStop=Math.max(0,items.findIndex(item=>item.selected));
+ const last=renderedRings.get(node);
+ const fill=(it,i)=>it.color||(it.selected?'#ffb378':role==='topic'?'#ad96c7':i%2?'#d7a8cc':'#e9b5a0');
+ if(last && (role==='module'||last.group===browsed) && last.geometry===geometry && items.length===node.childElementCount &&
+   items.every((it,i)=>it.id===last.items[i].id && it.label===last.items[i].label && it.short===last.items[i].short)){
+   items.forEach((it,i)=>{
+     const g=node.children[i],old=last.items[i];
+     if(it.selected!==old.selected || it.color!==old.color){
+       if(role!=='destination')g.setAttribute('aria-pressed',String(!!it.selected));
+       else if(it.selected)g.setAttribute('aria-current','page');
+       else g.removeAttribute('aria-current');
+       g.firstElementChild.setAttribute('fill',fill(it,i));
+     }
+     if(g.tabIndex!==(i===tabStop?0:-1))g.setAttribute('tabindex',i===tabStop?'0':'-1');
+   });
+   last.items=items;last.action=action;
+   return;
+ }
+ const current={items,action,geometry,group:browsed};
+ renderedRings.set(node,current);
  const parts=items.map((it,i)=>{
    const sector=geometry[i],{path}=sector,selected=it.selected;
    const number=role==='destination'?(browsed==='catrina'&&/^ch\d+$/.test(it.id)?it.id.slice(2):browsed==='analysis'&&sections.some(v=>v.id===it.id)?String(sections.findIndex(v=>v.id===it.id)+1):''):'';
@@ -2065,15 +2167,20 @@ function ring(node,items,geometry,scale,role,action){
    if(role==='destination')g.dataset.destinationId=it.id;
    if(role==='topic')g.dataset.groupBy='function';
    if(role==='destination'){if(selected)g.setAttribute('aria-current','page');}else g.setAttribute('aria-pressed',String(!!selected));
-   g.append(element('path',{fill:it.color||(selected?'#ffb378':role==='topic'?'#ad96c7':i%2?'#d7a8cc':'#e9b5a0'),d:path,transform:'scale('+scale+')'}));
+   g.append(element('path',{fill:fill(it,i),d:path,transform:'scale('+scale+')'}));
    const title=element('title',{});title.textContent=it.label;g.append(title);
    arcLabel(g,node.id,i,items.length,role==='module'?42.6:141*scale,role,it.short||it.label,number);
-   g.onfocus=()=>{for(const sibling of node.children)sibling.setAttribute('tabindex',sibling===g?'0':'-1');};
-   g.onclick=()=>action(it);g.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();action(it);}else if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();node.children[(i+items.length+(e.key==='ArrowRight'?1:-1))%items.length].focus();}};
+   g.onfocus=()=>{
+     if(g.tabIndex===0)return;
+     node.querySelector('[tabindex="0"]')?.setAttribute('tabindex','-1');
+     g.setAttribute('tabindex','0');
+   };
+   g.onclick=()=>current.action(current.items[i]);g.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();g.onclick();}else if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();node.children[(i+items.length+(e.key==='ArrowRight'?1:-1))%items.length].focus();}};
    return g;
  });node.replaceChildren(...parts);
 }
 function drawMenu(){
+ if(browsed!=='r2')endR2Stage();
  if(!window.MissyRadialLayout||!window.MissyRadialRings){
    let count=1;
    try{count=Number(sessionStorage.getItem('ringFallbacks')||0)+1;sessionStorage.setItem('ringFallbacks',String(count));}catch{}
@@ -2218,8 +2325,9 @@ window.MissyRadialRings={
 
  }
 
- settingsHub.setAttribute('aria-pressed',String(browsed==='settings'));
- ring($('modules'),modules.map(k=>({id:k,label:moduleTitles[k],selected:k===browsed})),window.MissyRadialLayout,.345,'module',it=>{browsed=it.id;topic='All';drawMenu();$('modules').querySelector('[aria-pressed=true]').focus();});
+ const hubState=String(browsed==='settings');
+ if(settingsHub.getAttribute('aria-pressed')!==hubState)settingsHub.setAttribute('aria-pressed',hubState);
+ ring($('modules'),modules.map(k=>({id:k,label:moduleTitles[k],selected:k===browsed})),window.MissyRadialLayout,.345,'module',it=>{if(it.id!==browsed||topic!=='All'){browsed=it.id;topic='All';drawMenu();}if(it.id==='r2')startR2Stage();focusSelection($('modules'));});
  const all=entries(browsed).map((e,i)=>({...e,category:category(browsed,e,i)}));
  const categories=[...new Set(all.map(e=>e.category))];
  if(browsed==='r2')categories.sort((a,b)=>(menuTopicCounts.get(b)||0)-(menuTopicCounts.get(a)||0));
@@ -2230,22 +2338,24 @@ window.MissyRadialRings={
    topic=current?.category||topics[0];
  }
  const band=$('topics');
- band.dataset.automatic=String(automatic);
- $('topic-step').hidden=automatic;
- if(automatic){
+ if(band.dataset.automatic!==String(automatic))band.dataset.automatic=String(automatic);
+ if($('topic-step').hidden!==automatic)$('topic-step').hidden=automatic;
+ if(automatic && (band.childElementCount!==1 || band.firstElementChild.getAttribute('aria-label')!==topic)){
+   renderedRings.delete(band);
    const layout=window.MissyRadialRings[1][0];
    const path=element('path',{d:layout.path,transform:'scale(.627)',fill:'#ad96c7'});
    const group=element('g',{class:'sector topic','aria-label':topic});
    group.append(path);
    arcLabel(group,'topics',0,1,141*.627,'topic',topic);
    band.replaceChildren(group);
- }else{
-   ring($('topics'),topics.map(label=>({label,selected:label===topic})),window.MissyRadialRings[topics.length],.627,'topic',it=>{topic=it.label;drawMenu();$('topics').querySelector('[aria-pressed=true]').focus();});
+ }else if(!automatic){
+   ring($('topics'),topics.map(label=>({label,selected:label===topic})),window.MissyRadialRings[topics.length],.627,'topic',it=>{if(topic!==it.label){topic=it.label;drawMenu();}focusSelection($('topics'));});
  }
  const visible=all.filter(e=>topic==='All'||topic===e.category);
- $('ring-count').textContent='Showing '+visible.length+' of '+all.length+' '+nick[browsed]+' destinations';
- band.dataset.groupBy='function';
- band.dataset.orderBy=browsed==='r2' && menuTopicCounts.size?'local opening frequency':'registry sequence';
+ const countText='Showing '+visible.length+' of '+all.length+' '+nick[browsed]+' destinations';
+ if($('ring-count').textContent!==countText)$('ring-count').textContent=countText;
+ const order=browsed==='r2' && menuTopicCounts.size?'local opening frequency':'registry sequence';
+ if(band.dataset.orderBy!==order)band.dataset.orderBy=order;
  ring($('destinations'),visible.map(e=>({...e,selected:groupOf(active)===browsed && activeId===e.id})),window.MissyRadialRings[visible.length],1,'destination',it=>{
    openDestination(browsed,it);
  });

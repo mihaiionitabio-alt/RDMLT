@@ -1,4 +1,15 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23171124%22/%3E%3Cpath%20d%3D%22M6%2025V7L16%2018L26%207V25%22%20fill%3D%22none%22%20stroke%3D%22%23ffb479%22%20stroke-width%3D%224%22/%3E%3C/svg%3E"><script src="shared/alerts.js" data-owner="shell"></script><script src="shared/voice.js?gate=11" data-voice-host="shell"></script>
+<!doctype html><html lang="en"><meta charset="utf-8"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23171124%22/%3E%3Cpath%20d%3D%22M6%2025V7L16%2018L26%207V25%22%20fill%3D%22none%22%20stroke%3D%22%23ffb479%22%20stroke-width%3D%224%22/%3E%3C/svg%3E"><script>
+// The default route always opens the story. Other deep links choose their own assets.
+// WebKit can download the same pinned module twice with a preload hint.
+// Opt in only on measured Chromium clients. All others use the shared loader.
+if(/^https?:$/.test(location.protocol)&&!new URLSearchParams(location.search).has('view')&&
+   navigator.userAgentData?.brands?.some(b=>b.brand==='Chromium')&&'integrity' in Request.prototype){
+ const first=document.createElement('link');
+ first.rel='preload';first.as='fetch';first.crossOrigin='anonymous';
+ first.integrity='sha256-vaXIfVPiAtnmAFLp/w+QHgbwd8jEH8QXWykEAHoc0w0=';first.href='catrina/native-web.wasm';
+ document.head.appendChild(first);
+}
+</script><script src="shared/alerts.js" data-owner="shell"></script><script src="shared/voice.js?gate=11" data-voice-host="shell"></script>
 <script>performance.mark("missy-shell-start");</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>MISSY | qPCR analysis, quality control and virtual PCR</title>
 <meta name="description" content="Review real-time PCR runs, Cq values and control charts, check IXO equipment qualification, or simulate qPCR with MISSY R2 F90 and CATRINA in your browser.">
 <link rel="canonical" href="https://mihaiionitabio-alt.github.io/RDMLT/console.html">
@@ -15,7 +26,7 @@
   "description": "Review real-time PCR runs, Cq values and control charts, check IXO equipment qualification, or simulate qPCR with MISSY R2 F90 and CATRINA in your browser. Update 162 combines Fortran simulation engines compiled to WebAssembly with an HTML, CSS and JavaScript interface.",
   "applicationCategory": "ScienceApplication",
   "operatingSystem": "Web browser with WebAssembly",
-  "softwareVersion": "Update 162 (OI15.46-P10ak)",
+  "softwareVersion": "Update 162 (OI15.53-P10ar)",
   "identifier": "https://doi.org/10.5281/zenodo.25479913",
   "featureList": [
     "MISSY — qPCR data analysis and control charts",
