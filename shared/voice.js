@@ -268,7 +268,7 @@ if (e.target?.closest?.('#footer-center.show,#footer-view[aria-expanded=true]'))
  }
  window.addEventListener('keydown',escape,true);
  // The shell and its frames share one engine. Preparing it never opens a device.
- // One high-priority download per voice dependency. Read decoded bytes so the
+ // One shared download per voice dependency. Read decoded bytes so the
  // progress counter stays correct even if HTTP Content-Length is compressed.
  const voiceFiles=[
   {file:'vosk.js',size:5804595,pin:'sha256-5QRqnEzJONaz6pgPXgBpMPwYK8KIEk/WRv1EQFLvi5g=',type:'text/javascript'},
@@ -279,7 +279,7 @@ if (e.target?.closest?.('#footer-center.show,#footer-view[aria-expanded=true]'))
  const received=()=>voiceFiles.reduce((sum,a)=>sum+(a.bytes||0),0);
  const filesVerified=()=>voiceFiles.every(a=>a.checked);
  let engineState='Preparing voice…', worklet, script, voiceTimer,watchVoice=false;
- let lastByte=0,lastPaint=0,samples=[],voiceCard;
+ let lastByte=0,lastPaint=0,samples=[],voiceCard,queuedArchive;
  function estimate(sec){
   const n=Math.max(1,Math.ceil(sec));
   if(n<60)return n+' s';
@@ -303,7 +303,8 @@ if (e.target?.closest?.('#footer-center.show,#footer-view[aria-expanded=true]'))
   const stalled=now-lastByte>4000;
   const rate=elapsed>=1&&!stalled?(bytes-samples[0][1])/elapsed:0;
   const speed=rate<1048576?(rate/1024).toFixed(1)+' KiB/s':(rate/1048576).toFixed(1)+' MiB/s';
-  const timing=finished?(verified&&loading?'Starting recognizer…':'Verifying files…'):
+  const timing=queuedArchive?'Waiting for the workspace · Select Mic to start now':
+    finished?(verified&&loading?'Starting recognizer…':'Verifying files…'):
     stalled?(!navigator.onLine?'Offline · Waiting for connection':'Waiting for data · ETA unavailable'):
     rate>0?speed+' · ETA '+estimate((voiceTotal-bytes)/rate):'Estimating download time…';
   const count=pct+'%';
@@ -386,8 +387,8 @@ if (e.target?.closest?.('#footer-center.show,#footer-view[aria-expanded=true]'))
    };
   });
  }
- async function verifiedVoiceFile(a){
-  const options={priority:'high',cache:a.retry?'reload':'force-cache',signal:AbortSignal.timeout(3600000)};
+ async function verifiedVoiceFile(a,priority){
+  const options={priority,cache:a.retry?'reload':'force-cache',signal:AbortSignal.timeout(3600000)};
   // A retry can bypass a damaged installed copy only with its pinned digest.
   if(a.retry)options.headers={'X-Missy-Voice-Retry':a.pin};
   const r=await fetch(new URL(a.file,base),options);
@@ -425,10 +426,10 @@ if (e.target?.closest?.('#footer-center.show,#footer-view[aria-expanded=true]'))
   a.checked=true;paintVoice(true);
   return snapshot;
  }
- function loadPart(a){
+ function loadPart(a,priority='high'){
   if(!a.job){
    a.bytes=0;a.checked=false;
-   a.job=verifiedVoiceFile(a).catch(e=>{
+   a.job=verifiedVoiceFile(a,priority).catch(e=>{
     a.job=null;a.bytes=0;a.checked=false;a.retry=true;
     throw e;
    });
@@ -450,9 +451,42 @@ if (e.target?.closest?.('#footer-center.show,#footer-view[aria-expanded=true]'))
   }).catch(e=>{script=null;throw e});
   return script;
  }
- function voiceAssets(){
+ // Give the initial navigation first use of the connection. The engine
+ // and capture script still start on load. The 42 MB model waits for a
+ // quiet window, unless Mic, Listen once or install requests it directly.
+ function automaticArchive(asset){
+  const stage=kind==='shell'&&document.getElementById('stage');
+  if(!stage)return loadPart(asset);
+  const menu=document.getElementById('wheel');
+  return new Promise((resolve,reject)=>{
+   let idle,deadline;
+   const detach=()=>{
+    clearTimeout(idle);clearTimeout(deadline);observer.disconnect();
+    queuedArchive=null;
+   };
+   function start(priority){
+    detach();
+    lastByte=performance.now();samples=[[lastByte,received()]];
+    resolve(loadPart(asset,priority));paintVoice(true);
+   }
+   function schedule(){
+    clearTimeout(idle);
+    if(stage.getAttribute('aria-busy')!=='true'&&!menu?.open)
+     idle=setTimeout(()=>start('low'),1500);
+   }
+   const observer=new MutationObserver(schedule);
+   observer.observe(stage,{attributes:true,attributeFilter:['aria-busy']});
+   if(menu)observer.observe(menu,{attributes:true,attributeFilter:['open']});
+   queuedArchive={start:()=>start('high'),cancel:()=>{detach();reject(Error('Voice preparation interrupted'))}};
+   // A forgotten menu or failed view must not prevent offline preparation.
+   deadline=setTimeout(()=>start('low'),60000);
+   schedule();paintVoice(true);
+  });
+ }
+ function voiceAssets(automatic=false){
   if(!voiceTimer)transferStart();
-  return Promise.all(voiceFiles.map(loadPart));
+  if(!automatic)queuedArchive?.start();
+  return Promise.all(voiceFiles.map((a,i)=>automatic&&i===1?automaticArchive(a):loadPart(a)));
  }
  async function openModel(){
   const [engine,archive,capture]=await voiceAssets();
@@ -491,8 +525,11 @@ if (e.target?.closest?.('#footer-center.show,#footer-view[aria-expanded=true]'))
   // Keep the verified Blobs in each file's job for offline first use. Only
   // Mic or install() starts Vosk and expands the archive into worker memory.
   // If either joins in flight, model() owns the existing progress display.
-  const finish=ok=>{if(!loading)transferEnd(ok)};
-  voiceAssets().then(()=>finish(true),()=>finish(false));
+  const finish=ok=>{
+   if(!ok)queuedArchive?.cancel();
+   if(!loading)transferEnd(ok);
+  };
+  voiceAssets(true).then(()=>finish(true),()=>finish(false));
  }
  function meter(v){
   if(level)level.value=v;

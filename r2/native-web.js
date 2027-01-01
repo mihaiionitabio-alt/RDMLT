@@ -1,14 +1,25 @@
 // Generated from native-engine.js. Keep the self-contained original for direct disk access.
 (() => {
 const base = document.currentScript.src;
-const compiled = /^https?:/.test(location.protocol) && 'integrity' in Request.prototype ?
-  fetch(new URL('native-web.wasm',base),{priority:'high', integrity:'sha256-ng6G0wY+1/VHTnz7qLgW41E2wmoP29GZkpC1HdYMxuQ='})
-    .then(response => {
+function loadBinary() {
+  if (!/^https?:/.test(location.protocol) || !('integrity' in Request.prototype)) return Promise.resolve(null);
+  const url = new URL('native-web.wasm',base).href;
+  const integrity = 'sha256-ng6G0wY+1/VHTnz7qLgW41E2wmoP29GZkpC1HdYMxuQ=';
+  // An older cached HTML shell may use a different digest or no early fetch.
+  if (typeof missyR2Pending !== 'undefined') {
+    const early = missyR2Pending;
+    missyR2Pending = undefined;
+    if (early.url === url && early.integrity === integrity) return early.promise;
+  }
+  return fetch(url,{priority:'high',integrity});
+}
+const compiled = loadBinary().then(response => {
+      if (!response) return null;
       if (!response.ok) throw Error('Native module HTTP '+response.status);
       if (WebAssembly.compileStreaming && response.headers.get('Content-Type') === 'application/wasm')
         return WebAssembly.compileStreaming(response);
       return response.arrayBuffer().then(buffer => WebAssembly.compile(buffer));
-    }).catch(() => null) : Promise.resolve(null);
+    }).catch(() => null);
 
 var R2FortranModule = (() => {
   var _scriptName = typeof document != 'undefined' ? document.currentScript?.src : undefined;

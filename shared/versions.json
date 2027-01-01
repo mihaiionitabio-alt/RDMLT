@@ -1,14 +1,14 @@
 {
- "oi": "OI15.53-P10ar",
+ "oi": "OI15.54-P10as",
  "update": 162,
  "siteFiles": 1046,
- "payloadSha256": "d0f9d4b19ec92756ece6c956f40e8708c94bfca88d5ff7ebbbb13871bc1687bd",
+ "payloadSha256": "55365da4933378624a1dff94f97a6bff9860a247d523e143060331e6862d7e61",
  "components": [
   {
    "name": "Console and navigation",
-   "vi": "2.52",
+   "vi": "2.53",
    "files": 469,
-   "sha256": "9ed9506449c8adac323c7bc96744e5deb80777b93930a7ed0d11553a2b2197e0",
+   "sha256": "0af751823ab51c9cf9e650671c0d4e8bf01cf36b855352da2e4f5a2003c87649",
    "depends": [],
    "paths": [
     "NAMES.md",
@@ -484,9 +484,9 @@
   },
   {
    "name": "MISSY analysis",
-   "vi": "5.53",
+   "vi": "5.54",
    "files": 53,
-   "sha256": "90e343688bb9e5dc8fd584705cba5d4105004dd03cc0c76f889894ff4259a2f0",
+   "sha256": "0908aa834b5bddcae7f619262f9001caf200a83165841e5c3402adb8898a4716",
    "depends": [],
    "paths": [
     "investigations/analysis-steps.js",
@@ -546,9 +546,9 @@
   },
   {
    "name": "MISSY IXO IQ",
-   "vi": "3.28",
+   "vi": "3.29",
    "files": 2,
-   "sha256": "ef3ea0401487b22ec2372a1da3b403df94d52d36f6bbd438fb6c732e80128ba3",
+   "sha256": "89770058d155c73617e49bcdb81a2c3fc119db0516b066463bcf0554e19f06d9",
    "depends": [],
    "paths": [
     "lightcycler/LightCycler480_Instrument_QC_Verification_Improved.html",
@@ -557,9 +557,9 @@
   },
   {
    "name": "R2 workspace",
-   "vi": "1.48",
+   "vi": "1.49",
    "files": 42,
-   "sha256": "7fc56739e22d1db906354d0dcfb0334d42626c5e271669e8e69ee09de4337c7f",
+   "sha256": "fd35a1ba96f000f84e21719cc29693340cea57c1a8c9d8a1381fcef422165af8",
    "depends": [],
    "paths": [
     "r2/LICENSE",
@@ -1005,9 +1005,9 @@
   },
   {
    "name": "R2 Fortran",
-   "vi": "1.26",
+   "vi": "1.27",
    "files": 43,
-   "sha256": "a784b223b9172ee911de7db1bb76f8439148d2352952dd87197b1a09c2a67e3d",
+   "sha256": "5d2bb59fe39c6193e2bfaf50aaa183e601ad08d57a0678e78bb0cc0fd213b0bd",
    "depends": [
     "profile_codec"
    ],
@@ -1105,9 +1105,9 @@
   },
   {
    "name": "Shared alerts",
-   "vi": "4.52",
+   "vi": "4.53",
    "files": 6,
-   "sha256": "3644a6f7170e0bab13b35bb4af14a1c47a225dddb4e10c5843874b53f5210ca6",
+   "sha256": "94504f86a8c2296547952ff273378c0ae5bfe704c1f5ca4b7cd8a10b90192aa3",
    "depends": [],
    "paths": [
     "ALERTS.md",

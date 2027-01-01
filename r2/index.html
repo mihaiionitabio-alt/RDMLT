@@ -1,12 +1,14 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
-if(/^https?:$/.test(location.protocol)){
- const binary=document.createElement('link');
- binary.rel='preload';binary.as='fetch';binary.crossOrigin='anonymous';
- binary.integrity='sha256-ng6G0wY+1/VHTnz7qLgW41E2wmoP29GZkpC1HdYMxuQ=';
- binary.href='native-web.wasm';binary.fetchPriority='high';
- document.head.appendChild(binary);
+// Share the actual request. A preload link and a later fetch can transfer the
+// entire binary twice in WebKit, even with identical integrity metadata.
+let missyR2Pending;
+if(/^https?:$/.test(location.protocol) && 'integrity' in Request.prototype){
+ const url=new URL('native-web.wasm',document.baseURI).href;
+ const integrity='sha256-ng6G0wY+1/VHTnz7qLgW41E2wmoP29GZkpC1HdYMxuQ=';
+ const promise=fetch(url,{priority:'high',integrity}).catch(()=>null);
+ missyR2Pending={url,integrity,promise};
 }
 </script>
 <script src="native-web.js" fetchpriority="high"></script>
@@ -16,7 +18,7 @@ if(/^https?:$/.test(location.protocol)){
 
 <meta property="og:type" content="website"><meta property="og:title" content="MISSY R2 F90 · Update 162"><meta property="og:description" content="Simulate real-time PCR and explore instrument faults in MISSY R2 F90. Update 162 combines Fortran simulation engines compiled to WebAssembly with an HTML, CSS and JavaScript interface.">
 <script src="../shared/alerts.js" data-owner="R2"></script><script src="../shared/voice.js?gate=11" data-voice-host="r2"></script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MISSY R2 F90", "description": "Simulate real-time PCR and explore instrument faults in MISSY R2 F90. Update 162 combines Fortran simulation engines compiled to WebAssembly with an HTML, CSS and JavaScript interface.", "url": "https://mihaiionitabio-alt.github.io/RDMLT/r2/", "applicationCategory": "EducationalApplication", "applicationSubCategory": "Real-time PCR simulation", "operatingSystem": "Windows, macOS, Linux (desktop web browser)", "softwareVersion": "Update 162 (OI15.53-P10ar)", "license": "https://spdx.org/licenses/GPL-3.0-only.html", "isAccessibleForFree": true, "identifier": "https://doi.org/10.5281/zenodo.25479913", "downloadUrl": "https://zenodo.org/records/25479913", "sameAs": ["https://bio.tools/missy_r2_f90", "https://github.com/mihaiionitabio-alt/RDMLT"], "isBasedOn": {"@type": "SoftwareApplication", "name": "MISSY R2 F90", "softwareVersion": "2026.11.25", "url": "https://missy-r2-f90.sourceforge.io/", "identifier": "https://doi.org/10.5281/zenodo.24516953", "applicationCategory": "EducationalApplication"}, "author": {"@type": "Person", "name": "Mihai Ionita", "identifier": "https://orcid.org/0000-0002-5434-797X", "affiliation": {"@type": "Organization", "name": "Central Laboratory for Quality of Seeds and Planting Material"}}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "softwareRequirements": "Web browser with JavaScript and WebAssembly support", "keywords": "qPCR, simulation, RDMLt, Fortran, WebAssembly, HTML, JavaScript"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MISSY R2 F90", "description": "Simulate real-time PCR and explore instrument faults in MISSY R2 F90. Update 162 combines Fortran simulation engines compiled to WebAssembly with an HTML, CSS and JavaScript interface.", "url": "https://mihaiionitabio-alt.github.io/RDMLT/r2/", "applicationCategory": "EducationalApplication", "applicationSubCategory": "Real-time PCR simulation", "operatingSystem": "Windows, macOS, Linux (desktop web browser)", "softwareVersion": "Update 162 (OI15.54-P10as)", "license": "https://spdx.org/licenses/GPL-3.0-only.html", "isAccessibleForFree": true, "identifier": "https://doi.org/10.5281/zenodo.25479913", "downloadUrl": "https://zenodo.org/records/25479913", "sameAs": ["https://bio.tools/missy_r2_f90", "https://github.com/mihaiionitabio-alt/RDMLT"], "isBasedOn": {"@type": "SoftwareApplication", "name": "MISSY R2 F90", "softwareVersion": "2026.11.25", "url": "https://missy-r2-f90.sourceforge.io/", "identifier": "https://doi.org/10.5281/zenodo.24516953", "applicationCategory": "EducationalApplication"}, "author": {"@type": "Person", "name": "Mihai Ionita", "identifier": "https://orcid.org/0000-0002-5434-797X", "affiliation": {"@type": "Organization", "name": "Central Laboratory for Quality of Seeds and Planting Material"}}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "softwareRequirements": "Web browser with JavaScript and WebAssembly support", "keywords": "qPCR, simulation, RDMLt, Fortran, WebAssembly, HTML, JavaScript"}</script>
 
 <style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d0910}canvas{display:block;width:100vw;height:100vh;object-fit:contain;outline:none}#platform-status{position:absolute;top:12px;left:24px;color:#ff9b64;font:18px monospace}</style>
 <link rel="stylesheet" href="../shared/qc-host.css"></head><body><script>if(self===top)document.body.classList.add("standalone")</script>

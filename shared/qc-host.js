@@ -249,7 +249,17 @@
     if(e.data?.type==='native-restore'&&expanded)changeExpansion(false);
     if(e.data?.type==='shell-destination'){togglePan(false);position=[.5,.5];layout();}
   });
-  const dimensions=new ResizeObserver(layout);
+  // The reader fits the viewport and canvas when the toolbar changes height.
+  // Batch those writes outside ResizeObserver delivery to avoid feedback with
+  // the instrument's own viewport and canvas observers.
+  let resizeFrame=null;
+  const dimensions=new ResizeObserver(()=>{
+    if(resizeFrame!==null)return;
+    resizeFrame=requestAnimationFrame(()=>{
+      resizeFrame=null;
+      layout();
+    });
+  });
   dimensions.observe(document.documentElement);dimensions.observe(bar);
   const observer=new MutationObserver(layout);
   observer.observe(view,{attributes:true,attributeFilter:['width','height']});

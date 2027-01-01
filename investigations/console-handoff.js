@@ -1,7 +1,7 @@
 "use strict";
 const CaseConsole=(()=>{
  let resource, verification;
- const digest='f4ac828b82b1bbf11312b98f54ffac79fa42bf8653f466500b4bbc8c637381cd';
+ const digest='5631c6fd1b3479e42e2e3ae0886577c2ed46b2477d3afe2b225b8e4a101d3f5a';
  async function verify(bytes){
   const hash=await crypto.subtle.digest('SHA-256',bytes);
   const computed=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
@@ -46,7 +46,7 @@ const CaseConsole=(()=>{
    const root=new URL('../',location.href);
    const names=await caches.keys();
    for(const kind of ['control','rescue']){
-    const name='missy-'+kind+'-v162-p10ar:'+root.pathname;
+    const name='missy-'+kind+'-v162-p10as:'+root.pathname;
     if(!names.includes(name) || !await (await caches.open(name)).match(new URL('recovery/manifest.json',root)))continue;
     return true;
    }

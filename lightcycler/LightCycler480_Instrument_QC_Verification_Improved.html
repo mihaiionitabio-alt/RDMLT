@@ -30330,9 +30330,23 @@ $('qc-boot-guide').disabled=false;$('qc-boot-guide').onclick=()=>selectQCWorkspa
 $('qc-boot-voice-demo').disabled=false;$('qc-boot-voice-demo').onclick=()=>selectQCWorkspace('voice-demo');
 bootSound.disabled=false;soundLabels();showEntry('startup');
 if(parent!==self) {
-  window.addEventListener('message',e=>{
+  // A retry can arrive while a slow import is still running. Join the same
+  // work and correlate each response with its own shell navigation request.
+  let demoTask=null;
+  window.addEventListener('message',async e=>{
     if(e.source!==parent || e.data?.type!=='lc480-demo')return;
-    selectQCWorkspace('guide');
+    const request=e.data.request;
+    if(!Number.isSafeInteger(request))return;
+    const reply=(ok,reason)=>parent.postMessage({type:'lc480-demo-result',request,ok,reason,count:ok?4:0},'*');
+    if(!demoTask && (state.busy||demoLoading)){reply(false,'busy');return;}
+    if(hasRealIQData()){reply(false,'occupied');return;}
+    try{
+      if(!demoTask)demoTask=selectQCWorkspace('guide').finally(()=>{demoTask=null;});
+      const loaded=await demoTask;
+      const ok=loaded===true && workspace==='guide' && !guide.hidden && !state.busy &&
+        exactDemoSet() && $('runsBody').rows.length===4;
+      reply(ok,ok?'':'incomplete');
+    }catch{reply(false,'incomplete');}
   });
 }
 
@@ -30929,9 +30943,13 @@ function exactDemoSet(){
  const hashes=new Set(RUNS.map(r=>String(r.sha).toLowerCase()));
  return RUNS.length===instrumentDemoHashes.size && hashes.size===RUNS.length && [...hashes].every(h=>instrumentDemoHashes.has(h));
 }
+function hasRealIQData(){
+  return (workspace==='real'||!workspace) &&
+    (RUNS.length||awaitingFiles.length||stagedFiles.length||stageFiles.size||pendingSampleApply);
+}
 async function selectQCWorkspace(kind){
   if(state.busy||demoLoading)return;
-  if(kind!=='real'&&(workspace==='real'||!workspace)&&(RUNS.length||awaitingFiles.length||stagedFiles.length||stageFiles.size||pendingSampleApply)){
+  if(kind!=='real'&&hasRealIQData()){
     chooseNotice.textContent='Clear the current real-data session or open a fresh copy before starting training.';
     showEntry('choose');return;
   }
@@ -30990,6 +31008,7 @@ async function selectQCWorkspace(kind){
     else if(kind==='voice-demo'){voiceDemo.hidden=false;demoIndex=0;drawVoiceDemo();}
     else guideTo(0);
     playQC(kind==='game'?'workspaceTone_learning':'demoBegin');
+    return true;
   }catch(error){trainingLocal.textContent='Could not load the embedded training data: '+error.message;record('error',error.message);}
   finally{
     demoLoading=false;

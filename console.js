@@ -33,7 +33,7 @@ function identifyShell(){
  const timer=setTimeout(finish,5000);
  channel.port1.onmessage=event=>{
   clearTimeout(timer);finish();
-  if(controller===navigator.serviceWorker.controller&&event.data==='p10ar')confirmedWorker=controller;
+  if(controller===navigator.serviceWorker.controller&&event.data==='p10as')confirmedWorker=controller;
  };
  try{controller.postMessage('missy-shell-build',[channel.port2])}
  catch{clearTimeout(timer);finish()}
@@ -215,11 +215,8 @@ document.addEventListener('close',e=>{
  if(e.target.matches('dialog:not(#loading):not(#wheel)')&&!document.querySelector('dialog[open]'))sync();
 },true);
 function entries(k){
- if(k==='lc480')return [{id:'lc480',label:'Equipment qualification'},{id:'lc-demo',label:'Load 4 IXO demos',action:()=>{
-    visit('lc480','lc480');
-    if(admission?.k==='lc480')admission.training=true;
-    else if(active==='lc480')sendTo('lc480',{type:'lc480-demo'});
- }}];
+ if(k==='lc480')return [{id:'lc480',label:'Equipment qualification'},
+   {id:'lc-demo',label:'Load 4 IXO demos',action:()=>visit('lc480','lc-demo')}];
  if(k==='analysis')return sections.concat([...Array.from(modes,id=>({id,label:id[0].toUpperCase()+id.slice(1)+' mode',action:()=>activateMode(id)})),{id:'pilot',label:'Curve review'},{id:'labs',label:'Lab A vs Lab B'}]);
  if(k==='settings')return [{id:'source',label:'Data source',action:()=>openModal('source-picker')},{id:'alerts',label:'Alert audio '+(soundEnabled?'on':'off'),action:toggleAlertAudio},{id:'download-speed',label:'Download speed',action:downloadSettings},{id:'panel-layout',label:'Panel layout',action:()=>openModal('panel-layout')},{id:'full',label:'Fullscreen',action:full},{id:'startup-log',label:'Startup log',action:()=>openStartupLog()},{id:'run-bucket',label:'Run bucket ('+runPool.length+')',action:()=>{drawPool();openModal('run-bucket');}},{id:'library',label:'All workspaces'}];
  if(k==='catrina')return window.MissyNativeDestinations.catrina.concat([{id:'catrina-home',label:'CATRINA workbench',category:'Workbench',code:0}]);
@@ -323,7 +320,7 @@ function observed(k,stage) {
 function workspaceStatus([key,name]){
  const f=frames.get(key),d=f?.dataset;
  let state='Not opened';
- if(d?.failure)state='Failed';
+ if(d?.failure || (key==='lc480' && admission?.demoError))state='Failed';
  else if(f&&f===stagedR2)state='Preparing';
  else if(d?.ready)state=active===key && admission?'Opening view':'Ready';
  else if(d?.document)state=key==='analysis' && bootDone.has(key)?'Prepared':'Starting';
@@ -348,7 +345,7 @@ async function readStorage(){
  try{
    const root=new URL('./',location.href);
    const names=await caches.keys();
-   const key=part=>'missy-'+part+'-v162-p10ar:'+root.pathname;
+   const key=part=>'missy-'+part+'-v162-p10as:'+root.pathname;
    let marker,pending=false;
    for(const kind of ['control','rescue']){
      if(!names.includes(key(kind)))continue;
@@ -376,7 +373,7 @@ async function readStorage(){
  }catch{show('unavailable','Storage check unavailable. Open Install and repair.')}
 }
 function statusSnapshot(){
- return {build:'OI15.53-P10ar',captured:new Date().toISOString(),browserOnline:navigator.onLine,
+ return {build:'OI15.54-P10as',captured:new Date().toISOString(),browserOnline:navigator.onLine,
   storage:storageState,background:copyField.textContent,downloadKiBs:speeds,progress:$('transfer-detail').hidden?'':$('transfer-summary').textContent,preparationPaused:pauseWarmup,workspaces:Array.from(workspaceNames,workspaceStatus),
   recent:startupEvents.slice()};
 }
@@ -657,7 +654,7 @@ async function copyTick(){
    copyText('Checking saved site…');
    const tools=await import('./recovery/install.js');
    if(blockedCopy())return;
-   if(!tools.QuietInstaller || tools.BUILD!=='OI15.53-P10ar')throw Error('version');
+   if(!tools.QuietInstaller || tools.BUILD!=='OI15.54-P10as')throw Error('version');
    const state=await tools.savedState();
    if(state.installed==='complete'){
      const full=await tools.inventory();
@@ -1444,6 +1441,7 @@ function step(n,text){
 function trackInner(k,f){
  if(f.__tracker){clearInterval(f.__tracker);if(net.waiting?.frame===f)net.waiting=null;}
  const seen=f.__seen||(f.__seen=new Set());let waitUrl='',waitFrom=0,waitLogged=false;
+ let request=null,started=bootStart,completed=0;
  const shortName=u=>decodeURIComponent(u.split('/').pop().split('?')[0]).slice(0,44)||'document';
  const clearWait=()=>{if(net.waiting?.frame===f)net.waiting=null;};
  const poll=()=>{
@@ -1451,17 +1449,27 @@ function trackInner(k,f){
   let win,perf,doc;
   try{win=f.contentWindow;if(!win||win.location.href==='about:blank')return;perf=win.performance;doc=win.document;}catch(e){clearInterval(timer);clearWait();return;}
   if(!perf||!perf.getEntriesByType)return;
-  // only the module being opened writes to the panel; others still count bytes
+  // The frame can outlive several selections. Associate progress and waits
+  // with the active request, even on a retry of the same destination.
+  if(admission?.k===k&&request!==admission.request){
+   request=admission.request;started=admission.start;completed=0;
+   waitUrl='';waitLogged=false;clearWait();
+  }
   const shown=$('loading').open&&k===active;
   // The module has its own performance clock; line the two up so a file is
   // reported at the moment it finished rather than the moment it was noticed.
-  let skew=0;
+  let skew=performance.now()-perf.now();
   try{if(perf.timeOrigin&&performance.timeOrigin)skew=perf.timeOrigin-performance.timeOrigin;}catch(e){}
   const rows=perf.getEntriesByType('resource')
     .filter(x=>!seen.has(x.name))
     .sort((a,b)=>a.responseEnd-b.responseEnd);   // the order they really arrived
   for(const x of rows){
    seen.add(x.name);
+   // A previous view may have finished between polls. Remember its URL
+   // for the pending-file check without charging the new view for it.
+   const ended=skew+x.responseEnd;
+   if(!Number.isFinite(ended)||ended<started)continue;
+   completed++;
    const fromNet=x.deliveryType!=='cache' && x.transferSize!==0;
    const kb=fromNet?(x.transferSize||0)/1024:0;
    // Only the module being opened belongs in the readout. Warm-up frames load
@@ -1469,9 +1477,9 @@ function trackInner(k,f){
    // long after the page the user asked for was on screen.
    if(k===active)netAdd(kb*1024);
    if(shown)logLine(shortName(x.name)+' · '+(kb>=1?Math.round(kb).toLocaleString('en-US')+' KiB':kb>0?Math.round(kb*1024)+' B':x.deliveryType==='cache'?'from cache':'size unavailable')
-           +' · '+Math.round(x.duration)+' ms',false,skew+x.responseEnd);
+           +' · '+Math.round(x.duration)+' ms',false,ended);
   }
-  if(shown&&seen.size)setPct(40+Math.min(55,seen.size*1.6));
+  if(shown&&completed)setPct(40+Math.min(55,completed*1.6));
   // A resource has no timing entry until it has finished, so what is still in
   // flight has to be read from the document that is asking for it.
   const pending=doc.readyState==='complete'?[]:
@@ -1504,11 +1512,12 @@ function refreshPanel(){
  const data=frames.get(active)?.dataset;
  const origin=admission?.origin;
  $('load-back').hidden=!origin?.k||origin.k===active&&origin.id===activeId||!frames.get(origin.k)?.dataset.ready;
- const failed=!!data?.failure;
+ const failed=!!data?.failure || !!admission?.demoError;
  $('load-confirmed').hidden=!failed && $('retry').hidden;
  if(!$('load-confirmed').hidden){
    const stage=data?.ready?'workspace started':data?.document?'document received':'destination selected';
-   const note=failed?'Retry reopens this workspace only.':
+   const note=admission?.demoError?'Retry the demo or choose Equipment qualification in Menu.':
+     failed?'Retry reopens this workspace only.':
      data?.ready?'Waiting for the view. Retry keeps the loaded workspace.':
      'Still loading. You can wait, or retry to restart this workspace.';
    textIfChanged('load-confirmed','Last confirmed step · '+stage+'. '+note);
@@ -1516,7 +1525,7 @@ function refreshPanel(){
  $('load-time').textContent=((performance.now()-(admission?.start??bootStart))/1000).toFixed(1)+' s';
  $('load-size').textContent=innerWidth+' × '+innerHeight+' px';
  $('load-source').textContent=location.protocol==='file:'?'Offline files':['localhost','127.0.0.1','[::1]'].includes(location.hostname)?'Local site':location.hostname;
- $('load-phase').textContent=data?.failure?'Needs attention':data?.ready?'Rendering view':data?.document?
+ $('load-phase').textContent=failed?'Needs attention':data?.ready&&admission?.training?'Preparing demo runs':data?.ready?'Rendering view':data?.document?
    (active==='analysis'?'Checking workspace':native(active)||active==='catrina-home'?'Starting Fortran':'Preparing view'):'Opening document';
 }
 function showPanel(){
@@ -1716,11 +1725,11 @@ function makeFrame(k,prepare=false){
  if(confirmedWorker&&confirmedWorker===navigator.serviceWorker.controller){
   const child=new URL(frameURL,location.href);
   if(child.origin!==location.origin)throw Error('Unexpected workspace origin');
-  frameURL+=(child.search?'&':'?')+'missyBuild=p10ar';
+  frameURL+=(child.search?'&':'?')+'missyBuild=p10as';
  }else if(navigator.serviceWorker?.controller){
   // The first frame can precede the worker reply. Disambiguate two consoles
   // with the same URL without waiting or claiming an installed copy.
-  frameURL+=(frameURL.includes('?')?'&':'?')+'missyShell=p10ar';
+  frameURL+=(frameURL.includes('?')?'&':'?')+'missyShell=p10as';
  }
  // On a slow link the shell fetches the document itself so it can count bytes.
  // A browser reports nothing while an iframe navigation is in flight, which is
@@ -1741,6 +1750,39 @@ function makeFrame(k,prepare=false){
  trackInner(k,f);
  return f;
 }
+// A loaded IQ document can still be unpacking or checking the training runs.
+// Retain the workspace on a failed demo so retry never discards real data.
+let demoDeadline=0;
+function iqDemoResult(f,request,result){
+ const pending=admission;
+ if(active!=='lc480'||frames.get('lc480')!==f||f.dataset.failure||!pending?.training||
+    pending.request!==request||pending.demoWait!==request||pending.demoError)return;
+ clearTimeout(demoDeadline);
+ if(result.ok===true && result.count===4){
+   step(3,'Verified all four embedded IXO runs');
+   complete('lc480','lc480');admission=null;sync();return;
+ }
+ clearTimeout(timer);clearTimeout(delayPanel);
+ pending.demoError=result.reason==='occupied'?'The current session contains real or staged data. Open Equipment qualification to review it.':
+   result.reason==='busy'?'IQ is busy. Wait for the current import to finish and retry.':
+   result.reason==='timeout'?'The training import did not confirm completion in time.':
+   'IQ could not verify all four embedded demo runs.';
+ $('status').textContent=pending.demoError;logLine(pending.demoError);
+ $('stage').setAttribute('aria-busy','false');$('retry').hidden=false;
+ observed('lc480','Demo unavailable');showPanel();
+}
+function requestIQDemo(f,pending){
+ if(pending.demoError){
+   $('status').textContent=pending.demoError;$('retry').hidden=false;
+   $('stage').setAttribute('aria-busy','false');showPanel();return;
+ }
+ step(3,'Loading and checking four embedded IXO runs');
+ if(pending.demoWait===pending.request)return;
+ const request=pending.demoWait=pending.request;
+ clearTimeout(demoDeadline);
+ demoDeadline=setTimeout(()=>iqDemoResult(f,request,{reason:'timeout'}),90000);
+ sendTo('lc480',{type:'lc480-demo',request});
+}
 function finish(k,f){
  if(frames.get(k)!==f||f.dataset.failure)return;
  if(!f.dataset.ready)observed(k,'Runtime ready');
@@ -1756,8 +1798,8 @@ function finish(k,f){
    const pending=admission,target=activeId;
    requestAnimationFrame(()=>{
     if(active!==k || target!==activeId || frames.get(k)!==f || f.dataset.failure || pending!==admission)return;
+    if(k==='lc480' && pending.training){requestIQDemo(f,pending);return;}
     complete(k,target);admission=null;sync();
-    if(k==='lc480' && pending.training)sendTo(k,{type:'lc480-demo'});
     if(k==='lc480' && pending.shortcut==='trends')showFinderTool('trends');
    });
  }
@@ -1769,6 +1811,8 @@ function saveDeparture(discard){
  if(native(active)||active==='analysis')sendTo(active,{type:'shell-save-view',visit:entry.visit,discard});
 }
 function visit(k,id,push=true,popped=null,departure=null){
+ const training=k==='lc480' && id==='lc-demo';
+ if(training)id='lc480';
  restoreNavigation();
  foreground();
  if(k==='catrina' && id==='catrina-home')k='catrina-home';
@@ -1802,8 +1846,12 @@ function visit(k,id,push=true,popped=null,departure=null){
  }
  endR2Stage(k==='r2');
  const existing=frames.get(k);
- const needsTarget=changing || !existing?.dataset.ready || existing?.dataset.visibleDestination!==id;
- if(needsTarget && !admission)admission={request:++nextRequest,start:performance.now(),k,id,origin,pushed,popped};
+ const needsTarget=training || changing || !existing?.dataset.ready || existing?.dataset.visibleDestination!==id;
+ if(needsTarget && !admission)admission={request:++nextRequest,start:performance.now(),k,id,origin,pushed,popped,training};
+ else if(k==='lc480' && push && admission){
+   admission={...admission,request:++nextRequest,start:performance.now(),training,demoError:null};
+ }
+ if(!admission?.training)clearTimeout(demoDeadline);
  if(active!==k && net.busy){netDone();net.stop=0;showNet('');}
  if(active!==k || activeId!==id){sceneProvenance=null;$('sound-hint').hidden=true;}
  active=k;activeId=id;MissyAlerts.view(k);
@@ -1813,7 +1861,7 @@ function visit(k,id,push=true,popped=null,departure=null){
  restoreTarget=true;
  let f=existing;
  gate(f,true);$('stage').setAttribute('aria-busy','true');
- $('load-title').textContent=destinationName(k,id)||routes[k][0];
+ $('load-title').textContent=admission.training?'Load 4 IXO demos':destinationName(k,id)||routes[k][0];
  $('progress').max=100;$('progress').value=0;$('count').textContent='0 %';$('retry').hidden=true;$('log').replaceChildren();
  step(1,'Selected '+routes[k][0]+' / '+destinationName(k,id));
  if(!f?.dataset.ready || f.dataset.failure)showPanel();
@@ -1833,6 +1881,9 @@ function visit(k,id,push=true,popped=null,departure=null){
 addEventListener('message',e=>{
  for(const [k,f] of frames){
    if(e.source!==f.contentWindow)continue;
+   if(k==='lc480'&&e.data?.type==='lc480-demo-result'){
+     iqDemoResult(f,e.data.request,e.data);return;
+   }
    if(location.protocol==='file:' && e.data?.type==='shell-local-marker' && e.data.id===pageMarker[k] && !f.dataset.failure){
      f.dataset.localMarker='yes';
      if(f.dataset.arrived){f.dataset.document='yes';finish(k,f);}
@@ -2508,7 +2559,7 @@ $('retry').onclick=()=>{
  if(!f || $('retry').hidden || !$('loading').open)return;
  $('retry').hidden=true;
  // Retain the original back destination, but never accept the old reply.
- if(admission)admission={...admission,request:++nextRequest,start:performance.now()};
+ if(admission)admission={...admission,request:++nextRequest,start:performance.now(),demoError:null};
  if(f.dataset.ready && !f.dataset.failure){
    delete f.dataset.visibleDestination;
  }else{
